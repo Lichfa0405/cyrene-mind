@@ -72,7 +72,8 @@ Cyrene Mind 是独立于具体模型、宿主和执行 Agent 的人格与认知�
 
 ## 7. 访问与来源标注
 
-- 三端同源：本地 Gitea `lichfa/Cyrene-Mind`、GitHub `Lichfa0405/Cyrene-Mind`、Gitee `lcf-ego/Cyrene-Mind`，均为私有仓库。
+- 公开线：GitHub `Lichfa0405/cyrene-mind`、Gitee `lcf-ego/cyrene-mind`（历史已重置，无个人信息）。
+- 私有内档（含完整历史）：GitHub `cyrene-mind-private`、Gitea `lichfa/cyrene-mind-private`、Gitee `Cyrene-Mind`。
 - 外部 Agent 可读的通常是 GitHub 镜像；Gitee 未授权会返回 403，`cyrene-memory` 子模块内容因此可能读不到。
 - 报告结论时必须写明：读了哪个端、哪个提交、子模块是否读到。读不到就写 `TBD`，不要用 `08_外审包_v2/` 的旧快照冒充当前实现。
 - 仓库内有个人信息（学号、住址等），**不得**为了「方便外部读取」改为公开仓库或另建公开镜像。

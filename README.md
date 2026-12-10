@@ -30,10 +30,10 @@ Cyrene 能跨会话记得共同经历和关系，在新的对话里说清当时�
 | 开发、任务和目录 | [项目索引](PROJECT_INDEX.md) · [Agent 协作规则](AGENT_RULES.md) |
 | 架构、阶段计划和决策 | [架构总览](docs/architecture/00-system-overview.md) · [Stage 3 项目书](STAGE3_PLAN.md) · [决策记录](docs/decisions/) |
 | 阶段台账和最新验收 | [项目状态台账](PROJECT_STATUS.md) · [交付记录](docs/deliveries/) · [最新试用证据](docs/deliveries/S3-31-data/STAGE3-LIVE-TRIAL-20261206.md) |
-| 如何复跑 | [Core 三绿](#本地开发) · [插件隔离验收命令与 39/39 回执](https://github.com/Lichfa0405/astrbot_plugin_cyrene_memory/pull/2#issuecomment-7458053674) |
-| 项目缘起和历史材料 | [原 README 与档案导航](https://github.com/Lichfa0405/Cyrene-Mind/blob/9ba48e6e53483c48cfca2317b3f96489e8a97a00/README.md) |
+| 如何复跑 | [Core 三绿](#本地开发) · [插件隔离验收命令与 39/39 回执](https://github.com/Lichfa0405/cyrene-memory) |
+| 项目缘起和历史材料 | 见 [项目索引](PROJECT_INDEX.md) 与 `docs/` 下的档案目录（早期私有历史未随公开版保留） |
 
-项目仓库当前为私有。真实记忆库留在本机，验收对外使用合成夹具或脱敏结果。首版旁路诊断日志使用脱敏标识（如 SHA-256 摘要）、计数和固定状态代码。
+本仓库为公开版。真实记忆库留在本机，验收对外使用合成夹具或脱敏结果。首版旁路诊断日志使用脱敏标识（如 SHA-256 摘要）、计数和固定状态代码。
 
 ## 本地开发
 
