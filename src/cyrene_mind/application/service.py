@@ -87,6 +87,11 @@ class MemoryApplicationService:
         # process-local because no Port can look a key up again after a restart.
         self._bound_payloads: dict[str, _BoundPayload] = {}
 
+    @property
+    def config(self) -> PipelineConfig:
+        """The stage switches this service runs with; read-only."""
+        return self._config
+
     # --- record -----------------------------------------------------------
 
     def record(
