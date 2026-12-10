@@ -1,0 +1,21 @@
+# make check 等价记录 · 分支 agent/dsh/commitment-round4
+# 基线: 90f9bf4d996b026b43e98fea30b0791cc89a0b45（公开仓 gitee.com/lcf-ego/cyrene-mind HEAD）
+# 容器无 make，按 Makefile 逐条等价执行；日期 2026-12-10
+
+## lint: ruff check .
+Found 18 errors.
+[*] 18 fixable with `--fix`.
+exit=1（18 errors，全部为基线既有，见下）
+
+## 基线对照：git stash 后在干净 90f9bf4 上重跑
+Found 18 errors.
+[*] 18 fixable with `--fix`.
+→ 补丁未新增任何 ruff 错误
+
+## typecheck: mypy src
+Success: no issues found in 31 source files
+exit=0
+
+## test: pytest -q
+780 passed in 25.52s
+exit=0
