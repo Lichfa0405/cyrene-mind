@@ -14,7 +14,7 @@
 
 ## Stage 3 · 数据迁移与记忆机制升级（当前看板）
 
-基准 Commit：`f653bf2`　总体目标：见 `STAGE3_PLAN.md`　调研输入：`docs/research/r2/`
+基准 Commit：`f653bf2`　总体目标：见 `docs/stages/stage-3/STAGE3_PLAN.md`　调研输入：`docs/research/r2/`
 
 | Task | 类型 | 依赖 | 波次 | 目标 | 状态 |
 |---|---|---|---|---:|---|

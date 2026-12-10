@@ -21,8 +21,8 @@ cd ../wt-s2-02
 ## 1 · 先读这三份（只读，别改）
 
 - `docs/stages/stage-2/STAGE2_PLAN.md` —— 第二阶段的完成定义与非目标
-- `tasks/README.md` —— 看板与通用约束
-- `tasks/S2-02-fake-adapters.md` —— 你的任务书，本单子的细则都以它为准
+- `docs/archive/tasks/README.md` —— 看板与通用约束
+- `docs/archive/tasks/S2-02-fake-adapters.md` —— 你的任务书，本单子的细则都以它为准
 
 ## 2 · 你要做什么
 

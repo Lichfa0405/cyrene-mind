@@ -2,7 +2,7 @@
 
 > 状态：**已填**（S2-05b 集成验收，13 处原 skip 已全部转真用例）
 > 基准：S2-04 合并后的 Commit `843f7fb`　报告人：`Trae（S2-05b）`　验收时间：`2026-12-04 08:20 CST`
-> 任务书：`tasks/S2-05-integration-acceptance.md`　派发单：`docs/dispatch/S2-05a-acceptance-scaffold.md`、`S2-05b`　DoD 出处：`docs/stages/stage-2/STAGE2_PLAN.md` §1
+> 任务书：`docs/archive/tasks/S2-05-integration-acceptance.md`　派发单：`docs/dispatch/S2-05a-acceptance-scaffold.md`、`S2-05b`　DoD 出处：`docs/stages/stage-2/STAGE2_PLAN.md` §1
 > 环境：Linux x86_64（`all-in-one-96-vci-ltrtq`），Python `3.12.15`，全新 `.venv`；**非 AstrBot 宿主**，宿主相关核对见 §6 / §7 的「未取证」说明
 
 ## 0 · 填表规则（先读，不然这份报告没有证据价值）

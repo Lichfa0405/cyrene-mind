@@ -52,7 +52,7 @@
 
 ## S4-03 · 记忆评测 harness（100 题 + 证据召回）
 
-- **解决什么痛点**：没有记忆评测；“迁移后比旧插件记得更好”不可证伪（`STAGE3_PLAN.md` DoD 4/6；F 组结论）。
+- **解决什么痛点**：没有记忆评测；“迁移后比旧插件记得更好”不可证伪（`docs/stages/stage-3/STAGE3_PLAN.md` DoD 4/6；F 组结论）。
 - **来源**：LongMemEval 的五类能力 + 拒答；LoCoMo 的 `dia_id` 证据标签；MemBench 的 capacity 思路。
 - **做法**：
   - 独立 `eval/` 目录，JSONL 冻结 100 题；只通过现有 `MemoryRepository`/`EventRepository` 读脱敏副本，`Clock` 固定 `as_of`；

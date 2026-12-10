@@ -8,7 +8,7 @@
 - 现有 Cyrene Memory 插件已持续运行并经历多轮重构。
 - 现有记忆数据包括 L0/L1/L2、事件流、事实与向量等结构；最新盘点见 `docs/research/12_立项清单.md`，不要沿用更早的统计数字。
 - `docs/research/06_架构方向与地基分层.md` 记录第一、第二层已完成；`docs/ops/PROGRESS_记忆重构.md` 曾写「第二层待开工」，已于 2026-12-01 统一并登记，见 `docs/research/14_文档冲突清理_20261201.md`。
-- `cyrene-memory` 当前通过 Git 子模块指向 Gitee；`08_外审包_v2/cyrene-memory` 是历史快照。
+- `cyrene-memory` 已从子模块改为独立公开仓库（GitHub `Lichfa0405/cyrene-memory`、Gitee `lcf-ego/cyrene-memory`）；`docs/archive/08_外审包_v2/cyrene-memory` 是历史快照。
 - `token_observer` 是独立观测插件，不应修改被观测请求。
 - 现有 `livingmemory.db` 已包含 profile/history、memory atoms、graph 与 FTS 等结构，需先盘点，不能默认重造。
 - 原始对话数据为 JSON/JSONL，包含用户和助手双方完整对话；正式导入前仍需确认字段、工具调用记录与导出完整性。
@@ -29,9 +29,9 @@
 ## 1.1.1 历史基线（2026-12-01 12:30，已被上一节取代，保留备查）
 
 - 本仓库 main 提交：见 `git log -1`；三端（本地 Gitea / GitHub / Gitee）内容一致。
-- `cyrene-memory` 子模块 HEAD：已从 `b685de0` 推进至 `df39d6e`，详见 1.1。
+- `cyrene-memory` 插件仓 HEAD：已从 `b685de0` 推进至 `df39d6e`，详见 1.1。
 - **权威源是运行目录，三个远端都是镜像**；P0 缺失文件（recall.py / extractor.py）已于 b685de0 补入，后续在 df39d6e 完成通配符转义，详见 `docs/deliveries/15_AstrBot侧审查与修复台账_20261201.md`。
-- 子模块地址指向 Gitee（私有）。外部 Agent 若无 Gitee 授权，读不到子模块内容，应以 GitHub 镜像或本仓库 `08_外审包_v2/` 快照为参考，并在报告中注明来源。
+- 插件仓现为公开仓库，外部 Agent 可直接读 GitHub；历史快照见本仓库 `docs/archive/08_外审包_v2/`，引用时请注明来源。
 - 仓库内 `00`～`15` 号文档是**研究档案与审查台账**，可按日期引用作证据，但不作为当前进度依据。
 
 ## 1.2 第一阶段验收台账（2026-12-03 实测）
@@ -123,7 +123,7 @@
 ## 5. 历史阻塞项（均已解决，保留备查）
 
 1. ~~Gitee 子模块 403~~ → 已解除。子模块已推到 `964036e`，主仓库 gitlink 同步（`6fe5dd9`），双端可读。
-2. ~~`08_外审包_v2` 快照不能代替最新子模块~~ → 仍成立，但已不影响：所有 Agent 一律从 `cyrene-memory` 子模块或独立仓库取，快照仅作历史证据。
+2. ~~`docs/archive/08_外审包_v2` 快照不能代替最新子模块~~ → 仍成立，但已不影响：所有 Agent 一律从 `cyrene-memory` 子模块或独立仓库取，快照仅作历史证据。
 3. ~~第二层状态文档不一致~~ → 已于 2026-12-01 统一，见 `docs/research/14_文档冲突清理_20261201.md`。
 4. ~~未确认本仓库纳入所有自研代码与资产~~ → Stage 1 已完成资产盘点与第三方登记。
 
@@ -141,7 +141,7 @@
 ## 7. 2026-12-01 20:50 进度更新
 
 - [x] A 组九件全部完成；八个自研插件补上 MIT LICENSE，A 组清零。
-- [x] B 组两轮产出归档至 `20_B组产出_v2_20261201/`（B1–B7 + SUMMARY_v2 + A 组六条复核）。
+- [x] B 组两轮产出归档至 `docs/archive/20_B组产出_v2_20261201/`（B1–B7 + SUMMARY_v2 + A 组六条复核）。
 - [x] 归档状态机与反思批次机已合入 main（230c48f）并上线，单进程运行，重启后无 ERROR。
 - [ ] 首次真实反思的 claim→committed 待自然触发（阈值 10，当前未反思 6 条）。
 - [ ] 首次真实归档切片待 raw_logs 达 100（当前 91 条）。

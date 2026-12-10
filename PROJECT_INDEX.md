@@ -23,9 +23,9 @@ Cyrene Mind 是独立于具体模型、宿主和执行 Agent 的人格与认知�
 
 | ID | 资产 | 类型 | 当前处理 |
 |---|---|---|---|
-| A-001 | `cyrene-memory/` | 自研记忆插件 Git 子模块 | 现有行为与数据的权威实现；先审计，绞杀式迁移，不推倒重写 |
+| A-001 | `Lichfa0405/cyrene-memory` | 自研记忆插件（独立仓库，原为子模块） | 现有行为与数据的权威实现；先审计，绞杀式迁移，不推倒重写 |
 | A-002 | `token_observer/` | 自研观测插件快照 | 保留为独立观测工具；不让它修改模型请求 |
-| A-003 | `08_外审包_v2/cyrene-memory/` | 历史源码快照 | 只作对照，不视为当前 HEAD |
+| A-003 | `docs/archive/08_外审包_v2/cyrene-memory/` | 历史源码快照 | 只作对照，不视为当前 HEAD |
 | A-004 | AstrBot `data_v4.db` | 宿主数据 | 对话历史、人设、会话等数据源；访问前做脱敏和只读盘点 |
 | A-005 | `cyrene_memory.db` | 自研记忆数据库 | 现有记忆数据；迁移前备份，禁止 Agent 直接改生产库 |
 | A-006 | `livingmemory.db` | 既有记忆系统数据库 | 先只读分析结构与数据，不预设合并 |
@@ -62,10 +62,11 @@ Cyrene Mind 是独立于具体模型、宿主和执行 Agent 的人格与认知�
 - `docs/research/`：立项调研、外评评估与差距清单（历史材料，不作为现状依据）。
 - `docs/deliveries/`：阶段交付、审计与验收记录。
 - `docs/dispatch/`：派单与交接包（历史原文，路径以当时为准）。
-- `docs/stages/`：各阶段计划与分工（`stage-2/` 已完成，`STAGE3_PLAN.md` 仍在根目录）。
+- `docs/stages/`：各阶段计划与分工（`stage-2/` 已完成，`stage-3/STAGE3_PLAN.md` 为 Stage 3 项目书）。
+- `docs/archive/`：过程性历史材料（外审原件、外审包、B 组产出、早期任务包），只作追溯，不视为当前实现。
 - `docs/ops/`：运行侧运维笔记与公开前检查清单。
 - `src/cyrene_mind/`：纯 Python Core 骨架。
-- `tasks/`：可分发给 Agent 的独立任务包。
+- `docs/archive/tasks/`：前期可分发给 Agent 的任务包（已归档）。
 - `tests/`：自动化测试。
 - `PROJECT_STATUS.md`：当前阶段、已知事实、阻塞项。
 - `AGENT_RULES.md`：所有 Agent 的统一规则。
@@ -74,9 +75,9 @@ Cyrene Mind 是独立于具体模型、宿主和执行 Agent 的人格与认知�
 
 - 公开线：GitHub `Lichfa0405/cyrene-mind`、Gitee `lcf-ego/cyrene-mind`（历史已重置，无个人信息）。
 - 私有内档（含完整历史）：GitHub `cyrene-mind-private`、Gitea `lichfa/cyrene-mind-private`、Gitee `Cyrene-Mind`。
-- 外部 Agent 可读的通常是 GitHub 镜像；Gitee 未授权会返回 403，`cyrene-memory` 子模块内容因此可能读不到。
-- 报告结论时必须写明：读了哪个端、哪个提交、子模块是否读到。读不到就写 `TBD`，不要用 `08_外审包_v2/` 的旧快照冒充当前实现。
-- 仓库内有个人信息（学号、住址等），**不得**为了「方便外部读取」改为公开仓库或另建公开镜像。
+- 外部 Agent 可读的通常是 GitHub：`cyrene-mind`（Core）与 `cyrene-memory`（插件）均为公开仓库，可直接读。Gitee 未授权会返回 403。
+- 报告结论时必须写明：读了哪个端、哪个提交。读不到就写 `TBD`，不要用 `docs/archive/08_外审包_v2/` 的旧快照冒充当前实现。
+- 公开版已不含个人信息；原始历史与含个人信息的数据只留在私有内档（`cyrene-mind-private` 等），**不得**把内档改为公开。
 
 ## 8. 研究档案
 

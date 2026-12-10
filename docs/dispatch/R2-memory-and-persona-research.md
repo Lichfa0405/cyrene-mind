@@ -100,7 +100,7 @@ docs/deliveries/R2-交付说明.md
 ## 6 · 红线
 
 · **全程只读**：clone 到临时目录，不 pip install 任何被调研项目，不把它们写进 `pyproject.toml`
-· 不改 `src/`、`tests/`、`pyproject.toml`、`STAGE3_PLAN.md`
+· 不改 `src/`、`tests/`、`pyproject.toml`、`docs/stages/stage-3/STAGE3_PLAN.md`
 · 不把真实用户数据、聊天原文、个人信息写进任何文档
 · 不推 `main`
 · 每条结论必须有出处（commit / 文件路径 / 官方文档链接）；标 `未读源码` 的不算已核结论

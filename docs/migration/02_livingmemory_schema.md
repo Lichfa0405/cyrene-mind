@@ -41,7 +41,7 @@ exit=2
 
 ### 2.1 `memory_atoms`（记忆原子）
 
-证据：[`data_reader.py`](../../08_外审包_v2/cyrene-memory/data_reader.py) L35–44 的查询。
+证据：[`data_reader.py`](../../docs/archive/08_外审包_v2/cyrene-memory/data_reader.py) L35–44 的查询。
 
 ```sql
 SELECT a.id, a.content, a.importance, a.created_at,
