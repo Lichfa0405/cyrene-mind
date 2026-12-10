@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "note": "Synthetic independent set for the SER-1 offline comparison. No real user data is used; the corpus is written only for this fixture and is committed with the harness.",
+  "subject_id": "fixture-subject",
+  "cases": [
+    {
+      "id": "i01",
+      "category": "proper_noun",
+      "fixture": "single_sufficient",
+      "query": "mihomo-gw 混合端口",
+      "expected_memory_ids": ["m01"],
+      "expected_keywords": ["7890", "mihomo-gw"],
+      "why": "单条记录覆盖全部查询词项，应通过。",
+      "source_ref": "fixtures:m01",
+      "status": "ready"
+    },
+    {
+      "id": "i02",
+      "category": "proper_noun",
+      "fixture": "proper_noun_short",
+      "query": "9090",
+      "expected_memory_ids": ["m02"],
+      "expected_keywords": ["9090", "mihomo-gw"],
+      "why": "专名/常量短查询，单条记录完整覆盖。",
+      "source_ref": "fixtures:m02",
+      "status": "ready"
+    },
+    {
+      "id": "i03",
+      "category": "proper_noun",
+      "fixture": "duplicate_inflation",
+      "query": "本地仓库 Gitea 地址",
+      "expected_memory_ids": ["m03a"],
+      "expected_keywords": ["Gitea", "172.17.0.1"],
+      "why": "同一内容有 4 条重复记录；去重后只算 1 条证据，仍应通过。",
+      "source_ref": "fixtures:m03a",
+      "status": "ready"
+    },
+    {
+      "id": "i04",
+      "category": "event",
+      "fixture": "single_sufficient",
+      "query": "先写 hello world 再报 pid 是测什么",
+      "expected_memory_ids": ["m11"],
+      "expected_keywords": ["hello", "pid"],
+      "why": "单条事件记录覆盖大部分词项，应通过。",
+      "source_ref": "fixtures:m11",
+      "status": "ready"
+    },
+    {
+      "id": "i05",
+      "category": "profile",
+      "fixture": "single_sufficient",
+      "query": "早上几点整理当天任务",
+      "expected_memory_ids": ["m06"],
+      "expected_keywords": ["早上", "当天任务"],
+      "why": "中文单条记录覆盖过半词项，应通过。",
+      "source_ref": "fixtures:m06",
+      "status": "ready"
+    },
+    {
+      "id": "i06",
+      "category": "event",
+      "fixture": "single_sufficient",
+      "query": "周六 openlist 挂工作区",
+      "expected_memory_ids": ["m12"],
+      "expected_keywords": ["openlist", "工作区"],
+      "why": "事件记录覆盖多数词项，应通过。",
+      "source_ref": "fixtures:m12",
+      "status": "ready"
+    },
+    {
+      "id": "i07",
+      "category": "proper_noun",
+      "fixture": "single_sufficient_specific",
+      "query": "mihomo-gw 的混合端口到底是多少来着",
+      "expected_memory_ids": ["m01"],
+      "expected_keywords": ["7890", "mihomo-gw"],
+      "why": "覆盖率低于一半，但命中 ASCII 专名且覆盖率达到下限，应由结构化分支通过。",
+      "source_ref": "fixtures:m01",
+      "status": "ready"
+    },
+    {
+      "id": "i08",
+      "category": "profile",
+      "fixture": "single_sufficient",
+      "query": "输出格式",
+      "expected_memory_ids": ["m07"],
+      "expected_keywords": ["输出格式"],
+      "why": "短中文查询，单条记录完整覆盖。",
+      "source_ref": "fixtures:m07",
+      "status": "ready"
+    },
+    {
+      "id": "i09",
+      "category": "profile",
+      "fixture": "synonym_paraphrase",
+      "query": "路由器后台的监听数字是几",
+      "expected_memory_ids": ["m30"],
+      "expected_keywords": ["9090"],
+      "why": "同义改写：期望记录用「网关设备 / 管理入口」，查询用「路由器 / 监听数字」，无词面重叠；保留为语义缺口回归项。",
+      "source_ref": "fixtures:m30",
+      "status": "ready"
+    },
+    {
+      "id": "n01",
+      "category": "negative",
+      "fixture": "zero_keyword_negative",
+      "query": "我的驾照号码是多少",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "库里没有驾照信息，零关键词负例。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n02",
+      "category": "negative",
+      "fixture": "lexical_overlap_no_evidence",
+      "query": "项目说明文档里的时间安排到底怎么样",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "多条记录分别覆盖「项目/说明/文档/时间/安排」的一部分，但没有任何单条记录覆盖过半；词面重叠不等于证据。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n03",
+      "category": "negative",
+      "fixture": "shared_common_words_negative",
+      "query": "这个项目的常见问题在哪里看",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "共享「项目/常见/问题」等常见词，但没有记录能回答「在哪里看」。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n04",
+      "category": "negative",
+      "fixture": "duplicate_inflation",
+      "query": "项目文档常见问题的答案是什么",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "4 条重复记录只算 1 条证据，覆盖不足，应拒绝；用于验证重复不会造成虚高。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n05",
+      "category": "negative",
+      "fixture": "empty_query_terms",
+      "query": "？？？",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "查询分词后为空，单独记录并判空。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n06",
+      "category": "negative",
+      "fixture": "shared_common_words_negative",
+      "query": "agent 项目的常见问题是什么原因",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "只命中通用 ASCII 词 agent，覆盖率低于 floor；不应仅因一个通用词就通过。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    }
+  ]
+}

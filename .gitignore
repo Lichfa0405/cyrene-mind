@@ -1,0 +1,31 @@
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+*.bak*
+*.zip
+.DS_Store
+.venv/
+
+# 本地派发单（含令牌，绝不入库）
+.dispatch/
+
+# 构建与工具缓存
+*.egg-info/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+build/
+dist/
+
+# 本地交接与真实记忆样本
+/交接包/
+/派发样本包_20261205/
+
+# 真实明细只留本机（不入库）
+eval/fixtures/holdout_memory_cases.json
+eval/results/replay_from_memory.json
+eval/results/diagnose_plans.json
+eval/results/replay24.json
+eval/results/holdout_eval.json

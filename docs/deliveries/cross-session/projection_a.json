@@ -1,0 +1,72 @@
+{
+  "input": "/tmp/cyrene-cross-session-ls9j0w1_/extract_a/s322_extract.jsonl",
+  "db": "/tmp/cyrene-cross-session-ls9j0w1_/core.db",
+  "mode": "write",
+  "target_state": "v1",
+  "source_table": "l0_profile",
+  "rows_total": 2,
+  "rows_valid": 2,
+  "rows_rejected": 0,
+  "rows_skipped_other_sources": 0,
+  "verbose": false,
+  "subjects": [
+    {
+      "subject_id": "subject-alpha",
+      "base_version": 0,
+      "new_version": 1,
+      "changed": true,
+      "snapshot_updated_at": "2026-12-01T10:00:00Z",
+      "counts": {
+        "added": 1
+      },
+      "findings": [
+        {
+          "subject_id": "subject-alpha",
+          "category": "preference",
+          "key": "tone",
+          "kind": "added",
+          "detail": "new entry",
+          "source_table": "l0_profile",
+          "source_pk": "101",
+          "line_no": 1
+        }
+      ],
+      "readback": {
+        "ok": true,
+        "version": 1,
+        "checked_entries": 1,
+        "mismatches": []
+      }
+    },
+    {
+      "subject_id": "subject-beta",
+      "base_version": 0,
+      "new_version": 1,
+      "changed": true,
+      "snapshot_updated_at": "2026-12-01T10:00:00Z",
+      "counts": {
+        "added": 1
+      },
+      "findings": [
+        {
+          "subject_id": "subject-beta",
+          "category": "preference",
+          "key": "tone",
+          "kind": "added",
+          "detail": "new entry",
+          "source_table": "l0_profile",
+          "source_pk": "201",
+          "line_no": 2
+        }
+      ],
+      "readback": {
+        "ok": true,
+        "version": 1,
+        "checked_entries": 1,
+        "mismatches": []
+      }
+    }
+  ],
+  "errors": [],
+  "exit_code": 0
+}

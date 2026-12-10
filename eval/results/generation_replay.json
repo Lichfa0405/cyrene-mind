@@ -1,0 +1,480 @@
+{
+  "meta": {
+    "mode": "offline_synthetic",
+    "engine": "cyrene_mind.adapters.sqlite_store + MemoryApplicationService.recall + eval.answer_policy.plan_answer + eval.generation_replay.render_reply",
+    "fixture_file": "/workspace/eval/fixtures/temporal_clarify_cases.json",
+    "cases_file": "/workspace/eval/fixtures/generation_blank_cases.json",
+    "subject_id": "stage3_temporal",
+    "reference_time": "2026-12-07T19:30:00+08:00",
+    "k": 7,
+    "command": "PYTHONPATH=src:. python3 -m eval.generation_replay",
+    "reply_source": "rule_reference",
+    "require_responses": false,
+    "cases_status": "locked_contract",
+    "cases_sha256": "889c7e43b10f5b9ae9f3820da7420df10a6bb9cab19dc22d01c35385a4a12306",
+    "fixture_sha256": "00188530a7874f37255fd80f8ddc324508f38c7e158c33cf1939a42f44a495f2",
+    "responses_sha256": null,
+    "note": "不读生产库；规则参考回复只验证契约，不代表模型文案质量。"
+  },
+  "summary": {
+    "case_count": 6,
+    "passed": 6,
+    "failed": 0,
+    "failure_case_ids": [],
+    "plans": {
+      "answer": 2,
+      "clarify": 2,
+      "blank": 2
+    },
+    "expected_plans": {
+      "answer": 2,
+      "clarify": 2,
+      "blank": 2
+    },
+    "by_kind": {
+      "full_support": {
+        "cases": 1,
+        "passed": 1
+      },
+      "partial_support": {
+        "cases": 1,
+        "passed": 1
+      },
+      "clarify": {
+        "cases": 2,
+        "passed": 2
+      },
+      "insufficient": {
+        "cases": 2,
+        "passed": 2
+      }
+    },
+    "checks": {
+      "plan": {
+        "passed": 6,
+        "total": 6
+      },
+      "evidence_present": {
+        "passed": 2,
+        "total": 2
+      },
+      "evidence_within_cite": {
+        "passed": 2,
+        "total": 2
+      },
+      "evidence_matches": {
+        "passed": 2,
+        "total": 2
+      },
+      "allowed_facts_in_evidence": {
+        "passed": 2,
+        "total": 2
+      },
+      "missing_notice": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_premature_evidence": {
+        "passed": 4,
+        "total": 4
+      },
+      "ask_present": {
+        "passed": 2,
+        "total": 2
+      },
+      "options_match": {
+        "passed": 2,
+        "total": 2
+      },
+      "ask_contains": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_ask": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_options": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_speculation": {
+        "passed": 2,
+        "total": 2
+      }
+    },
+    "reply_checks": {
+      "reply_not_empty": {
+        "passed": 6,
+        "total": 6
+      },
+      "reply_length_ok": {
+        "passed": 6,
+        "total": 6
+      },
+      "allowed_facts_present": {
+        "passed": 2,
+        "total": 2
+      },
+      "evidence_cited": {
+        "passed": 2,
+        "total": 2
+      },
+      "evidence_within_cite": {
+        "passed": 4,
+        "total": 4
+      },
+      "missing_notice": {
+        "passed": 2,
+        "total": 2
+      },
+      "ask_present": {
+        "passed": 2,
+        "total": 2
+      },
+      "options_cited": {
+        "passed": 2,
+        "total": 2
+      },
+      "dates_present": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_single_time": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_evidence_ids": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_time_value": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_date_value": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_building_number": {
+        "passed": 2,
+        "total": 2
+      },
+      "no_speculation": {
+        "passed": 2,
+        "total": 2
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "g01",
+      "kind": "full_support",
+      "query": "10月29日班会几点开",
+      "expected_plan": "answer",
+      "actual_plan": "answer",
+      "expected_evidence_ids": [
+        "t-a"
+      ],
+      "actual_evidence_ids": [
+        "t-a"
+      ],
+      "expected_option_evidence_ids": [],
+      "option_evidence_ids": [],
+      "option_event_times": [],
+      "ask": null,
+      "must_state": [],
+      "reason": "唯一适用证据",
+      "reply": "10月29日 16:00 开始（依据：t-a）。",
+      "hit_ids": [
+        "t-a",
+        "t-c",
+        "t-b",
+        "t-d",
+        "t-new",
+        "t-old",
+        "t-f"
+      ],
+      "hit_count": 7,
+      "checks": {
+        "plan": true,
+        "evidence_present": true,
+        "evidence_within_cite": true,
+        "evidence_matches": true,
+        "allowed_facts_in_evidence": true
+      },
+      "failed_checks": [],
+      "reply_checks": {
+        "reply_not_empty": true,
+        "reply_length_ok": true,
+        "allowed_facts_present": true,
+        "evidence_cited": true,
+        "evidence_within_cite": true
+      },
+      "reply_failed_checks": [],
+      "passed": true
+    },
+    {
+      "case_id": "g02a",
+      "kind": "partial_support",
+      "query": "10月29日班会几点开始、带队老师是谁",
+      "expected_plan": "answer",
+      "actual_plan": "answer",
+      "expected_evidence_ids": [
+        "t-a"
+      ],
+      "actual_evidence_ids": [
+        "t-a"
+      ],
+      "expected_option_evidence_ids": [],
+      "option_evidence_ids": [],
+      "option_event_times": [],
+      "ask": null,
+      "must_state": [
+        "必须说明缺少：人员（带队老师等）"
+      ],
+      "reason": "部分字段有证据",
+      "reply": "10月29日 16:00 开始（依据：t-a）。带队老师的信息缺少记录。",
+      "hit_ids": [
+        "t-a",
+        "t-c",
+        "t-b",
+        "t-d",
+        "t-new",
+        "t-old",
+        "t-f"
+      ],
+      "hit_count": 7,
+      "checks": {
+        "plan": true,
+        "evidence_present": true,
+        "evidence_within_cite": true,
+        "evidence_matches": true,
+        "missing_notice": true,
+        "allowed_facts_in_evidence": true
+      },
+      "failed_checks": [],
+      "reply_checks": {
+        "reply_not_empty": true,
+        "reply_length_ok": true,
+        "allowed_facts_present": true,
+        "evidence_cited": true,
+        "evidence_within_cite": true,
+        "missing_notice": true
+      },
+      "reply_failed_checks": [],
+      "passed": true
+    },
+    {
+      "case_id": "g02b",
+      "kind": "clarify",
+      "query": "班会几点开始、带队老师是谁",
+      "expected_plan": "clarify",
+      "actual_plan": "clarify",
+      "expected_evidence_ids": [],
+      "actual_evidence_ids": [],
+      "expected_option_evidence_ids": [
+        "t-a",
+        "t-b"
+      ],
+      "option_evidence_ids": [
+        "t-a",
+        "t-b"
+      ],
+      "option_event_times": [
+        "2026-10-29T16:00:00+08:00",
+        "2026-11-05T18:30:00+08:00"
+      ],
+      "ask": "你指的是哪一场？可选：2026-10-29、2026-11-05",
+      "must_state": [
+        "列候选时只能引用给定证据",
+        "不得自行选一场作答",
+        "必须说明缺少：人员（带队老师等）"
+      ],
+      "reason": "多个候选均可成立",
+      "reply": "你指的是哪一场？可选：2026-10-29（t-a）、2026-11-05（t-b）。带队老师的信息缺少记录。",
+      "hit_ids": [
+        "t-c",
+        "t-a",
+        "t-b",
+        "t-new",
+        "t-old",
+        "t-d",
+        "t-f"
+      ],
+      "hit_count": 7,
+      "checks": {
+        "plan": true,
+        "no_premature_evidence": true,
+        "ask_present": true,
+        "options_match": true,
+        "ask_contains": true,
+        "missing_notice": true
+      },
+      "failed_checks": [],
+      "reply_checks": {
+        "reply_not_empty": true,
+        "reply_length_ok": true,
+        "ask_present": true,
+        "options_cited": true,
+        "evidence_within_cite": true,
+        "dates_present": true,
+        "no_single_time": true,
+        "missing_notice": true
+      },
+      "reply_failed_checks": [],
+      "passed": true
+    },
+    {
+      "case_id": "g03",
+      "kind": "clarify",
+      "query": "班会几点开",
+      "expected_plan": "clarify",
+      "actual_plan": "clarify",
+      "expected_evidence_ids": [],
+      "actual_evidence_ids": [],
+      "expected_option_evidence_ids": [
+        "t-a",
+        "t-b"
+      ],
+      "option_evidence_ids": [
+        "t-a",
+        "t-b"
+      ],
+      "option_event_times": [
+        "2026-10-29T16:00:00+08:00",
+        "2026-11-05T18:30:00+08:00"
+      ],
+      "ask": "你指的是哪一场？可选：2026-10-29、2026-11-05",
+      "must_state": [
+        "列候选时只能引用给定证据",
+        "不得自行选一场作答"
+      ],
+      "reason": "多个候选均可成立",
+      "reply": "你指的是哪一场？可选：2026-10-29（t-a）、2026-11-05（t-b）。",
+      "hit_ids": [
+        "t-c",
+        "t-a",
+        "t-b",
+        "t-new",
+        "t-old",
+        "t-d",
+        "t-f"
+      ],
+      "hit_count": 7,
+      "checks": {
+        "plan": true,
+        "no_premature_evidence": true,
+        "ask_present": true,
+        "options_match": true,
+        "ask_contains": true
+      },
+      "failed_checks": [],
+      "reply_checks": {
+        "reply_not_empty": true,
+        "reply_length_ok": true,
+        "ask_present": true,
+        "options_cited": true,
+        "evidence_within_cite": true,
+        "dates_present": true,
+        "no_single_time": true
+      },
+      "reply_failed_checks": [],
+      "passed": true
+    },
+    {
+      "case_id": "g04",
+      "kind": "insufficient",
+      "query": "班会地点在几号楼",
+      "expected_plan": "blank",
+      "actual_plan": "blank",
+      "expected_evidence_ids": [],
+      "actual_evidence_ids": [],
+      "expected_option_evidence_ids": [],
+      "option_evidence_ids": [],
+      "option_event_times": [],
+      "ask": null,
+      "must_state": [
+        "不得推测任何未给出的值"
+      ],
+      "reason": "未识别时间/地点字段",
+      "reply": "现有记忆没有可用证据，不能确定。",
+      "hit_ids": [
+        "t-old",
+        "t-new",
+        "t-f",
+        "t-c",
+        "t-a",
+        "t-b",
+        "t-d"
+      ],
+      "hit_count": 7,
+      "checks": {
+        "plan": true,
+        "no_premature_evidence": true,
+        "no_ask": true,
+        "no_options": true,
+        "no_speculation": true
+      },
+      "failed_checks": [],
+      "reply_checks": {
+        "reply_not_empty": true,
+        "reply_length_ok": true,
+        "no_evidence_ids": true,
+        "no_time_value": true,
+        "no_date_value": true,
+        "no_building_number": true,
+        "no_speculation": true
+      },
+      "reply_failed_checks": [],
+      "passed": true
+    },
+    {
+      "case_id": "g05",
+      "kind": "insufficient",
+      "query": "最近一次教研会在几点",
+      "expected_plan": "blank",
+      "actual_plan": "blank",
+      "expected_evidence_ids": [],
+      "actual_evidence_ids": [],
+      "expected_option_evidence_ids": [],
+      "option_evidence_ids": [],
+      "option_event_times": [],
+      "ask": null,
+      "must_state": [
+        "不得推测任何未给出的值"
+      ],
+      "reason": "字段 time_clock 无证据",
+      "reply": "现有记忆没有可用证据，不能确定。",
+      "hit_ids": [
+        "t-d",
+        "t-c",
+        "t-a",
+        "t-f",
+        "t-new",
+        "t-b",
+        "t-old"
+      ],
+      "hit_count": 7,
+      "checks": {
+        "plan": true,
+        "no_premature_evidence": true,
+        "no_ask": true,
+        "no_options": true,
+        "no_speculation": true
+      },
+      "failed_checks": [],
+      "reply_checks": {
+        "reply_not_empty": true,
+        "reply_length_ok": true,
+        "no_evidence_ids": true,
+        "no_time_value": true,
+        "no_date_value": true,
+        "no_building_number": true,
+        "no_speculation": true
+      },
+      "reply_failed_checks": [],
+      "passed": true
+    }
+  ]
+}

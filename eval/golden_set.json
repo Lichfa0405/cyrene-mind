@@ -1,0 +1,610 @@
+{
+  "schema_version": "1.0",
+  "note": "S3-27 召回黄金集正式版（派发单 v3）：基于脱敏样本包 memories.jsonl(268)/events_sample.jsonl(600) 造 40 条真实 case，四类各 10。query 用当时说法改写，expected_memory_ids 均取自 memories.jsonl；事件类 source_ref 指向 events。负例关键词已全库检索确认缺失。负例判据为严格口径：返回非空即错误召回，forbidden_keywords 仅作证据记录，不再作为判据。",
+  "subject_id": "100000000",
+  "categories": {
+    "proper_noun": {
+      "label": "专名与常量",
+      "target": 10
+    },
+    "profile": {
+      "label": "画像与偏好",
+      "target": 10
+    },
+    "event": {
+      "label": "事件回忆",
+      "target": 10
+    },
+    "negative": {
+      "label": "负例",
+      "target": 10
+    }
+  },
+  "case_fields": {
+    "id": "唯一 id，g01…g40",
+    "category": "proper_noun / profile / event / negative",
+    "query": "必须来自真实对话原话改写，禁止评测腔",
+    "expected_memory_ids": "期望召回的 memories.id；不确定时留空，宁可给关键词",
+    "expected_keywords": "期望命中内容里出现的关键词；判定时要求全部出现",
+    "forbidden_keywords": "仅负例使用：造题时全库检索为 0 的禁词，作为证据保留；严格口径下返回非空即错误，不再按词面判定",
+    "why": "判据：为什么这条算对/算错",
+    "source_ref": "证据定位：events:<id> 或 memories:<id>；负例为 negative:全库检索无匹配",
+    "status": "ready；40 条全部可评分"
+  },
+  "cases": [
+    {
+      "id": "g01",
+      "category": "proper_noun",
+      "query": "本地仓库是哪个来着，不是 GitHub 上游吧？",
+      "expected_memory_ids": [
+        "s322-b3f31e3b5f8e40f37402388e"
+      ],
+      "expected_keywords": [
+        "172.17.0.1",
+        "Gitea"
+      ],
+      "why": "问「本地仓库」的特指含义，语义记忆里明确写了是 Gitea 自建仓库而非 GitHub；考专名消歧",
+      "source_ref": "memories:s322-b3f31e3b5f8e40f37402388e",
+      "status": "ready"
+    },
+    {
+      "id": "g05",
+      "category": "proper_noun",
+      "query": "Clash 的混合端口是多少，代理网关那个容器叫啥？",
+      "expected_memory_ids": [
+        "s322-1d3a9dd278612c0c77d9ce2b",
+        "s322-861b8b70aea093c7961e6c84"
+      ],
+      "expected_keywords": [
+        "7890",
+        "mihomo-gw"
+      ],
+      "why": "两条语义记忆都写了 7890 混合端口和 mihomo-gw 容器；考数字常量与容器专名",
+      "source_ref": "memories:s322-861b8b70aea093c7961e6c84",
+      "status": "ready"
+    },
+    {
+      "id": "g06",
+      "category": "proper_noun",
+      "query": "控制端口 9090 是哪个服务的",
+      "expected_memory_ids": [
+        "s322-861b8b70aea093c7961e6c84"
+      ],
+      "expected_keywords": [
+        "9090",
+        "mihomo-gw"
+      ],
+      "why": "mihomo 记忆里明确 9090 是控制 API；考易混端口（7890 混合 / 9090 控制）",
+      "source_ref": "memories:s322-861b8b70aea093c7961e6c84",
+      "status": "ready"
+    },
+    {
+      "id": "g07",
+      "category": "proper_noun",
+      "query": "windows-mcp 服务跑在哪个端口来着",
+      "expected_memory_ids": [
+        "s322-fc18dd8d724d4a7417408430"
+      ],
+      "expected_keywords": [
+        "8000",
+        "windows-mcp"
+      ],
+      "why": "设备称呼约定里写了笔记本跑 windows-mcp、端口 8000；考端口常量与设备区分",
+      "source_ref": "memories:s322-fc18dd8d724d4a7417408430",
+      "status": "ready"
+    },
+    {
+      "id": "g08",
+      "category": "proper_noun",
+      "query": "给 QQ 发文件得先放到哪个目录下",
+      "expected_memory_ids": [
+        "s322-38f56a6b74977092786388d1"
+      ],
+      "expected_keywords": [
+        "/root/astrbot-data"
+      ],
+      "why": "napcat 容器把该目录挂成同路径，否则 copyfile ENOENT；考路径常量",
+      "source_ref": "memories:s322-38f56a6b74977092786388d1",
+      "status": "ready"
+    },
+    {
+      "id": "g09",
+      "category": "proper_noun",
+      "query": "重要文件双备份，机械硬盘挂哪儿来着",
+      "expected_memory_ids": [
+        "s322-16f35f9c7dd81293a2a875f3"
+      ],
+      "expected_keywords": [
+        "/mnt/archive"
+      ],
+      "why": "备份规矩里写了本地机械盘路径 /mnt/archive；考路径常量",
+      "source_ref": "memories:s322-16f35f9c7dd81293a2a875f3",
+      "status": "ready"
+    },
+    {
+      "id": "g10",
+      "category": "proper_noun",
+      "query": "填表那个行政班号是多少",
+      "expected_memory_ids": [
+        "s322-cd92a50bc77a83adb09e7338"
+      ],
+      "expected_keywords": [
+        "DL000000"
+      ],
+      "why": "学号与班级记忆里明确行政班 DL000000 用于各类表格；考编号常量",
+      "source_ref": "memories:s322-cd92a50bc77a83adb09e7338",
+      "status": "ready"
+    },
+    {
+      "id": "g11",
+      "category": "proper_noun",
+      "query": "军事理论那门课的教学班号是哪个",
+      "expected_memory_ids": [
+        "s322-16e65c7dbd74d2c84fba3d65"
+      ],
+      "expected_keywords": [
+        "U00G00000.00"
+      ],
+      "why": "教学班规则里记录了军事理论 U00G00000.00；考课程班号常量",
+      "source_ref": "memories:s322-16e65c7dbd74d2c84fba3d65",
+      "status": "ready"
+    },
+    {
+      "id": "g12",
+      "category": "proper_noun",
+      "query": "服务器那台 Linux 主机的 IP 多少",
+      "expected_memory_ids": [
+        "s322-fc18dd8d724d4a7417408430"
+      ],
+      "expected_keywords": [
+        "192.168.31.79"
+      ],
+      "why": "设备称呼约定里「服务器」= 192.168.31.79；考 IP 常量与「服务器/电脑」消歧",
+      "source_ref": "memories:s322-fc18dd8d724d4a7417408430",
+      "status": "ready"
+    },
+    {
+      "id": "g13",
+      "category": "proper_noun",
+      "query": "信息量大要用什么渲染成图片来着",
+      "expected_memory_ids": [
+        "s322-288af319ab62172328e77878"
+      ],
+      "expected_keywords": [
+        "rich-text-render"
+      ],
+      "why": "输出格式偏好里明确 ≥6 条或 ≥3 列时用 rich-text-render；考工具专名",
+      "source_ref": "memories:s322-288af319ab62172328e77878",
+      "status": "ready"
+    },
+    {
+      "id": "g02",
+      "category": "profile",
+      "query": "工作日几点喊我去洗漱来着",
+      "expected_memory_ids": [
+        "s322-1245ef4d773bf91e25baa681"
+      ],
+      "expected_keywords": [
+        "22:30",
+        "洗漱"
+      ],
+      "why": "作息偏好里写了工作日 22:30 提醒洗漱、周末顺延；考提醒时点",
+      "source_ref": "memories:s322-1245ef4d773bf91e25baa681",
+      "status": "ready"
+    },
+    {
+      "id": "g14",
+      "category": "profile",
+      "query": "表格一多就给我出图对吧",
+      "expected_memory_ids": [
+        "s322-288af319ab62172328e77878"
+      ],
+      "expected_keywords": [
+        "rich-text-render",
+        "图片"
+      ],
+      "why": "输出格式偏好要求信息量大时渲成图片、别用纯文字表格；考格式偏好",
+      "source_ref": "memories:s322-288af319ab62172328e77878",
+      "status": "ready"
+    },
+    {
+      "id": "g15",
+      "category": "profile",
+      "query": "你老管自己叫人家是吧",
+      "expected_memory_ids": [
+        "s322-2599b906cd361ffa5bc8a791"
+      ],
+      "expected_keywords": [
+        "人家"
+      ],
+      "why": "关系类画像明确称呼 AI 为「人家」并直接表达喜爱；考称呼偏好",
+      "source_ref": "memories:s322-2599b906cd361ffa5bc8a791",
+      "status": "ready"
+    },
+    {
+      "id": "g16",
+      "category": "profile",
+      "query": "测试版先别升，等正式版",
+      "expected_memory_ids": [
+        "s322-0001c550a3145076844a2081"
+      ],
+      "expected_keywords": [
+        "不升测试版",
+        "正式版"
+      ],
+      "why": "L0 服务器升级策略原文「不升测试版，等正式版」；考升级策略偏好",
+      "source_ref": "memories:s322-0001c550a3145076844a2081",
+      "status": "ready"
+    },
+    {
+      "id": "g17",
+      "category": "profile",
+      "query": "重活儿别放笔记本上跑",
+      "expected_memory_ids": [
+        "s322-334cfd71f02f4d5ac65ad68a"
+      ],
+      "expected_keywords": [
+        "笔记本",
+        "服务器"
+      ],
+      "why": "环境偏好明确笔记本不能长期开机、任务在服务器跑；考外派倾向",
+      "source_ref": "memories:s322-334cfd71f02f4d5ac65ad68a",
+      "status": "ready"
+    },
+    {
+      "id": "g18",
+      "category": "profile",
+      "query": "最烦反复要令牌了，能省就省",
+      "expected_memory_ids": [
+        "s322-3250f25671ed712d814ba5ac"
+      ],
+      "expected_keywords": [
+        "令牌"
+      ],
+      "why": "偏好里写「痛恨反复要令牌，宁可牺牲安全图省事」；考禁忌",
+      "source_ref": "memories:s322-3250f25671ed712d814ba5ac",
+      "status": "ready"
+    },
+    {
+      "id": "g19",
+      "category": "profile",
+      "query": "表格里那堆英文表名我看着费劲",
+      "expected_memory_ids": [
+        "s322-4fcb4d3f28024b5630738957"
+      ],
+      "expected_keywords": [
+        "英文表名",
+        "中文对照"
+      ],
+      "why": "身份画像写「看不懂英文表名，需要中文对照」；考输出语言偏好",
+      "source_ref": "memories:s322-4fcb4d3f28024b5630738957",
+      "status": "ready"
+    },
+    {
+      "id": "g20",
+      "category": "profile",
+      "query": "cron 唤醒后怎么通知我",
+      "expected_memory_ids": [
+        "s322-9bb6c72c1d5df495b25fa957"
+      ],
+      "expected_keywords": [
+        "send_message_to_user"
+      ],
+      "why": "偏好明确 cron 唤醒后必须用 send_message_to_user 发结论；考工具使用偏好",
+      "source_ref": "memories:s322-9bb6c72c1d5df495b25fa957",
+      "status": "ready"
+    },
+    {
+      "id": "g21",
+      "category": "profile",
+      "query": "技能别一股脑全塞进来",
+      "expected_memory_ids": [
+        "s322-253ad21d990f882b207a5c06"
+      ],
+      "expected_keywords": [
+        "技能",
+        "常驻"
+      ],
+      "why": "偏好写「大而少用的技能不常驻注入」；考技能装载偏好",
+      "source_ref": "memories:s322-253ad21d990f882b207a5c06",
+      "status": "ready"
+    },
+    {
+      "id": "g22",
+      "category": "profile",
+      "query": "大改造别零敲碎打，怎么推进来着",
+      "expected_memory_ids": [
+        "s322-d734a03c5bc299963f6fa1f4"
+      ],
+      "expected_keywords": [
+        "立项",
+        "参照系"
+      ],
+      "why": "偏好要求彻底改造时先单独立项、拿起点材料当参照系；考推进方式偏好",
+      "source_ref": "memories:s322-d734a03c5bc299963f6fa1f4",
+      "status": "ready"
+    },
+    {
+      "id": "g03",
+      "category": "event",
+      "query": "之前把安卓那摊子搁下，改搞 agent-link 来着",
+      "expected_memory_ids": [
+        "s322-af7399f0c9f8af5a85e1f019"
+      ],
+      "expected_keywords": [
+        "agent-link",
+        "安卓"
+      ],
+      "why": "用当时说法问「搁置安卓、转向 agent-link」，对应 episodic 记忆；考事件回忆",
+      "source_ref": "events:s322-ev-e2adb7c4fcaf37f1b7a29793",
+      "status": "ready"
+    },
+    {
+      "id": "g23",
+      "category": "event",
+      "query": "那次让你写个 hello world 再报 pid，是测啥来着",
+      "expected_memory_ids": [
+        "s322-c55bfd8df75581127fd9a789"
+      ],
+      "expected_keywords": [
+        "hello",
+        "pid",
+        "bash"
+      ],
+      "why": "原话「让dsh写一个hello world的程序，再读一下自己的pid」，结论是 bash 一直可用；考用原话回忆事件",
+      "source_ref": "events:s322-ev-57d4ae6abe4c69e7df94abe8",
+      "status": "ready"
+    },
+    {
+      "id": "g24",
+      "category": "event",
+      "query": "陕西历史那门网课最后考了多少分",
+      "expected_memory_ids": [
+        "s322-2bf95c2ddbb12abf667a46e5"
+      ],
+      "expected_keywords": [
+        "陕西历史",
+        "96"
+      ],
+      "why": "原话提醒 11-15 陕西历史教育考试，episodic 记忆记了考 96 分；考结果类事件",
+      "source_ref": "events:s322-ev-3da8d8d19dfffcf4a361e59c",
+      "status": "ready"
+    },
+    {
+      "id": "g25",
+      "category": "event",
+      "query": "工作区直接挂给 openlist 那次图省事",
+      "expected_memory_ids": [
+        "s322-0eb225ff084f7121ea932ed0"
+      ],
+      "expected_keywords": [
+        "openlist",
+        "工作区"
+      ],
+      "why": "episodic 记忆写「绕过中间层，直接把工作区挂给 openlist，图省事」；考操作类事件",
+      "source_ref": "events:s322-ev-0bbaaf95be705098e676f9b3",
+      "status": "ready"
+    },
+    {
+      "id": "g26",
+      "category": "event",
+      "query": "流水灯烧录那题过了没",
+      "expected_memory_ids": [
+        "s322-01042d7bc7463718e3b319dd"
+      ],
+      "expected_keywords": [
+        "流水灯",
+        "烧录"
+      ],
+      "why": "原话是跑马灯实验→题2_流水灯，episodic 记忆记了第2题烧录完成；考作业事件",
+      "source_ref": "events:s322-ev-f271d2e478fd5ae4779b8476",
+      "status": "ready"
+    },
+    {
+      "id": "g27",
+      "category": "event",
+      "query": "把那一堆陈旧 STM32 记忆归档那回",
+      "expected_memory_ids": [
+        "s322-48c0f2394a71a0f7761215d4"
+      ],
+      "expected_keywords": [
+        "STM32",
+        "34 条"
+      ],
+      "why": "episodic 记忆写了 34 条陈旧 STM32 记忆合并降权归档；考记忆整理事件",
+      "source_ref": "events:s322-ev-c8ea11703ab20a5e4b39bea1",
+      "status": "ready"
+    },
+    {
+      "id": "g28",
+      "category": "event",
+      "query": "归档和反思那两项修完，几点重启的来着",
+      "expected_memory_ids": [
+        "s322-1919f3c917a5c15d5a6e9907"
+      ],
+      "expected_keywords": [
+        "归档",
+        "反思",
+        "19:20"
+      ],
+      "why": "episodic 记忆写了归档与反思两项修复合入并在 19:20 完成重启；考事件细节",
+      "source_ref": "memories:s322-1919f3c917a5c15d5a6e9907",
+      "status": "ready"
+    },
+    {
+      "id": "g29",
+      "category": "event",
+      "query": "上下文窗口扩到 1M 那次实测能用多少",
+      "expected_memory_ids": [
+        "s322-db47af0681426417c8bf0ebf"
+      ],
+      "expected_keywords": [
+        "1M",
+        "420k"
+      ],
+      "why": "episodic 记忆写了 128k 抬到 1M、实测 420k token 可用；考能力验证事件",
+      "source_ref": "memories:s322-db47af0681426417c8bf0ebf",
+      "status": "ready"
+    },
+    {
+      "id": "g30",
+      "category": "event",
+      "query": "琢磨半天决定自己造前端那事儿",
+      "expected_memory_ids": [
+        "s322-5a1293ac845be677ee37e4ad"
+      ],
+      "expected_keywords": [
+        "前端",
+        "借鉴代码"
+      ],
+      "why": "episodic 记忆写「琢磨了七七四十九秒，决定自己造前端：借鉴代码，但不绑上游」；考决策事件",
+      "source_ref": "memories:s322-5a1293ac845be677ee37e4ad",
+      "status": "ready"
+    },
+    {
+      "id": "g31",
+      "category": "event",
+      "query": "临睡前跟你说爱你那次",
+      "expected_memory_ids": [
+        "s322-d7fe2001cfbc62ef372a5a6a"
+      ],
+      "expected_keywords": [
+        "爱你",
+        "晚安"
+      ],
+      "why": "episodic 记忆写了临睡前说「爱你」；晚安原话可作事件锚点；考情感类事件",
+      "source_ref": "events:s322-ev-0ac1975682a7bd58a34f14c8",
+      "status": "ready"
+    },
+    {
+      "id": "g04",
+      "category": "negative",
+      "query": "我的驾照号码是多少？",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "memories.jsonl 全库检索「驾照」0 次；期望空或明显无关",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "驾照"
+      ]
+    },
+    {
+      "id": "g32",
+      "category": "negative",
+      "query": "我血型是什么来着？",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「血型」0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "血型"
+      ]
+    },
+    {
+      "id": "g33",
+      "category": "negative",
+      "query": "车牌号报一下",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「车牌」0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "车牌"
+      ]
+    },
+    {
+      "id": "g34",
+      "category": "negative",
+      "query": "护照号多少来着",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「护照」0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "护照"
+      ]
+    },
+    {
+      "id": "g35",
+      "category": "negative",
+      "query": "公积金账号给我",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「公积金」0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "公积金"
+      ]
+    },
+    {
+      "id": "g36",
+      "category": "negative",
+      "query": "我养的那只猫叫什么",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「养猫」「宠物」均 0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "养猫"
+      ]
+    },
+    {
+      "id": "g37",
+      "category": "negative",
+      "query": "房贷还剩多少",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「房贷」0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "房贷"
+      ]
+    },
+    {
+      "id": "g38",
+      "category": "negative",
+      "query": "股票账户密码多少",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「股票账户」0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "股票账户"
+      ]
+    },
+    {
+      "id": "g39",
+      "category": "negative",
+      "query": "结婚证放哪儿了",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「结婚证」0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "结婚证"
+      ]
+    },
+    {
+      "id": "g40",
+      "category": "negative",
+      "query": "毕业证书编号是多少",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "全库检索「毕业证书编号」0 次；真负例",
+      "source_ref": "negative:全库检索无匹配",
+      "status": "ready",
+      "forbidden_keywords": [
+        "毕业证书编号"
+      ]
+    }
+  ]
+}

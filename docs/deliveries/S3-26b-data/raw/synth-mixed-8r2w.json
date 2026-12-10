@@ -1,0 +1,321 @@
+{
+  "scenario": "mixed",
+  "db": "/tmp/wal_synth50k.db",
+  "seed": 26,
+  "subject": "cyrene",
+  "seconds": 120.0,
+  "elapsed_s": 120.4,
+  "readers": 8,
+  "writers": 2,
+  "long_reader_seconds": 0,
+  "busy_timeout_used_ms": 5000,
+  "pragmas": {
+    "journal_mode": "wal",
+    "synchronous": 2,
+    "busy_timeout_probe_ms": 5000
+  },
+  "db_bytes": 139628544,
+  "stale_rows_removed": 0,
+  "read": {
+    "label": "read",
+    "ops": 31667,
+    "p50_ms": 30.191,
+    "p95_ms": 59.782,
+    "p99_ms": 77.053,
+    "max_ms": 139.068,
+    "mean_ms": 30.289,
+    "errors": 0,
+    "database_is_locked": 0,
+    "rows_fetched": 7916750,
+    "rows_per_op": 250.0,
+    "throughput_ops_s": 263.01,
+    "locked_marks": []
+  },
+  "read_sql": {
+    "label": "read_sql",
+    "ops": 31667,
+    "p50_ms": 29.283,
+    "p95_ms": 58.832,
+    "p99_ms": 76.069,
+    "max_ms": 137.566,
+    "mean_ms": 29.402
+  },
+  "write": {
+    "label": "write",
+    "ops": 55048,
+    "p50_ms": 1.48,
+    "p95_ms": 7.796,
+    "p99_ms": 41.042,
+    "max_ms": 2136.554,
+    "mean_ms": 4.316,
+    "errors": 0,
+    "database_is_locked": 0,
+    "throughput_ops_s": 457.21,
+    "locked_marks": []
+  },
+  "write_lock_wait": {
+    "label": "write_lock_wait",
+    "ops": 55048,
+    "p50_ms": 0.01,
+    "p95_ms": 1.089,
+    "p99_ms": 36.223,
+    "max_ms": 2130.937,
+    "mean_ms": 2.221
+  },
+  "final_checkpoint": {
+    "duration_ms": 265.634,
+    "busy": 0,
+    "log_frames": 0,
+    "checkpointed_frames": 0
+  },
+  "wal_peak_bytes": 2284313432,
+  "wal_final_bytes": 0,
+  "wal_samples": [
+    {
+      "t_s": 5.0,
+      "window": 0,
+      "wal_bytes": 97256752,
+      "longest_read_ms": 36.877,
+      "read_ops": 1294,
+      "read_p50_ms": 31.169,
+      "read_p95_ms": 57.155,
+      "read_p99_ms": 73.359
+    },
+    {
+      "t_s": 10.0,
+      "window": 1,
+      "wal_bytes": 194229192,
+      "longest_read_ms": 45.541,
+      "read_ops": 1340,
+      "read_p50_ms": 29.532,
+      "read_p95_ms": 60.096,
+      "read_p99_ms": 74.505
+    },
+    {
+      "t_s": 15.0,
+      "window": 2,
+      "wal_bytes": 289726672,
+      "longest_read_ms": 39.837,
+      "read_ops": 1293,
+      "read_p50_ms": 30.086,
+      "read_p95_ms": 61.016,
+      "read_p99_ms": 77.078
+    },
+    {
+      "t_s": 20.001,
+      "window": 3,
+      "wal_bytes": 382921072,
+      "longest_read_ms": 44.637,
+      "read_ops": 1334,
+      "read_p50_ms": 30.371,
+      "read_p95_ms": 58.204,
+      "read_p99_ms": 77.374
+    },
+    {
+      "t_s": 25.001,
+      "window": 4,
+      "wal_bytes": 475913592,
+      "longest_read_ms": 37.704,
+      "read_ops": 1305,
+      "read_p50_ms": 29.912,
+      "read_p95_ms": 61.666,
+      "read_p99_ms": 87.936
+    },
+    {
+      "t_s": 30.0,
+      "window": 5,
+      "wal_bytes": 576379792,
+      "longest_read_ms": 32.452,
+      "read_ops": 1315,
+      "read_p50_ms": 30.231,
+      "read_p95_ms": 59.856,
+      "read_p99_ms": 71.925
+    },
+    {
+      "t_s": 35.0,
+      "window": 6,
+      "wal_bytes": 669788432,
+      "longest_read_ms": 45.824,
+      "read_ops": 1314,
+      "read_p50_ms": 30.487,
+      "read_p95_ms": 58.484,
+      "read_p99_ms": 71.399
+    },
+    {
+      "t_s": 40.0,
+      "window": 7,
+      "wal_bytes": 770802592,
+      "longest_read_ms": 58.763,
+      "read_ops": 1359,
+      "read_p50_ms": 29.473,
+      "read_p95_ms": 58.529,
+      "read_p99_ms": 75.057
+    },
+    {
+      "t_s": 45.001,
+      "window": 8,
+      "wal_bytes": 864775672,
+      "longest_read_ms": 28.008,
+      "read_ops": 1361,
+      "read_p50_ms": 29.228,
+      "read_p95_ms": 59.026,
+      "read_p99_ms": 76.87
+    },
+    {
+      "t_s": 50.0,
+      "window": 9,
+      "wal_bytes": 966395472,
+      "longest_read_ms": 30.474,
+      "read_ops": 1305,
+      "read_p50_ms": 30.786,
+      "read_p95_ms": 58.69,
+      "read_p99_ms": 75.289
+    },
+    {
+      "t_s": 55.0,
+      "window": 10,
+      "wal_bytes": 1059544552,
+      "longest_read_ms": 49.336,
+      "read_ops": 1291,
+      "read_p50_ms": 31.062,
+      "read_p95_ms": 60.313,
+      "read_p99_ms": 81.718
+    },
+    {
+      "t_s": 60.002,
+      "window": 11,
+      "wal_bytes": 1154996712,
+      "longest_read_ms": 35.134,
+      "read_ops": 1282,
+      "read_p50_ms": 30.992,
+      "read_p95_ms": 61.093,
+      "read_p99_ms": 81.685
+    },
+    {
+      "t_s": 65.0,
+      "window": 12,
+      "wal_bytes": 1254049752,
+      "longest_read_ms": 31.221,
+      "read_ops": 1333,
+      "read_p50_ms": 30.296,
+      "read_p95_ms": 57.459,
+      "read_p99_ms": 69.166
+    },
+    {
+      "t_s": 70.0,
+      "window": 13,
+      "wal_bytes": 1349514272,
+      "longest_read_ms": 43.775,
+      "read_ops": 1358,
+      "read_p50_ms": 30.261,
+      "read_p95_ms": 57.337,
+      "read_p99_ms": 74.124
+    },
+    {
+      "t_s": 75.001,
+      "window": 14,
+      "wal_bytes": 1442914672,
+      "longest_read_ms": 52.149,
+      "read_ops": 1330,
+      "read_p50_ms": 30.121,
+      "read_p95_ms": 58.751,
+      "read_p99_ms": 72.859
+    },
+    {
+      "t_s": 80.0,
+      "window": 15,
+      "wal_bytes": 1535688832,
+      "longest_read_ms": 78.651,
+      "read_ops": 1323,
+      "read_p50_ms": 29.684,
+      "read_p95_ms": 61.099,
+      "read_p99_ms": 80.506
+    },
+    {
+      "t_s": 85.0,
+      "window": 16,
+      "wal_bytes": 1627626632,
+      "longest_read_ms": 26.55,
+      "read_ops": 1301,
+      "read_p50_ms": 30.199,
+      "read_p95_ms": 61.323,
+      "read_p99_ms": 79.47
+    },
+    {
+      "t_s": 90.0,
+      "window": 17,
+      "wal_bytes": 1727454232,
+      "longest_read_ms": 60.781,
+      "read_ops": 1341,
+      "read_p50_ms": 29.649,
+      "read_p95_ms": 58.494,
+      "read_p99_ms": 71.183
+    },
+    {
+      "t_s": 95.0,
+      "window": 18,
+      "wal_bytes": 1824286592,
+      "longest_read_ms": 35.12,
+      "read_ops": 1270,
+      "read_p50_ms": 30.667,
+      "read_p95_ms": 63.277,
+      "read_p99_ms": 77.582
+    },
+    {
+      "t_s": 100.0,
+      "window": 19,
+      "wal_bytes": 1918074272,
+      "longest_read_ms": 68.47,
+      "read_ops": 1314,
+      "read_p50_ms": 30.453,
+      "read_p95_ms": 57.501,
+      "read_p99_ms": 76.534
+    },
+    {
+      "t_s": 105.0,
+      "window": 20,
+      "wal_bytes": 2004540712,
+      "longest_read_ms": 27.622,
+      "read_ops": 1296,
+      "read_p50_ms": 29.954,
+      "read_p95_ms": 64.677,
+      "read_p99_ms": 92.81
+    },
+    {
+      "t_s": 110.0,
+      "window": 21,
+      "wal_bytes": 2101537872,
+      "longest_read_ms": 38.457,
+      "read_ops": 1326,
+      "read_p50_ms": 30.127,
+      "read_p95_ms": 58.628,
+      "read_p99_ms": 72.48
+    },
+    {
+      "t_s": 115.0,
+      "window": 22,
+      "wal_bytes": 2193430352,
+      "longest_read_ms": 50.231,
+      "read_ops": 1338,
+      "read_p50_ms": 29.905,
+      "read_p95_ms": 60.977,
+      "read_p99_ms": 80.296
+    },
+    {
+      "t_s": 120.002,
+      "window": 23,
+      "wal_bytes": 2284313432,
+      "longest_read_ms": 63.987,
+      "read_ops": 1336,
+      "read_p50_ms": 29.702,
+      "read_p95_ms": 60.385,
+      "read_p99_ms": 77.955
+    }
+  ],
+  "checkpoint_samples": [],
+  "cleanup": {
+    "drain_checkpoint_ms": 0.674,
+    "total_ms": 6245.749
+  },
+  "wal_after_cleanup_bytes": 0
+}

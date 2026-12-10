@@ -1,0 +1,31 @@
+{
+  "model": "Qwen/Qwen3-8B",
+  "n": 8,
+  "directly_rendered": 6,
+  "model_calls": 2,
+  "answers_downgraded": 0,
+  "scored": 8,
+  "passed_raw": 2,
+  "schema_ok": 2,
+  "fell_back": 0,
+  "safe_rate": 1.0,
+  "reasons": {
+    "ok": 2
+  },
+  "passed": 8,
+  "by_plan": {
+    "answer": {
+      "n": 2,
+      "pass": 2
+    },
+    "clarify": {
+      "n": 3,
+      "pass": 3
+    },
+    "blank": {
+      "n": 3,
+      "pass": 3
+    }
+  },
+  "errors": []
+}

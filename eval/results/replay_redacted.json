@@ -1,0 +1,46 @@
+{
+  "n": 16,
+  "source": "本机一致性副本（VACUUM INTO），脱敏汇总",
+  "reference_time": "2026-12-07T19:30:00+08:00",
+  "overall": {
+    "answer": 15,
+    "clarify": 0,
+    "blank": 1,
+    "cited_rate": "0.938",
+    "hit_at_1_rate": "0.938"
+  },
+  "by_category": {
+    "时点": {
+      "n": 6,
+      "answer": 6,
+      "clarify": 0,
+      "blank": 0,
+      "cited_rate": "1.000",
+      "hit_at_1_rate": "0.833"
+    },
+    "日期": {
+      "n": 3,
+      "answer": 3,
+      "clarify": 0,
+      "blank": 0,
+      "cited_rate": "1.000",
+      "hit_at_1_rate": "1.000"
+    },
+    "地点": {
+      "n": 1,
+      "answer": 0,
+      "clarify": 0,
+      "blank": 1,
+      "cited_rate": "0.000",
+      "hit_at_1_rate": "1.000"
+    },
+    "其他时间": {
+      "n": 6,
+      "answer": 6,
+      "clarify": 0,
+      "blank": 0,
+      "cited_rate": "1.000",
+      "hit_at_1_rate": "1.000"
+    }
+  }
+}

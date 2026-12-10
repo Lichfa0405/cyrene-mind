@@ -1,0 +1,412 @@
+{
+  "all_passed": true,
+  "cases": [
+    {
+      "case": "same_subject_two_sessions",
+      "checks": [
+        {
+          "name": "only_actor_identity_configured",
+          "passed": true
+        },
+        {
+          "name": "new_session_not_preconfigured",
+          "passed": true
+        },
+        {
+          "name": "session_a_resolves",
+          "passed": true
+        },
+        {
+          "name": "session_b_resolves",
+          "passed": true
+        },
+        {
+          "name": "session_a_hits_shared_memory",
+          "passed": true
+        },
+        {
+          "name": "session_b_hits_shared_memory",
+          "passed": true
+        },
+        {
+          "name": "input_message_unchanged",
+          "passed": true
+        },
+        {
+          "name": "legacy_candidates_unchanged",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 2,
+      "passed": true,
+      "shadow_count": 2,
+      "skip_counts": {
+        "total": 0
+      }
+    },
+    {
+      "case": "different_accounts_isolated",
+      "checks": [
+        {
+          "name": "alice_only",
+          "passed": true
+        },
+        {
+          "name": "bob_only",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 2,
+      "passed": true,
+      "shadow_count": 2,
+      "skip_counts": {
+        "total": 0
+      }
+    },
+    {
+      "case": "same_actor_cross_namespace_isolated",
+      "checks": [
+        {
+          "name": "qq_subject",
+          "passed": true
+        },
+        {
+          "name": "telegram_subject",
+          "passed": true
+        },
+        {
+          "name": "subjects_differ",
+          "passed": true
+        },
+        {
+          "name": "qq_only",
+          "passed": true
+        },
+        {
+          "name": "telegram_only",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 2,
+      "passed": true,
+      "shadow_count": 2,
+      "skip_counts": {
+        "total": 0
+      }
+    },
+    {
+      "case": "same_session_different_actor_isolated",
+      "checks": [
+        {
+          "name": "same_session_key",
+          "passed": true
+        },
+        {
+          "name": "alice_subject",
+          "passed": true
+        },
+        {
+          "name": "bob_subject",
+          "passed": true
+        },
+        {
+          "name": "subjects_differ",
+          "passed": true
+        },
+        {
+          "name": "alice_only",
+          "passed": true
+        },
+        {
+          "name": "bob_only",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 2,
+      "passed": true,
+      "shadow_count": 2,
+      "skip_counts": {
+        "total": 0
+      }
+    },
+    {
+      "case": "unknown_actor_skipped",
+      "checks": [
+        {
+          "name": "skipped",
+          "passed": true
+        },
+        {
+          "name": "core_not_called",
+          "passed": true
+        },
+        {
+          "name": "skip_counted",
+          "passed": true
+        },
+        {
+          "name": "failure_not_counted",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 0,
+      "passed": true,
+      "shadow_count": 0,
+      "skip_counts": {
+        "total": 1,
+        "unknown_actor": 1
+      }
+    },
+    {
+      "case": "missing_namespace_skipped",
+      "checks": [
+        {
+          "name": "skipped",
+          "passed": true
+        },
+        {
+          "name": "core_not_called",
+          "passed": true
+        },
+        {
+          "name": "skip_counted",
+          "passed": true
+        },
+        {
+          "name": "failure_not_counted",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 0,
+      "passed": true,
+      "shadow_count": 0,
+      "skip_counts": {
+        "missing_namespace": 1,
+        "total": 2,
+        "unknown_actor": 1
+      }
+    },
+    {
+      "case": "no_resolver_skipped",
+      "checks": [
+        {
+          "name": "skipped",
+          "passed": true
+        },
+        {
+          "name": "core_not_called",
+          "passed": true
+        },
+        {
+          "name": "skip_counted",
+          "passed": true
+        },
+        {
+          "name": "failure_not_counted",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 0,
+      "passed": true,
+      "shadow_count": 0,
+      "skip_counts": {
+        "no_resolver": 1,
+        "total": 1
+      }
+    },
+    {
+      "case": "non_private_skipped",
+      "checks": [
+        {
+          "name": "skipped",
+          "passed": true
+        },
+        {
+          "name": "core_not_called",
+          "passed": true
+        },
+        {
+          "name": "skip_counted",
+          "passed": true
+        },
+        {
+          "name": "failure_not_counted",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 0,
+      "passed": true,
+      "shadow_count": 0,
+      "skip_counts": {
+        "missing_namespace": 1,
+        "non_private": 1,
+        "total": 3,
+        "unknown_actor": 1
+      }
+    },
+    {
+      "case": "shadow_disabled",
+      "checks": [
+        {
+          "name": "skipped",
+          "passed": true
+        },
+        {
+          "name": "core_not_called",
+          "passed": true
+        },
+        {
+          "name": "legacy_candidates_unchanged",
+          "passed": true
+        },
+        {
+          "name": "failure_not_counted",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 0,
+      "passed": true,
+      "shadow_count": 0,
+      "skip_counts": {
+        "total": 0
+      }
+    },
+    {
+      "case": "core_failure_legacy_intact",
+      "checks": [
+        {
+          "name": "skipped",
+          "passed": true
+        },
+        {
+          "name": "core_called_once",
+          "passed": true
+        },
+        {
+          "name": "legacy_candidates_unchanged",
+          "passed": true
+        },
+        {
+          "name": "recall_failure_counted",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "recall": 1,
+        "total": 1
+      },
+      "legacy_count": 0,
+      "passed": true,
+      "shadow_count": 0,
+      "skip_counts": {
+        "total": 0
+      }
+    },
+    {
+      "case": "shadow_writes_nothing",
+      "checks": [
+        {
+          "name": "no_memory_rows_added",
+          "passed": true
+        },
+        {
+          "name": "no_event_rows_added",
+          "passed": true
+        },
+        {
+          "name": "synthetic_event_not_stored",
+          "passed": true
+        }
+      ],
+      "common_count": 0,
+      "failure_counts": {
+        "total": 0
+      },
+      "legacy_count": 0,
+      "passed": true,
+      "shadow_count": 0,
+      "skip_counts": {
+        "missing_namespace": 1,
+        "non_private": 1,
+        "total": 3,
+        "unknown_actor": 1
+      }
+    }
+  ],
+  "events_after": 4,
+  "events_before": 4,
+  "log_samples": [
+    {
+      "common_count": 0,
+      "dropped_missing_source_refs": 0,
+      "event": "shadow_diff",
+      "event_ref": "sha256:656b4a4b5703137d",
+      "legacy_count": 1,
+      "only_legacy_count": 1,
+      "only_shadow_count": 1,
+      "order_equal": false,
+      "query_chars": 11,
+      "shadow_count": 1,
+      "subject_ref": "sha256:bc2ce38e6a0c5811"
+    },
+    {
+      "common_count": 0,
+      "dropped_missing_source_refs": 0,
+      "event": "shadow_diff",
+      "event_ref": "sha256:f97f9ea127a4600e",
+      "legacy_count": 1,
+      "only_legacy_count": 1,
+      "only_shadow_count": 1,
+      "order_equal": false,
+      "query_chars": 11,
+      "shadow_count": 1,
+      "subject_ref": "sha256:bc2ce38e6a0c5811"
+    },
+    {
+      "event": "shadow_skip",
+      "reason": "unknown_actor",
+      "reason_count": 1,
+      "total_count": 1
+    }
+  ],
+  "memories_after": 4,
+  "memories_before": 4,
+  "schema": "astrbot-private-pilot/v1"
+}

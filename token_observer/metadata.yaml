@@ -1,0 +1,7 @@
+name: astrbot_plugin_token_observer
+display_name: Token 观测
+desc: 模型 Token 消耗与上下文构成观测器，只统计不存正文，供后续优化做数据准备
+version: v1.0.0
+author: Lichfa0405
+repo: https://github.com/Lichfa0405/astrbot_plugin_token_observer
+astrbot_version: ">=4.29.0"

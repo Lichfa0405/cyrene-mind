@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "source": {
+    "commit": "77165ce4fca16a3642d9c1546e795f96e49bd988",
+    "tree": "5ce269dc6bd16e36d1357a90058824127f41276c",
+    "pr": 37,
+    "branch": "stage3/pilot-policy-api"
+  },
+  "artifact": {
+    "file": "cyrene_mind-0.1.0-py3-none-any.whl",
+    "size": 96812,
+    "sha256": "7c6775b5e80c2dd763498ad3fbccd09536e7cdc5071866e02d1223342f8be704",
+    "pr_declared_sha256": "dfbfa0060d33ed7b944845f11aad2a86cf6cf3987822fab1949263c5aeca86c8",
+    "content_fingerprint": "895805d5b9ece399c054516bbfd18db3b5b6a38d277e1b5ba760baeeee00cefc",
+    "content_fingerprint_algorithm": "sha256(join(sorted('entry_path:sha256(entry_bytes)'), '\\n')) over all 34 wheel entries, no trailing newline",
+    "entry_count": 34
+  },
+  "build": {
+    "worktree": "/tmp/core-77165ce",
+    "command": "uv build --wheel --out-dir /tmp/wheels-77165ce -p /usr/bin/python3.12",
+    "python": "3.12.3",
+    "uv": "0.7.8"
+  },
+  "private_paths": {
+    "repo_relative": "docs/deliveries/S3-37-data/wheels/",
+    "host_absolute": "/root/astrbot-data/data/wheels/cyrene_mind/0.1.0-77165ce/"
+  },
+  "install_verification": {
+    "evidence": "docs/deliveries/S3-37-data/install-verification-77165ce.json",
+    "python": "3.12.3",
+    "isolated_venv": "/tmp/venv-77165ce",
+    "from_venv_site_packages": true,
+    "workspace_src_on_sys_path": false,
+    "distribution_version": "0.1.0",
+    "all_four_ok": true,
+    "installed_code_files_compared": 30,
+    "installed_code_files_matching": 30
+  },
+  "verified_at_utc": "2026-12-08T08:32:28Z",
+  "notes": [
+    "wheel 是 zip，条目时间戳参与字节流，所以同一源码重建的 SHA-256 不同；内容指纹只随条目内容变化。",
+    "内容指纹与 PR #37 记录中的 895805d5…00cefc 一致，说明本次重建与已落位构件内容相同。",
+    "PR 声明的 dfbfa006…86c8 无原始文件可核对，仅作为来源声明保留。",
+    "未安装进运行中的 AstrBot，未改配置，未启用开关。"
+  ]
+}

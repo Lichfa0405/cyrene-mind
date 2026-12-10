@@ -1,0 +1,28 @@
+{"id":"m01","kind":"semantic","content":"测试服务 A 的混合端口是 7890，容器名 mihomo-gw。","importance":0.9,"created_at":"2026-11-01T00:00:00Z"}
+{"id":"m02","kind":"semantic","content":"测试服务 A 的控制端口是 9090，接口挂在 mihomo-gw。","importance":0.8,"created_at":"2026-11-02T00:00:00Z"}
+{"id":"m03a","kind":"semantic","content":"本地仓库使用 Gitea，地址是 172.17.0.1:3000。","importance":0.9,"created_at":"2026-11-03T00:00:00Z"}
+{"id":"m03b","kind":"semantic","content":"本地仓库使用 Gitea，地址是 172.17.0.1:3000。","importance":0.9,"created_at":"2026-11-03T00:00:00Z"}
+{"id":"m03c","kind":"semantic","content":"本地仓库使用 Gitea，地址是 172.17.0.1:3000。","importance":0.9,"created_at":"2026-11-03T00:00:00Z"}
+{"id":"m03d","kind":"semantic","content":"本地仓库使用 Gitea，地址是 172.17.0.1:3000。","importance":0.9,"created_at":"2026-11-03T00:00:00Z"}
+{"id":"m04","kind":"semantic","content":"数据库文件名为 cyrene_memory.db，放在插件数据目录。","importance":0.7,"created_at":"2026-11-04T00:00:00Z"}
+{"id":"m05","kind":"semantic","content":"日志文件名为 plugin.log，写在 data/logs 下。","importance":0.6,"created_at":"2026-11-05T00:00:00Z"}
+{"id":"m06","kind":"procedural","content":"我习惯在早上六点整理当天任务。","importance":0.7,"created_at":"2026-11-06T00:00:00Z"}
+{"id":"m07","kind":"procedural","content":"输出格式偏好先给结论，再列三条证据。","importance":0.8,"created_at":"2026-11-07T00:00:00Z"}
+{"id":"m08","kind":"affective","content":"我不喜欢别人用「亲」来称呼我。","importance":0.7,"created_at":"2026-11-08T00:00:00Z"}
+{"id":"m09","kind":"procedural","content":"每周三晚上会做一次记忆库备份。","importance":0.6,"created_at":"2026-11-09T00:00:00Z"}
+{"id":"m10","kind":"episodic","content":"上周五把三个任务挂给了外部 agent 处理。","importance":0.8,"created_at":"2026-11-10T00:00:00Z"}
+{"id":"m11","kind":"episodic","content":"那次先写 hello world，再报进程 pid，是用来测沙箱能否执行代码。","importance":0.8,"created_at":"2026-11-11T00:00:00Z"}
+{"id":"m12","kind":"episodic","content":"周六在 openlist 上挂了一个工作区。","importance":0.7,"created_at":"2026-11-12T00:00:00Z"}
+{"id":"m13","kind":"episodic","content":"周末把 dsh 计划暂时搁置了。","importance":0.6,"created_at":"2026-11-13T00:00:00Z"}
+{"id":"m14","kind":"semantic","content":"这个项目的进度在每周例会上同步。","importance":0.5,"created_at":"2026-10-01T00:00:00Z"}
+{"id":"m15","kind":"semantic","content":"项目开始前需要先写一份说明文档。","importance":0.5,"created_at":"2026-10-02T00:00:00Z"}
+{"id":"m16","kind":"semantic","content":"这个文档里记录了项目的时间安排。","importance":0.5,"created_at":"2026-10-03T00:00:00Z"}
+{"id":"m17","kind":"semantic","content":"有时候会讨论项目里的常见问题。","importance":0.5,"created_at":"2026-10-04T00:00:00Z"}
+{"id":"m18","kind":"semantic","content":"任务开始的时候可以先看说明。","importance":0.5,"created_at":"2026-10-05T00:00:00Z"}
+{"id":"m19","kind":"semantic","content":"说明文档里写了时间安排和范围。","importance":0.5,"created_at":"2026-10-06T00:00:00Z"}
+{"id":"m20","kind":"semantic","content":"常见问题列表放在项目文档的最后一页。","importance":0.5,"created_at":"2026-10-07T00:00:00Z"}
+{"id":"m21a","kind":"semantic","content":"项目文档里写了常见问题。","importance":0.5,"created_at":"2026-10-08T00:00:00Z"}
+{"id":"m21b","kind":"semantic","content":"项目文档里写了常见问题。","importance":0.5,"created_at":"2026-10-08T00:00:00Z"}
+{"id":"m21c","kind":"semantic","content":"项目文档里写了常见问题。","importance":0.5,"created_at":"2026-10-08T00:00:00Z"}
+{"id":"m21d","kind":"semantic","content":"项目文档里写了常见问题。","importance":0.5,"created_at":"2026-10-08T00:00:00Z"}
+{"id":"m30","kind":"semantic","content":"网关设备使用 9090 作为管理入口。","importance":0.7,"created_at":"2025-01-01T00:00:00Z"}

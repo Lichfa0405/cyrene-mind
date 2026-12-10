@@ -1,0 +1,2 @@
+{"source_table": "l0_profile", "source_pk": 102, "content": "detailed", "content_sha256": "f7fcf8b59972ef7b", "user_id": "subject-alpha", "created_at": 1796205300.0, "category": "preference", "key": "tone", "confidence": 0.9, "updated_at": 1796205600.0}
+{"source_table": "l0_profile", "source_pk": 202, "content": "casual", "content_sha256": "c633eb52f63cec1d", "user_id": "subject-beta", "created_at": 1796205300.0, "category": "preference", "key": "tone", "confidence": 0.9, "updated_at": 1796205600.0}

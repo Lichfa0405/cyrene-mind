@@ -1,0 +1,228 @@
+{
+  "source_commit": "77165ce4fca16a3642d9c1546e795f96e49bd988",
+  "pr": 37,
+  "wheel": {
+    "path": "/tmp/wheels-77165ce/cyrene_mind-0.1.0-py3-none-any.whl",
+    "size": 96812,
+    "sha256": "7c6775b5e80c2dd763498ad3fbccd09536e7cdc5071866e02d1223342f8be704"
+  },
+  "python": "3.12.3",
+  "isolated_venv": "/tmp/venv-77165ce",
+  "import": {
+    "cyrene_mind.__file__": "/tmp/venv-77165ce/lib/python3.12/site-packages/cyrene_mind/__init__.py",
+    "from_venv_site_packages": true,
+    "workspace_src_on_sys_path": false,
+    "distribution_version": "0.1.0",
+    "policy_module": "/tmp/venv-77165ce/lib/python3.12/site-packages/cyrene_mind/policy/__init__.py"
+  },
+  "outcomes": [
+    {
+      "question": "10月29日班会几点开始",
+      "expected": "answer",
+      "kind": "answer",
+      "evidence_ids": [
+        "t-a"
+      ],
+      "must_state": [],
+      "ask": null,
+      "option_count": 0,
+      "ok": true
+    },
+    {
+      "question": "10月29日班会几点开始、带队老师是谁",
+      "expected": "partial",
+      "kind": "partial",
+      "evidence_ids": [
+        "t-a"
+      ],
+      "must_state": [
+        "必须说明缺少：人员（带队老师等）"
+      ],
+      "ask": null,
+      "option_count": 0,
+      "ok": true
+    },
+    {
+      "question": "班会几点开",
+      "expected": "clarify",
+      "kind": "clarify",
+      "evidence_ids": [],
+      "must_state": [
+        "列候选时只能引用给定证据",
+        "不得自行选一场作答"
+      ],
+      "ask": "你指的是哪一场？可选：2026-10-29、2026-11-05",
+      "option_count": 2,
+      "ok": true
+    },
+    {
+      "question": "班会几点开",
+      "expected": "blank",
+      "kind": "blank",
+      "evidence_ids": [],
+      "must_state": [
+        "不得推测任何未给出的值"
+      ],
+      "ask": null,
+      "option_count": 0,
+      "ok": true
+    }
+  ],
+  "all_four_ok": true,
+  "installed_code_files": {
+    "compared": 30,
+    "matching": 30,
+    "details": [
+      {
+        "path": "cyrene_mind/__init__.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/adapters/__init__.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/adapters/astrbot_mapping.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/adapters/astrbot_shadow.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/adapters/fakes.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/adapters/redaction.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/adapters/sqlite_schema.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/adapters/sqlite_store.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/__init__.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/budget.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/consolidation.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/dedup.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/extraction.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/pipeline.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/ports.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/profile_projection.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/profile_version.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/recall.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/application/service.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/domain/__init__.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/domain/models.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/domain/text.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/errors.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/policy/__init__.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/policy/answer_policy.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/policy/slot_support.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/policy/structured_reply.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/policy/temporal_select.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/runtime/__init__.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      },
+      {
+        "path": "cyrene_mind/runtime/composition.py",
+        "installed": true,
+        "sha256_matches_wheel": true
+      }
+    ]
+  }
+}

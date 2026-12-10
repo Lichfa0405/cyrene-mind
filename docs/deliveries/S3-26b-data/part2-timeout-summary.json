@@ -1,0 +1,677 @@
+{
+  "generated_utc": "2026-12-05T11:00:42.699596+00:00",
+  "configs": [
+    {
+      "load": "read32",
+      "busy_timeout_ms": 5000,
+      "read_p95_ms": {
+        "n": 3,
+        "median": 280.552,
+        "min": 280.161,
+        "max": 281.582,
+        "values": [
+          280.161,
+          281.582,
+          280.552
+        ]
+      },
+      "read_p99_ms": {
+        "n": 3,
+        "median": 389.369,
+        "min": 385.244,
+        "max": 397.974,
+        "values": [
+          397.974,
+          389.369,
+          385.244
+        ]
+      },
+      "write_p95_ms": {
+        "n": 0
+      },
+      "write_p99_ms": {
+        "n": 0
+      },
+      "write_max_ms": {
+        "n": 0
+      },
+      "read_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "read_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "lockwait_max_ms": {
+        "n": 0
+      },
+      "wal_peak_mib": {
+        "n": 3,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "locked_marks": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "load": "read32",
+      "busy_timeout_ms": 10000,
+      "read_p95_ms": {
+        "n": 3,
+        "median": 277.44,
+        "min": 272.605,
+        "max": 281.734,
+        "values": [
+          272.605,
+          281.734,
+          277.44
+        ]
+      },
+      "read_p99_ms": {
+        "n": 3,
+        "median": 391.569,
+        "min": 384.252,
+        "max": 395.075,
+        "values": [
+          384.252,
+          395.075,
+          391.569
+        ]
+      },
+      "write_p95_ms": {
+        "n": 0
+      },
+      "write_p99_ms": {
+        "n": 0
+      },
+      "write_max_ms": {
+        "n": 0
+      },
+      "read_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "read_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "lockwait_max_ms": {
+        "n": 0
+      },
+      "wal_peak_mib": {
+        "n": 3,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "locked_marks": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "load": "read32",
+      "busy_timeout_ms": 20000,
+      "read_p95_ms": {
+        "n": 3,
+        "median": 278.953,
+        "min": 278.891,
+        "max": 284.115,
+        "values": [
+          278.891,
+          284.115,
+          278.953
+        ]
+      },
+      "read_p99_ms": {
+        "n": 3,
+        "median": 396.18,
+        "min": 390.726,
+        "max": 401.25,
+        "values": [
+          390.726,
+          401.25,
+          396.18
+        ]
+      },
+      "write_p95_ms": {
+        "n": 0
+      },
+      "write_p99_ms": {
+        "n": 0
+      },
+      "write_max_ms": {
+        "n": 0
+      },
+      "read_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "read_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "lockwait_max_ms": {
+        "n": 0
+      },
+      "wal_peak_mib": {
+        "n": 3,
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "values": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "locked_marks": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "load": "checkpoint2w",
+      "busy_timeout_ms": 5000,
+      "read_p95_ms": {
+        "n": 0
+      },
+      "read_p99_ms": {
+        "n": 0
+      },
+      "write_p95_ms": {
+        "n": 3,
+        "median": 14.683,
+        "min": 14.665,
+        "max": 15.046,
+        "values": [
+          14.683,
+          15.046,
+          14.665
+        ]
+      },
+      "write_p99_ms": {
+        "n": 3,
+        "median": 17.396,
+        "min": 17.072,
+        "max": 17.496,
+        "values": [
+          17.396,
+          17.496,
+          17.072
+        ]
+      },
+      "write_max_ms": {
+        "n": 3,
+        "median": 3872.475,
+        "min": 3535.387,
+        "max": 5013.096,
+        "values": [
+          3872.475,
+          5013.096,
+          3535.387
+        ]
+      },
+      "read_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_locked": {
+        "n": 3,
+        "median": 3,
+        "min": 2,
+        "max": 5,
+        "values": [
+          3,
+          2,
+          5
+        ]
+      },
+      "read_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_errors": {
+        "n": 3,
+        "median": 3,
+        "min": 2,
+        "max": 5,
+        "values": [
+          3,
+          2,
+          5
+        ]
+      },
+      "lockwait_max_ms": {
+        "n": 3,
+        "median": 3832.1,
+        "min": 3533.513,
+        "max": 5011.751,
+        "values": [
+          3832.1,
+          5011.751,
+          3533.513
+        ]
+      },
+      "wal_peak_mib": {
+        "n": 3,
+        "median": 112.593,
+        "min": 109.218,
+        "max": 229.701,
+        "values": [
+          229.701,
+          112.593,
+          109.218
+        ]
+      },
+      "locked_marks": {
+        "n": 3,
+        "median": 3,
+        "min": 2,
+        "max": 5,
+        "values": [
+          3,
+          2,
+          5
+        ]
+      }
+    },
+    {
+      "load": "checkpoint2w",
+      "busy_timeout_ms": 10000,
+      "read_p95_ms": {
+        "n": 0
+      },
+      "read_p99_ms": {
+        "n": 0
+      },
+      "write_p95_ms": {
+        "n": 3,
+        "median": 14.681,
+        "min": 14.264,
+        "max": 15.012,
+        "values": [
+          14.681,
+          14.264,
+          15.012
+        ]
+      },
+      "write_p99_ms": {
+        "n": 3,
+        "median": 17.416,
+        "min": 16.704,
+        "max": 17.466,
+        "values": [
+          17.416,
+          16.704,
+          17.466
+        ]
+      },
+      "write_max_ms": {
+        "n": 3,
+        "median": 7071.1,
+        "min": 6537.899,
+        "max": 9138.186,
+        "values": [
+          7071.1,
+          9138.186,
+          6537.899
+        ]
+      },
+      "read_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 1,
+        "values": [
+          0,
+          1,
+          0
+        ]
+      },
+      "read_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 1,
+        "values": [
+          0,
+          1,
+          0
+        ]
+      },
+      "lockwait_max_ms": {
+        "n": 3,
+        "median": 7035.177,
+        "min": 6535.939,
+        "max": 9135.996,
+        "values": [
+          7035.177,
+          9135.996,
+          6535.939
+        ]
+      },
+      "wal_peak_mib": {
+        "n": 3,
+        "median": 157.562,
+        "min": 115.729,
+        "max": 170.446,
+        "values": [
+          115.729,
+          157.562,
+          170.446
+        ]
+      },
+      "locked_marks": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 1,
+        "values": [
+          0,
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "load": "checkpoint2w",
+      "busy_timeout_ms": 20000,
+      "read_p95_ms": {
+        "n": 0
+      },
+      "read_p99_ms": {
+        "n": 0
+      },
+      "write_p95_ms": {
+        "n": 3,
+        "median": 13.831,
+        "min": 13.484,
+        "max": 15.059,
+        "values": [
+          13.831,
+          13.484,
+          15.059
+        ]
+      },
+      "write_p99_ms": {
+        "n": 3,
+        "median": 16.675,
+        "min": 16.612,
+        "max": 17.841,
+        "values": [
+          16.675,
+          16.612,
+          17.841
+        ]
+      },
+      "write_max_ms": {
+        "n": 3,
+        "median": 10862.311,
+        "min": 10851.03,
+        "max": 12552.341,
+        "values": [
+          10851.03,
+          12552.341,
+          10862.311
+        ]
+      },
+      "read_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_locked": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "read_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "write_errors": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      },
+      "lockwait_max_ms": {
+        "n": 3,
+        "median": 10837.857,
+        "min": 10837.497,
+        "max": 12541.434,
+        "values": [
+          10837.497,
+          12541.434,
+          10837.857
+        ]
+      },
+      "wal_peak_mib": {
+        "n": 3,
+        "median": 189.899,
+        "min": 184.061,
+        "max": 247.842,
+        "values": [
+          247.842,
+          184.061,
+          189.899
+        ]
+      },
+      "locked_marks": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "values": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

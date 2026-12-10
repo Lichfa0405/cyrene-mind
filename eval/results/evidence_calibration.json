@@ -1,0 +1,2928 @@
+{
+  "meta": {
+    "suite": "calibration",
+    "validation_scope": "diagnostic_or_regression",
+    "exploratory": true,
+    "engine": "core_sqlite",
+    "engine_detail": "cyrene_mind.adapters.sqlite_store + MemoryApplicationService.recall",
+    "subject_id": "fixture-subject",
+    "k": 10,
+    "rule": "SER-1: dedupe candidates by normalised content; a candidate is sufficient evidence when coverage >= coverage_threshold, or when it matches an ASCII term and coverage >= coverage_floor; return baseline top-k if any single candidate is sufficient, otherwise return empty.",
+    "params": {
+      "coverage_threshold": 0.5,
+      "coverage_floor": 0.2,
+      "candidate_pool": 128,
+      "k": 10,
+      "dedup": "nfkc_casefold_whitespace",
+      "specific_term": "ascii_alphanumeric"
+    },
+    "baseline_config": {
+      "enable_extraction": false,
+      "enable_dedup": false,
+      "enable_ranking": true,
+      "enable_gate": true,
+      "enable_budget": true,
+      "max_chars": 3500,
+      "candidate_pool": 128,
+      "recall_weights": null,
+      "min_top_score": 0.0
+    },
+    "memories_file": "eval/fixtures/calibration_memories.jsonl",
+    "cases_file": "eval/fixtures/calibration_cases.json",
+    "memory_count": 22,
+    "case_count": 15,
+    "scorable_count": 15,
+    "pending_count": 0,
+    "pending_ids": [],
+    "rerun_command": "PYTHONPATH=src:. python3 eval/evidence_compare.py --memories eval/fixtures/calibration_memories.jsonl --cases eval/fixtures/calibration_cases.json --suite calibration --subject fixture-subject --k 10",
+    "exit_code": 0
+  },
+  "summary": {
+    "baseline": {
+      "case_count": 15,
+      "answerable_count": 10,
+      "negative_count": 5,
+      "recall@10": 1.0,
+      "recall_at_k": 1.0,
+      "mrr": 0.6976190476190476,
+      "negative_false_recall_rate": 1.0,
+      "zero_result_rate": 0.0,
+      "zero_result_rate_all": 0.0,
+      "positive_zero_result_rate": 0.0,
+      "mean_top1_score": 0.5461360864586224,
+      "positive_case_count": 10,
+      "negative_case_count": 5,
+      "baseline_positive_hits": 10,
+      "positive_hits": 10,
+      "baseline_positive_hits_preserved": 10,
+      "lost_positive_hit_ids": [],
+      "new_positive_refusal_ids": [],
+      "fixed_negative_ids": [],
+      "remaining_false_recall_ids": [
+        "n01",
+        "n02",
+        "n03",
+        "n04",
+        "n05"
+      ]
+    },
+    "zero_keyword_empty": {
+      "case_count": 15,
+      "answerable_count": 10,
+      "negative_count": 5,
+      "recall@10": 1.0,
+      "recall_at_k": 1.0,
+      "mrr": 0.6976190476190476,
+      "negative_false_recall_rate": 1.0,
+      "zero_result_rate": 0.0,
+      "zero_result_rate_all": 0.0,
+      "positive_zero_result_rate": 0.0,
+      "mean_top1_score": 0.5461360864586224,
+      "positive_case_count": 10,
+      "negative_case_count": 5,
+      "baseline_positive_hits": 10,
+      "positive_hits": 10,
+      "baseline_positive_hits_preserved": 10,
+      "lost_positive_hit_ids": [],
+      "new_positive_refusal_ids": [],
+      "fixed_negative_ids": [],
+      "remaining_false_recall_ids": [
+        "n01",
+        "n02",
+        "n03",
+        "n04",
+        "n05"
+      ]
+    },
+    "structural_rule": {
+      "case_count": 15,
+      "answerable_count": 10,
+      "negative_count": 5,
+      "recall@10": 0.1,
+      "recall_at_k": 0.1,
+      "mrr": 0.1,
+      "negative_false_recall_rate": 0.0,
+      "zero_result_rate": 1.0,
+      "zero_result_rate_all": 0.9333333333333333,
+      "positive_zero_result_rate": 0.9,
+      "mean_top1_score": 0.8063779583054282,
+      "positive_case_count": 10,
+      "negative_case_count": 5,
+      "baseline_positive_hits": 10,
+      "positive_hits": 1,
+      "baseline_positive_hits_preserved": 1,
+      "lost_positive_hit_ids": [
+        "c01",
+        "c02",
+        "c03",
+        "c04",
+        "c05",
+        "c06",
+        "c07",
+        "c08",
+        "c10"
+      ],
+      "new_positive_refusal_ids": [
+        "c01",
+        "c02",
+        "c03",
+        "c04",
+        "c05",
+        "c06",
+        "c07",
+        "c08",
+        "c10"
+      ],
+      "fixed_negative_ids": [
+        "n01",
+        "n02",
+        "n03",
+        "n04",
+        "n05"
+      ],
+      "remaining_false_recall_ids": []
+    }
+  },
+  "fixtures": [
+    {
+      "fixture": "chinese_partial_coverage_positive",
+      "case_count": 8,
+      "case_ids": [
+        "c01",
+        "c02",
+        "c03",
+        "c04",
+        "c05",
+        "c06",
+        "c07",
+        "c08"
+      ],
+      "positive_count": 8,
+      "negative_count": 0,
+      "baseline_positive_hits": 8,
+      "zero_keyword_false_recalls": 0,
+      "structural_positive_hits": 0,
+      "structural_refusals": 8,
+      "structural_false_recalls": 0
+    },
+    {
+      "fixture": "chinese_similar_coverage_negative",
+      "case_count": 5,
+      "case_ids": [
+        "n01",
+        "n02",
+        "n03",
+        "n04",
+        "n05"
+      ],
+      "positive_count": 0,
+      "negative_count": 5,
+      "baseline_positive_hits": 0,
+      "zero_keyword_false_recalls": 5,
+      "structural_positive_hits": 0,
+      "structural_refusals": 5,
+      "structural_false_recalls": 0
+    },
+    {
+      "fixture": "chinese_single_sufficient",
+      "case_count": 1,
+      "case_ids": [
+        "c09"
+      ],
+      "positive_count": 1,
+      "negative_count": 0,
+      "baseline_positive_hits": 1,
+      "zero_keyword_false_recalls": 0,
+      "structural_positive_hits": 1,
+      "structural_refusals": 0,
+      "structural_false_recalls": 0
+    },
+    {
+      "fixture": "chinese_synonym_paraphrase",
+      "case_count": 1,
+      "case_ids": [
+        "c10"
+      ],
+      "positive_count": 1,
+      "negative_count": 0,
+      "baseline_positive_hits": 1,
+      "zero_keyword_false_recalls": 0,
+      "structural_positive_hits": 0,
+      "structural_refusals": 1,
+      "structural_false_recalls": 0
+    }
+  ],
+  "comparison": {
+    "zero_keyword_negative_false_recall_rate": 1.0,
+    "structural_negative_false_recall_rate": 0.0,
+    "baseline_positive_hits": 10,
+    "structural_positive_hits": 1,
+    "reduces_negative_false_recall_vs_zero_keyword": true,
+    "preserves_baseline_positive_hits": false,
+    "passed": false,
+    "failure_case_ids": [
+      "c01",
+      "c02",
+      "c03",
+      "c04",
+      "c05",
+      "c06",
+      "c07",
+      "c08",
+      "c10"
+    ]
+  },
+  "cases": [
+    {
+      "qid": "c01",
+      "suite": "calibration",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "expected_evidence_ids": [
+        "c01"
+      ],
+      "expected_keywords": [
+        "记忆库",
+        "备份"
+      ],
+      "k": 10,
+      "query_term_count": 12,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 8,
+      "keyword_hit_count": 8,
+      "max_matched_terms": 5,
+      "max_coverage": 0.416667,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 5,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.416667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 4,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.333333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c08",
+          "record_ids": [
+            "c08"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.166667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.166667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c04",
+          "record_ids": [
+            "c04"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c17",
+          "record_ids": [
+            "c17"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c19",
+          "record_ids": [
+            "c19"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c22",
+          "record_ids": [
+            "c22"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c01",
+            "in_candidate_pool": true,
+            "coverage": 0.416667,
+            "matched_term_count": 5,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c11",
+            "c01",
+            "c12",
+            "c08",
+            "c13",
+            "c04",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "top1_score": 0.5553005728251488
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c11",
+            "c01",
+            "c12",
+            "c08",
+            "c13",
+            "c04",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "top1_score": 0.5553005728251488
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "c02",
+      "suite": "calibration",
+      "category": "profile",
+      "fixture": "chinese_partial_coverage_positive",
+      "expected_evidence_ids": [
+        "c02"
+      ],
+      "expected_keywords": [
+        "输出格式",
+        "偏好"
+      ],
+      "k": 10,
+      "query_term_count": 10,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 2,
+      "keyword_hit_count": 2,
+      "max_matched_terms": 4,
+      "max_coverage": 0.4,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c02",
+          "record_ids": [
+            "c02"
+          ],
+          "matched_term_count": 4,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.4,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c07",
+          "record_ids": [
+            "c07"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c02",
+            "in_candidate_pool": true,
+            "coverage": 0.4,
+            "matched_term_count": 4,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c02",
+            "c07",
+            "c13",
+            "c12",
+            "c11",
+            "c10",
+            "c09",
+            "c08",
+            "c06",
+            "c05"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.5341329931845955
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c02",
+            "c07",
+            "c13",
+            "c12",
+            "c11",
+            "c10",
+            "c09",
+            "c08",
+            "c06",
+            "c05"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.5341329931845955
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "c03",
+      "suite": "calibration",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "expected_evidence_ids": [
+        "c01"
+      ],
+      "expected_keywords": [
+        "每周",
+        "记忆库",
+        "备份"
+      ],
+      "k": 10,
+      "query_term_count": 12,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 7,
+      "keyword_hit_count": 7,
+      "max_matched_terms": 4,
+      "max_coverage": 0.333333,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 4,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.333333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.25,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c08",
+          "record_ids": [
+            "c08"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.166667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c04",
+          "record_ids": [
+            "c04"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c16",
+          "record_ids": [
+            "c16"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c19",
+          "record_ids": [
+            "c19"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c01",
+            "in_candidate_pool": true,
+            "coverage": 0.333333,
+            "matched_term_count": 4,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c11",
+            "c01",
+            "c08",
+            "c12",
+            "c13",
+            "c04",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "top1_score": 0.5017291442537202
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c11",
+            "c01",
+            "c08",
+            "c12",
+            "c13",
+            "c04",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "top1_score": 0.5017291442537202
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "c04",
+      "suite": "calibration",
+      "category": "profile",
+      "fixture": "chinese_partial_coverage_positive",
+      "expected_evidence_ids": [
+        "c03"
+      ],
+      "expected_keywords": [
+        "早上",
+        "整理",
+        "当天任务"
+      ],
+      "k": 10,
+      "query_term_count": 15,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 5,
+      "keyword_hit_count": 5,
+      "max_matched_terms": 6,
+      "max_coverage": 0.4,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c03",
+          "record_ids": [
+            "c03"
+          ],
+          "matched_term_count": 6,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.4,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c13",
+          "record_ids": [
+            "c13"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.2,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c14",
+          "record_ids": [
+            "c14"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.066667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c16",
+          "record_ids": [
+            "c16"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.066667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c19",
+          "record_ids": [
+            "c19"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.066667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c03",
+            "in_candidate_pool": true,
+            "coverage": 0.4,
+            "matched_term_count": 6,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c03",
+            "c13",
+            "c12",
+            "c11",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c06",
+            "c05"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.5406073307086071
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c03",
+            "c13",
+            "c12",
+            "c11",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c06",
+            "c05"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.5406073307086071
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "c05",
+      "suite": "calibration",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "expected_evidence_ids": [
+        "c04"
+      ],
+      "expected_keywords": [
+        "备份文件",
+        "数据目录"
+      ],
+      "k": 10,
+      "query_term_count": 9,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 7,
+      "keyword_hit_count": 7,
+      "max_matched_terms": 3,
+      "max_coverage": 0.333333,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c04",
+          "record_ids": [
+            "c04"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.333333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.333333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.222222,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.111111,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c13",
+          "record_ids": [
+            "c13"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.111111,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c15",
+          "record_ids": [
+            "c15"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.111111,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c20",
+          "record_ids": [
+            "c20"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.111111,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c04",
+            "in_candidate_pool": true,
+            "coverage": 0.333333,
+            "matched_term_count": 3,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c12",
+            "c04",
+            "c11",
+            "c13",
+            "c01",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "top1_score": 0.5632714172979449
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c12",
+            "c04",
+            "c11",
+            "c13",
+            "c01",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "top1_score": 0.5632714172979449
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "c06",
+      "suite": "calibration",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "expected_evidence_ids": [
+        "c08"
+      ],
+      "expected_keywords": [
+        "记忆库",
+        "保留"
+      ],
+      "k": 10,
+      "query_term_count": 14,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 7,
+      "keyword_hit_count": 7,
+      "max_matched_terms": 6,
+      "max_coverage": 0.428571,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c08",
+          "record_ids": [
+            "c08"
+          ],
+          "matched_term_count": 6,
+          "specific_term_count": 0,
+          "query_term_count": 14,
+          "coverage": 0.428571,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 14,
+          "coverage": 0.142857,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 14,
+          "coverage": 0.142857,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c14",
+          "record_ids": [
+            "c14"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 14,
+          "coverage": 0.142857,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c05",
+          "record_ids": [
+            "c05"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 14,
+          "coverage": 0.071429,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 14,
+          "coverage": 0.071429,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c22",
+          "record_ids": [
+            "c22"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 14,
+          "coverage": 0.071429,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c08",
+            "in_candidate_pool": true,
+            "coverage": 0.428571,
+            "matched_term_count": 6,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c08",
+            "c11",
+            "c12",
+            "c01",
+            "c13",
+            "c05",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.5936883177031824
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c08",
+            "c11",
+            "c12",
+            "c01",
+            "c13",
+            "c05",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.5936883177031824
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "c07",
+      "suite": "calibration",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "expected_evidence_ids": [
+        "c19"
+      ],
+      "expected_keywords": [
+        "下载目录",
+        "整理"
+      ],
+      "k": 10,
+      "query_term_count": 15,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 6,
+      "keyword_hit_count": 6,
+      "max_matched_terms": 6,
+      "max_coverage": 0.4,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c19",
+          "record_ids": [
+            "c19"
+          ],
+          "matched_term_count": 6,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.4,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.133333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c13",
+          "record_ids": [
+            "c13"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.133333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.066667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c03",
+          "record_ids": [
+            "c03"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.066667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c04",
+          "record_ids": [
+            "c04"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 15,
+          "coverage": 0.066667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c19",
+            "in_candidate_pool": true,
+            "coverage": 0.4,
+            "matched_term_count": 6,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c13",
+            "c12",
+            "c19",
+            "c11",
+            "c10",
+            "c04",
+            "c03",
+            "c09",
+            "c08",
+            "c01"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.3333333333333333,
+          "top1_score": 0.44285714285714284
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c13",
+            "c12",
+            "c19",
+            "c11",
+            "c10",
+            "c04",
+            "c03",
+            "c09",
+            "c08",
+            "c01"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.3333333333333333,
+          "top1_score": 0.44285714285714284
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "c08",
+      "suite": "calibration",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "expected_evidence_ids": [
+        "c06"
+      ],
+      "expected_keywords": [
+        "明天",
+        "日程",
+        "检查"
+      ],
+      "k": 10,
+      "query_term_count": 9,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 3,
+      "keyword_hit_count": 3,
+      "max_matched_terms": 3,
+      "max_coverage": 0.333333,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c06",
+          "record_ids": [
+            "c06"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.333333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.111111,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c16",
+          "record_ids": [
+            "c16"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 9,
+          "coverage": 0.111111,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c06",
+            "in_candidate_pool": true,
+            "coverage": 0.333333,
+            "matched_term_count": 3,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c06",
+            "c11",
+            "c13",
+            "c12",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c05",
+            "c04"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.5180954146253056
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c06",
+            "c11",
+            "c13",
+            "c12",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c05",
+            "c04"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.5180954146253056
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "c09",
+      "suite": "calibration",
+      "category": "event",
+      "fixture": "chinese_single_sufficient",
+      "expected_evidence_ids": [
+        "c01"
+      ],
+      "expected_keywords": [
+        "每周",
+        "记忆库",
+        "备份"
+      ],
+      "k": 10,
+      "query_term_count": 6,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 6,
+      "keyword_hit_count": 6,
+      "max_matched_terms": 5,
+      "max_coverage": 0.833333,
+      "sufficient_record_ids": [
+        "c01",
+        "c11"
+      ],
+      "decision": "return",
+      "decision_reason": "single_record_coverage",
+      "evidence_records": [
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 5,
+          "specific_term_count": 0,
+          "query_term_count": 6,
+          "coverage": 0.833333,
+          "duplicate_count": 1,
+          "sufficient": true,
+          "basis": "single_record_coverage"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 4,
+          "specific_term_count": 0,
+          "query_term_count": 6,
+          "coverage": 0.666667,
+          "duplicate_count": 1,
+          "sufficient": true,
+          "basis": "single_record_coverage"
+        },
+        {
+          "record_id": "c08",
+          "record_ids": [
+            "c08"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 6,
+          "coverage": 0.333333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c04",
+          "record_ids": [
+            "c04"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 6,
+          "coverage": 0.166667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 6,
+          "coverage": 0.166667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c19",
+          "record_ids": [
+            "c19"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 6,
+          "coverage": 0.166667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [
+          "c01",
+          "c11"
+        ],
+        "gated_sufficient_ids": [
+          "c01",
+          "c11"
+        ],
+        "final_sufficient_ids": [
+          "c01",
+          "c11"
+        ],
+        "preserved_sufficient_ids": [
+          "c01",
+          "c11"
+        ],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "preserved",
+        "expected": [
+          {
+            "record_id": "c01",
+            "in_candidate_pool": true,
+            "coverage": 0.833333,
+            "matched_term_count": 5,
+            "sufficient": true,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_sufficient",
+            "miss_reason": null
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c01",
+            "c11",
+            "c08",
+            "c12",
+            "c04",
+            "c13",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.8063779583054282
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c01",
+            "c11",
+            "c08",
+            "c12",
+            "c04",
+            "c13",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.8063779583054282
+        },
+        "structural_rule": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c01",
+            "c11",
+            "c08",
+            "c12",
+            "c04",
+            "c13",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "top1_score": 0.8063779583054282
+        }
+      }
+    },
+    {
+      "qid": "c10",
+      "suite": "calibration",
+      "category": "event",
+      "fixture": "chinese_synonym_paraphrase",
+      "expected_evidence_ids": [
+        "c01"
+      ],
+      "expected_keywords": [
+        "每周",
+        "记忆库",
+        "备份"
+      ],
+      "k": 10,
+      "query_term_count": 10,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 8,
+      "keyword_hit_count": 8,
+      "max_matched_terms": 1,
+      "max_coverage": 0.1,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c04",
+          "record_ids": [
+            "c04"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c07",
+          "record_ids": [
+            "c07"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c08",
+          "record_ids": [
+            "c08"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c14",
+          "record_ids": [
+            "c14"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c15",
+          "record_ids": [
+            "c15"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c16",
+          "record_ids": [
+            "c16"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": [
+          {
+            "record_id": "c01",
+            "in_candidate_pool": true,
+            "coverage": 0.1,
+            "matched_term_count": 1,
+            "sufficient": false,
+            "in_gated": true,
+            "in_final": true,
+            "outcome": "retained_insufficient",
+            "miss_reason": "coverage_below_threshold"
+          }
+        ]
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c11",
+            "c08",
+            "c07",
+            "c13",
+            "c04",
+            "c12",
+            "c01",
+            "c10",
+            "c09",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.14285714285714285,
+          "top1_score": 0.40530057282514875
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c11",
+            "c08",
+            "c07",
+            "c13",
+            "c04",
+            "c12",
+            "c01",
+            "c10",
+            "c09",
+            "c06"
+          ],
+          "hit": true,
+          "refused": false,
+          "false_recall": null,
+          "recall_at_k": 1.0,
+          "mrr": 0.14285714285714285,
+          "top1_score": 0.40530057282514875
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": false,
+          "refused": true,
+          "false_recall": null,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "n01",
+      "suite": "calibration",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "expected_evidence_ids": [],
+      "expected_keywords": [],
+      "k": 10,
+      "query_term_count": 12,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 5,
+      "keyword_hit_count": 5,
+      "max_matched_terms": 4,
+      "max_coverage": 0.333333,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 4,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.333333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.166667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c08",
+          "record_ids": [
+            "c08"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.166667,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c22",
+          "record_ids": [
+            "c22"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 12,
+          "coverage": 0.083333,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": []
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c11",
+            "c08",
+            "c12",
+            "c01",
+            "c13",
+            "c10",
+            "c09",
+            "c07",
+            "c06",
+            "c05"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.5553005728251488
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c11",
+            "c08",
+            "c12",
+            "c01",
+            "c13",
+            "c10",
+            "c09",
+            "c07",
+            "c06",
+            "c05"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.5553005728251488
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": true,
+          "refused": true,
+          "false_recall": false,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "n02",
+      "suite": "calibration",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "expected_evidence_ids": [],
+      "expected_keywords": [],
+      "k": 10,
+      "query_term_count": 13,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 7,
+      "keyword_hit_count": 7,
+      "max_matched_terms": 4,
+      "max_coverage": 0.307692,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 4,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.307692,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.230769,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c04",
+          "record_ids": [
+            "c04"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.230769,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.153846,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c19",
+          "record_ids": [
+            "c19"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c20",
+          "record_ids": [
+            "c20"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c21",
+          "record_ids": [
+            "c21"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": []
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c12",
+            "c11",
+            "c04",
+            "c01",
+            "c13",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c06"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.5467879008144285
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c12",
+            "c11",
+            "c04",
+            "c01",
+            "c13",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c06"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.5467879008144285
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": true,
+          "refused": true,
+          "false_recall": false,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "n03",
+      "suite": "calibration",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "expected_evidence_ids": [],
+      "expected_keywords": [],
+      "k": 10,
+      "query_term_count": 13,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 8,
+      "keyword_hit_count": 8,
+      "max_matched_terms": 4,
+      "max_coverage": 0.307692,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c13",
+          "record_ids": [
+            "c13"
+          ],
+          "matched_term_count": 4,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.307692,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c03",
+          "record_ids": [
+            "c03"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.230769,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c14",
+          "record_ids": [
+            "c14"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c16",
+          "record_ids": [
+            "c16"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c19",
+          "record_ids": [
+            "c19"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c22",
+          "record_ids": [
+            "c22"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": []
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c13",
+            "c03",
+            "c12",
+            "c11",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c06",
+            "c05"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.554945054945055
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c13",
+            "c03",
+            "c12",
+            "c11",
+            "c10",
+            "c09",
+            "c08",
+            "c07",
+            "c06",
+            "c05"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.554945054945055
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": true,
+          "refused": true,
+          "false_recall": false,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "n04",
+      "suite": "calibration",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "expected_evidence_ids": [],
+      "expected_keywords": [],
+      "k": 10,
+      "query_term_count": 10,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 4,
+      "keyword_hit_count": 4,
+      "max_matched_terms": 3,
+      "max_coverage": 0.3,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c02",
+          "record_ids": [
+            "c02"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.3,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c07",
+          "record_ids": [
+            "c07"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c22",
+          "record_ids": [
+            "c22"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 10,
+          "coverage": 0.1,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": []
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c02",
+            "c11",
+            "c07",
+            "c13",
+            "c12",
+            "c10",
+            "c09",
+            "c08",
+            "c06",
+            "c05"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.4698472788988812
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c02",
+            "c11",
+            "c07",
+            "c13",
+            "c12",
+            "c10",
+            "c09",
+            "c08",
+            "c06",
+            "c05"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.4698472788988812
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": true,
+          "refused": true,
+          "false_recall": false,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    },
+    {
+      "qid": "n05",
+      "suite": "calibration",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "expected_evidence_ids": [],
+      "expected_keywords": [],
+      "k": 10,
+      "query_term_count": 13,
+      "empty_query_terms": false,
+      "candidate_count": 22,
+      "raw_keyword_hit_count": 7,
+      "keyword_hit_count": 7,
+      "max_matched_terms": 4,
+      "max_coverage": 0.307692,
+      "sufficient_record_ids": [],
+      "decision": "refuse",
+      "decision_reason": "insufficient_evidence",
+      "evidence_records": [
+        {
+          "record_id": "c08",
+          "record_ids": [
+            "c08"
+          ],
+          "matched_term_count": 4,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.307692,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c01",
+          "record_ids": [
+            "c01"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.230769,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c11",
+          "record_ids": [
+            "c11"
+          ],
+          "matched_term_count": 3,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.230769,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c12",
+          "record_ids": [
+            "c12"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.153846,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c22",
+          "record_ids": [
+            "c22"
+          ],
+          "matched_term_count": 2,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.153846,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c04",
+          "record_ids": [
+            "c04"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        },
+        {
+          "record_id": "c14",
+          "record_ids": [
+            "c14"
+          ],
+          "matched_term_count": 1,
+          "specific_term_count": 0,
+          "query_term_count": 13,
+          "coverage": 0.076923,
+          "duplicate_count": 1,
+          "sufficient": false,
+          "basis": "none"
+        }
+      ],
+      "evidence_position": {
+        "pre_gate_sufficient_ids": [],
+        "gated_sufficient_ids": [],
+        "final_sufficient_ids": [],
+        "preserved_sufficient_ids": [],
+        "gate_dropped_sufficient_ids": [],
+        "final_dropped_sufficient_ids": [],
+        "status": "no_sufficient_evidence",
+        "expected": []
+      },
+      "groups": {
+        "baseline": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c08",
+            "c11",
+            "c12",
+            "c01",
+            "c13",
+            "c04",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.5159803114237476
+        },
+        "zero_keyword_empty": {
+          "rule_refused": false,
+          "returned_count": 10,
+          "returned_ids": [
+            "c08",
+            "c11",
+            "c12",
+            "c01",
+            "c13",
+            "c04",
+            "c10",
+            "c09",
+            "c07",
+            "c06"
+          ],
+          "hit": false,
+          "refused": false,
+          "false_recall": true,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": 0.5159803114237476
+        },
+        "structural_rule": {
+          "rule_refused": true,
+          "returned_count": 0,
+          "returned_ids": [],
+          "hit": true,
+          "refused": true,
+          "false_recall": false,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "top1_score": null
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "enabled": {
+    "type": "bool",
+    "default": true,
+    "description": "总开关。关掉后钩子立即返回，不写任何数据。"
+  },
+  "keep_days": {
+    "type": "int",
+    "default": 0,
+    "description": "保留天数。0 = 永久保留、永不删除（当前用于攒基线数据）。填正数则每小时清理一次更早的记录。"
+  },
+  "flush_interval": {
+    "type": "int",
+    "default": 2,
+    "description": "异步落盘间隔（秒）。写库走批量，不阻塞主对话。"
+  },
+  "export_dir": {
+    "type": "string",
+    "default": "/root/astrbot-data/data/plugin_data/astrbot_plugin_token_observer/exports",
+    "description": "CSV 导出目录。"
+  },
+  "umo_tags": {
+    "type": "text",
+    "default": "{}",
+    "description": "会话标签映射（JSON）。键写 unified_msg_origin 原文或其 12 位哈希，值写标签名，例如 {\"093:FriendMessage:100000000\": \"QQ私聊\"}。命中则会话类型显示为「项目·标签名」。"
+  }
+}

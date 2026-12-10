@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cyrene-mind"
+version = "0.1.0"
+description = "Model- and host-independent identity and memory core"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# 以下目录是历史快照 / 运行副本 / 子模块，不是本包源码，且属受保护路径不可修改。
+exclude = [
+    "cyrene-memory",
+    "token_observer",
+    "tools",
+    "docs",
+    "07_外审原件",
+    "08_外审包_v2",
+    "20_B组产出_v2_20261201",
+    "build",
+    "dist",
+    ".venv",
+]
+
+[tool.ruff.lint]
+# 宽松起步：只开语法错误、导入与常见缺陷，先保证能跑，后续再收紧。
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"

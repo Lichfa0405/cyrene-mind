@@ -1,0 +1,196 @@
+{
+  "scenario": "read",
+  "db": "/tmp/wal_synth50k.db",
+  "seed": 26,
+  "subject": "cyrene",
+  "seconds": 60.0,
+  "elapsed_s": 60.4,
+  "readers": 32,
+  "writers": 0,
+  "long_reader_seconds": 0,
+  "busy_timeout_used_ms": 5000,
+  "pragmas": {
+    "journal_mode": "wal",
+    "synchronous": 2,
+    "busy_timeout_probe_ms": 5000
+  },
+  "db_bytes": 138235904,
+  "stale_rows_removed": 0,
+  "read": {
+    "label": "read",
+    "ops": 19521,
+    "p50_ms": 81.408,
+    "p95_ms": 280.552,
+    "p99_ms": 385.244,
+    "max_ms": 693.299,
+    "mean_ms": 98.41,
+    "errors": 0,
+    "database_is_locked": 0,
+    "rows_fetched": 4880250,
+    "rows_per_op": 250.0,
+    "throughput_ops_s": 323.17,
+    "locked_marks": []
+  },
+  "read_sql": {
+    "label": "read_sql",
+    "ops": 19521,
+    "p50_ms": 80.345,
+    "p95_ms": 279.825,
+    "p99_ms": 384.627,
+    "max_ms": 692.647,
+    "mean_ms": 97.58
+  },
+  "write": {
+    "label": "write",
+    "ops": 0,
+    "p50_ms": null,
+    "p95_ms": null,
+    "p99_ms": null,
+    "max_ms": null,
+    "mean_ms": null,
+    "errors": 0,
+    "database_is_locked": 0,
+    "throughput_ops_s": 0.0,
+    "locked_marks": []
+  },
+  "write_lock_wait": {
+    "label": "write_lock_wait",
+    "ops": 0,
+    "p50_ms": null,
+    "p95_ms": null,
+    "p99_ms": null,
+    "max_ms": null,
+    "mean_ms": null
+  },
+  "final_checkpoint": null,
+  "wal_peak_bytes": 0,
+  "wal_final_bytes": 0,
+  "wal_samples": [
+    {
+      "t_s": 5.0,
+      "window": 0,
+      "wal_bytes": 0,
+      "longest_read_ms": 451.064,
+      "read_ops": 1563,
+      "read_p50_ms": 85.106,
+      "read_p95_ms": 280.552,
+      "read_p99_ms": 377.731
+    },
+    {
+      "t_s": 10.0,
+      "window": 1,
+      "wal_bytes": 0,
+      "longest_read_ms": 339.851,
+      "read_ops": 1654,
+      "read_p50_ms": 76.683,
+      "read_p95_ms": 282.074,
+      "read_p99_ms": 403.79
+    },
+    {
+      "t_s": 15.0,
+      "window": 2,
+      "wal_bytes": 0,
+      "longest_read_ms": 358.659,
+      "read_ops": 1604,
+      "read_p50_ms": 82.353,
+      "read_p95_ms": 289.665,
+      "read_p99_ms": 372.543
+    },
+    {
+      "t_s": 20.019,
+      "window": 3,
+      "wal_bytes": 0,
+      "longest_read_ms": 266.759,
+      "read_ops": 1620,
+      "read_p50_ms": 78.669,
+      "read_p95_ms": 288.971,
+      "read_p99_ms": 402.439
+    },
+    {
+      "t_s": 25.001,
+      "window": 4,
+      "wal_bytes": 0,
+      "longest_read_ms": 478.9,
+      "read_ops": 1628,
+      "read_p50_ms": 81.977,
+      "read_p95_ms": 272.897,
+      "read_p99_ms": 384.665
+    },
+    {
+      "t_s": 30.002,
+      "window": 5,
+      "wal_bytes": 0,
+      "longest_read_ms": 443.221,
+      "read_ops": 1634,
+      "read_p50_ms": 77.724,
+      "read_p95_ms": 292.891,
+      "read_p99_ms": 400.837
+    },
+    {
+      "t_s": 35.0,
+      "window": 6,
+      "wal_bytes": 0,
+      "longest_read_ms": 445.23,
+      "read_ops": 1618,
+      "read_p50_ms": 83.948,
+      "read_p95_ms": 269.647,
+      "read_p99_ms": 413.263
+    },
+    {
+      "t_s": 40.0,
+      "window": 7,
+      "wal_bytes": 0,
+      "longest_read_ms": 328.05,
+      "read_ops": 1661,
+      "read_p50_ms": 81.619,
+      "read_p95_ms": 277.495,
+      "read_p99_ms": 395.008
+    },
+    {
+      "t_s": 45.0,
+      "window": 8,
+      "wal_bytes": 0,
+      "longest_read_ms": 288.927,
+      "read_ops": 1611,
+      "read_p50_ms": 86.198,
+      "read_p95_ms": 266.244,
+      "read_p99_ms": 354.514
+    },
+    {
+      "t_s": 50.0,
+      "window": 9,
+      "wal_bytes": 0,
+      "longest_read_ms": 322.914,
+      "read_ops": 1636,
+      "read_p50_ms": 78.562,
+      "read_p95_ms": 288.301,
+      "read_p99_ms": 380.249
+    },
+    {
+      "t_s": 55.0,
+      "window": 10,
+      "wal_bytes": 0,
+      "longest_read_ms": 421.748,
+      "read_ops": 1610,
+      "read_p50_ms": 76.972,
+      "read_p95_ms": 290.112,
+      "read_p99_ms": 393.066
+    },
+    {
+      "t_s": 60.001,
+      "window": 11,
+      "wal_bytes": 0,
+      "longest_read_ms": 188.752,
+      "read_ops": 1650,
+      "read_p50_ms": 79.172,
+      "read_p95_ms": 279.393,
+      "read_p99_ms": 378.046
+    }
+  ],
+  "checkpoint_samples": [],
+  "cleanup": {
+    "drain_checkpoint_ms": 0.37,
+    "total_ms": 29.713
+  },
+  "wal_after_cleanup_bytes": 0
+}

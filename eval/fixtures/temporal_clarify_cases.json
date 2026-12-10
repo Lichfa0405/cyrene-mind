@@ -1,0 +1,185 @@
+{
+  "schema_version": 2,
+  "note": "时序层验收用例。逐题比对判定与完整证据列表；含全在未来、只有写入时间、部分支持三类边界。",
+  "subject_id": "stage3_temporal",
+  "reference_time": "2026-12-07T19:30:00+08:00",
+  "allowed_verdicts": [
+    "supported",
+    "partial",
+    "clarify",
+    "insufficient",
+    "unrecognized"
+  ],
+  "fixture": {
+    "t-a": {
+      "content": "10月29日（周四）16:00 开班会，地点教西二楼",
+      "event_time": "2026-10-29T16:00:00+08:00",
+      "created_at": "2026-11-20T09:00:00Z"
+    },
+    "t-b": {
+      "content": "11月5日（周三）18:30 开班会，地点教西二楼",
+      "event_time": "2026-11-05T18:30:00+08:00",
+      "created_at": "2026-11-01T09:00:00Z"
+    },
+    "t-c": {
+      "content": "12月10日（周四）16:00 补开班会，地点教西二楼",
+      "event_time": "2026-12-10T16:00:00+08:00",
+      "created_at": "2026-12-05T09:00:00Z"
+    },
+    "t-old": {
+      "content": "班会地点在教西二楼",
+      "event_time": null,
+      "created_at": "2026-10-20T09:00:00Z",
+      "superseded_by": "t-new"
+    },
+    "t-new": {
+      "content": "班会地点改到教东 301 教室",
+      "event_time": null,
+      "created_at": "2026-11-02T09:00:00Z"
+    },
+    "t-d": {
+      "content": "12月20日（周六）16:00 教研会，地点教东 301 教室",
+      "event_time": "2026-12-20T16:00:00+08:00",
+      "created_at": "2026-12-05T09:00:00Z"
+    },
+    "t-f": {
+      "content": "社团例会地点在教西 105",
+      "event_time": null,
+      "created_at": "2026-11-10T09:00:00Z"
+    },
+    "t-g": {
+      "content": "校运会集合点在东区体育场北门",
+      "event_time": "2026-11-20T08:00:00+08:00",
+      "created_at": "2026-11-15T09:00:00Z"
+    }
+  },
+  "cases": [
+    {
+      "id": "t01",
+      "category": "earliest",
+      "query": "最早一次班会在几点",
+      "expected_verdict": "supported",
+      "expected_evidence_ids": [
+        "t-a"
+      ],
+      "why": "发生最早的是 t-a；它的写入时间反而最晚，按写入顺序排会错"
+    },
+    {
+      "id": "t02",
+      "category": "latest",
+      "query": "最近一次班会在几点",
+      "expected_verdict": "supported",
+      "expected_evidence_ids": [
+        "t-b"
+      ],
+      "why": "参照时间 2026-12-07 之内，t-c（12/10）尚未发生，最近一次是 t-b；把未发生事件算进来就会错"
+    },
+    {
+      "id": "t03",
+      "category": "previous",
+      "query": "上一次班会几点",
+      "expected_verdict": "supported",
+      "expected_evidence_ids": [
+        "t-b"
+      ],
+      "why": "上一次 = 参照时间(2026-12-07)之前最近的一次，必须是 t-b，排除尚未发生的 t-c"
+    },
+    {
+      "id": "t04",
+      "category": "corrected_value",
+      "query": "班会地点现在定在哪",
+      "expected_verdict": "supported",
+      "expected_evidence_ids": [
+        "t-new"
+      ],
+      "why": "沿纠正链 t-old → t-new 取当前有效值"
+    },
+    {
+      "id": "t05",
+      "category": "earliest_location",
+      "query": "班会地点最早定在哪",
+      "expected_verdict": "supported",
+      "expected_evidence_ids": [
+        "t-old"
+      ],
+      "why": "历史问法，沿纠正链回溯到被纠正的旧值 t-old，而不是取当前值"
+    },
+    {
+      "id": "t06",
+      "category": "clarify",
+      "query": "班会几点开",
+      "expected_verdict": "clarify",
+      "expected_evidence_ids": [],
+      "clarify_candidates": [
+        "t-a",
+        "t-b"
+      ],
+      "why": "无时间限定，10/29 与 11/05 两场都成立（t-c 尚未发生不计），无法唯一确定"
+    },
+    {
+      "id": "t07",
+      "category": "multi_event",
+      "query": "班会下午几点、晚上几点",
+      "expected_verdict": "supported",
+      "expected_evidence_ids": [
+        "t-a",
+        "t-b"
+      ],
+      "why": "两个字段分别对应两场：下午由 t-a 的 16:00 回答，晚上由 t-b 的 18:30 回答，不需要澄清"
+    },
+    {
+      "id": "t08",
+      "category": "count",
+      "query": "班会一共改过几次时间",
+      "expected_verdict": "unrecognized",
+      "expected_evidence_ids": [],
+      "why": "次数类不属字段问法，本层不判"
+    },
+    {
+      "id": "t09",
+      "category": "all_future",
+      "query": "最近一次教研会在几点",
+      "expected_verdict": "insufficient",
+      "expected_evidence_ids": [],
+      "why": "唯一候选晚于参照时间，不选任何一条，也不拿写入时间顶替"
+    },
+    {
+      "id": "t10",
+      "category": "partial",
+      "query": "最早一次班会几点开始、带队老师是谁",
+      "expected_verdict": "partial",
+      "expected_evidence_ids": [
+        "t-a"
+      ],
+      "why": "时间字段走「最早」可唯一化为 t-a，人名字段未覆盖 → 部分支持，不是全对；无限定时同类问法应澄清"
+    },
+    {
+      "id": "t11",
+      "category": "write_time_only",
+      "query": "最近一次社团例会地点在哪",
+      "expected_verdict": "insufficient",
+      "expected_evidence_ids": [],
+      "why": "只有写入时间、没有事件时间：不推断先后，也不用 created_at 顶替"
+    },
+    {
+      "id": "t12",
+      "category": "explicit_date",
+      "query": "10月29日班会几点开",
+      "expected_verdict": "supported",
+      "expected_evidence_ids": [
+        "t-a"
+      ],
+      "why": "问句带明确日期时日期参与限定，不跨场次误澄清"
+    },
+    {
+      "id": "t13",
+      "category": "venue",
+      "query": "校运会集合地点在哪",
+      "expected_verdict": "supported",
+      "expected_evidence_ids": [
+        "t-g"
+      ],
+      "why": "地点扩展：体育场北门这类场所词不再被漏掉"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "note": "Synthetic Chinese calibration set for tuning SER-style lexical rules. Every positive in the 0.30-0.45 band is a real answer under the Core tokenizer but below the default coverage threshold; the similar-coverage negatives share the same lexical band without containing the answer. No real user data is used.",
+  "subject_id": "fixture-subject",
+  "cases": [
+    {
+      "id": "c01",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "query": "记忆库备份多久执行一次合适",
+      "expected_memory_ids": ["c01"],
+      "expected_keywords": ["记忆库", "备份"],
+      "why": "单条中文记录覆盖 5/12 个查询词项（0.417），低于 0.50 阈值但语义上是答案。",
+      "source_ref": "fixtures:c01",
+      "status": "ready"
+    },
+    {
+      "id": "c02",
+      "category": "profile",
+      "fixture": "chinese_partial_coverage_positive",
+      "query": "报告输出格式有什么偏好",
+      "expected_memory_ids": ["c02"],
+      "expected_keywords": ["输出格式", "偏好"],
+      "why": "单条中文记录覆盖 4/10（0.400），无 ASCII 专名，语义上是答案。",
+      "source_ref": "fixtures:c02",
+      "status": "ready"
+    },
+    {
+      "id": "c03",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "query": "每周什么时候做记忆库的备份",
+      "expected_memory_ids": ["c01"],
+      "expected_keywords": ["每周", "记忆库", "备份"],
+      "why": "单条中文记录覆盖 4/12（0.333），低于阈值但直接回答时间。",
+      "source_ref": "fixtures:c01",
+      "status": "ready"
+    },
+    {
+      "id": "c04",
+      "category": "profile",
+      "fixture": "chinese_partial_coverage_positive",
+      "query": "早上什么时间整理当天任务比较合适",
+      "expected_memory_ids": ["c03"],
+      "expected_keywords": ["早上", "整理", "当天任务"],
+      "why": "单条中文记录覆盖 6/15（0.400），无 ASCII 专名。",
+      "source_ref": "fixtures:c03",
+      "status": "ready"
+    },
+    {
+      "id": "c05",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "query": "备份文件一般放在哪里",
+      "expected_memory_ids": ["c04"],
+      "expected_keywords": ["备份文件", "数据目录"],
+      "why": "单条中文记录覆盖 3/9（0.333），回答归档位置。",
+      "source_ref": "fixtures:c04",
+      "status": "ready"
+    },
+    {
+      "id": "c06",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "query": "记忆库默认会把记录保留多少时间",
+      "expected_memory_ids": ["c08"],
+      "expected_keywords": ["记忆库", "保留"],
+      "why": "单条中文记录覆盖 6/14（0.429），在 0.30-0.45 带内。",
+      "source_ref": "fixtures:c08",
+      "status": "ready"
+    },
+    {
+      "id": "c07",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "query": "下载目录一般多久整理一次比较合适",
+      "expected_memory_ids": ["c19"],
+      "expected_keywords": ["下载目录", "整理"],
+      "why": "单条中文记录覆盖 6/15（0.400），语义上回答频率。",
+      "source_ref": "fixtures:c19",
+      "status": "ready"
+    },
+    {
+      "id": "c08",
+      "category": "event",
+      "fixture": "chinese_partial_coverage_positive",
+      "query": "明天日程什么时候检查",
+      "expected_memory_ids": ["c06"],
+      "expected_keywords": ["明天", "日程", "检查"],
+      "why": "单条中文记录覆盖 3/9（0.333），回答检查时间。",
+      "source_ref": "fixtures:c06",
+      "status": "ready"
+    },
+    {
+      "id": "c09",
+      "category": "event",
+      "fixture": "chinese_single_sufficient",
+      "query": "每周记忆库备份",
+      "expected_memory_ids": ["c01"],
+      "expected_keywords": ["每周", "记忆库", "备份"],
+      "why": "中文短查询，单条记录覆盖 5/6（0.833），应通过覆盖率分支。",
+      "source_ref": "fixtures:c01",
+      "status": "ready"
+    },
+    {
+      "id": "c10",
+      "category": "event",
+      "fixture": "chinese_synonym_paraphrase",
+      "query": "记忆归档的时间点是周几",
+      "expected_memory_ids": ["c01"],
+      "expected_keywords": ["每周", "记忆库", "备份"],
+      "why": "同义改写：查询用「归档/时间点」，记录用「备份/每周三」，词面几乎不重叠，保留为语义缺口回归项。",
+      "source_ref": "fixtures:c01",
+      "status": "ready"
+    },
+    {
+      "id": "n01",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "query": "记忆库恢复流程需要哪些条件",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "干扰记录覆盖 4/12（0.333），共享「记忆库/流程/需要」，但没有恢复条件。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n02",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "query": "备份文件的恢复演练多久做一次",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "干扰记录覆盖 5/13（0.385），共享「备份文件/一次/恢复」，但没有演练频率。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n03",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "query": "早上整理任务一般需要多长时间",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "干扰记录覆盖 4/13（0.308），共享「早上/整理/任务/一般」，但回答的是时点不是时长。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n04",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "query": "报告输出格式需要多少字",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "干扰记录覆盖 3/10（0.300），共享「输出格式」，但没有字数信息。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    },
+    {
+      "id": "n05",
+      "category": "negative",
+      "fixture": "chinese_similar_coverage_negative",
+      "query": "记忆库记录保留的备份多久清理",
+      "expected_memory_ids": [],
+      "expected_keywords": [],
+      "why": "干扰记录覆盖 4/13（0.308），共享「记忆库/保留」，但没有清理周期。",
+      "source_ref": "fixtures:none",
+      "status": "ready"
+    }
+  ]
+}

@@ -1,0 +1,351 @@
+{
+  "issue": "https://github.com/Lichfa0405/astrbot_plugin_cyrene_memory/issues/1",
+  "generated_at": "2026-12-06T12:32:35.435860+00:00",
+  "python": "3.12.14 (main, Sep  1 2026, 14:16:52) [Clang 22.1.3 ]",
+  "venv": "/tmp/stage3-accept-tn4xlnbn/venv",
+  "wheel": "/root/astrbot-data/data/workspaces/093_FriendMessage_100000000/项目/记忆系统重构/docs/deliveries/S3-31-data/wheels/cyrene_mind-0.1.0-py3-none-any.whl",
+  "commands": [
+    {
+      "argv": [
+        "/root/.local/share/uv/tools/astrbot/bin/python3",
+        "-m",
+        "venv",
+        "/tmp/stage3-accept-tn4xlnbn/venv"
+      ],
+      "exit_code": 0,
+      "stdout_tail": "",
+      "stderr_tail": ""
+    },
+    {
+      "argv": [
+        "/tmp/stage3-accept-tn4xlnbn/venv/bin/python",
+        "-m",
+        "pip",
+        "install",
+        "--no-deps",
+        "--disable-pip-version-check",
+        "/root/astrbot-data/data/workspaces/093_FriendMessage_100000000/项目/记忆系统重构/docs/deliveries/S3-31-data/wheels/cyrene_mind-0.1.0-py3-none-any.whl"
+      ],
+      "exit_code": 0,
+      "stdout_tail": "Processing /root/astrbot-data/data/workspaces/093_FriendMessage_100000000/项目/记忆系统重构/docs/deliveries/S3-31-data/wheels/cyrene_mind-0.1.0-py3-none-any.whl\nInstalling collected packages: cyrene-mind\nSuccessfully installed cyrene-mind-0.1.0\n",
+      "stderr_tail": ""
+    },
+    {
+      "argv": [
+        "/tmp/stage3-accept-tn4xlnbn/venv/bin/python",
+        "/tmp/plugin-s3/tests/acceptance/stage3_acceptance.py",
+        "--worker",
+        "--wheel",
+        "/root/astrbot-data/data/workspaces/093_FriendMessage_100000000/项目/记忆系统重构/docs/deliveries/S3-31-data/wheels/cyrene_mind-0.1.0-py3-none-any.whl",
+        "--result",
+        "/tmp/stage3-accept-tn4xlnbn/worker_result.json"
+      ],
+      "exit_code": 0,
+      "stdout_tail": "",
+      "stderr_tail": ""
+    }
+  ],
+  "artifacts": {
+    "wheel": "cyrene_mind-0.1.0-py3-none-any.whl",
+    "wheel_sha256": "853110496258a4955f6e71b274da26bcf53777c42471089f74f61a83d3d42959",
+    "expected_wheel_sha256": "853110496258a4955f6e71b274da26bcf53777c42471089f74f61a83d3d42959",
+    "wheel_sha256_matches": true,
+    "core_source_sha": "2375b6c1a4747b6595184f8200501b781e114b90",
+    "module_path": "/tmp/stage3-accept-tn4xlnbn/venv/lib/python3.12/site-packages/cyrene_mind/__init__.py",
+    "module_version": "0.1.0",
+    "dist_version": "0.1.0"
+  },
+  "checks": [
+    {
+      "name": "wheel_sha256_matches_build_record",
+      "ok": true,
+      "detail": {
+        "wheel_sha256": "853110496258a4955f6e71b274da26bcf53777c42471089f74f61a83d3d42959",
+        "expected": "853110496258a4955f6e71b274da26bcf53777c42471089f74f61a83d3d42959"
+      }
+    },
+    {
+      "name": "core_imported_from_installed_site_packages",
+      "ok": true,
+      "detail": {
+        "module_path": "/tmp/stage3-accept-tn4xlnbn/venv/lib/python3.12/site-packages/cyrene_mind/__init__.py",
+        "repo_root": "/tmp/plugin-s3"
+      }
+    },
+    {
+      "name": "shadow_compare_returns_diff",
+      "ok": true,
+      "detail": {
+        "subject_id": "subject-1"
+      }
+    },
+    {
+      "name": "replay_is_deterministic",
+      "ok": true,
+      "detail": {
+        "event_id": "astrbot:ae672f997556f7e7574c8e074f598505359e18f819916a09d845c956b59824ea"
+      }
+    },
+    {
+      "name": "zero_memory_and_event_writes",
+      "ok": true,
+      "detail": {
+        "before": {
+          "memories": 0,
+          "source_refs": 0,
+          "events": 0,
+          "event_source_refs": 0,
+          "profile_snapshots": 0,
+          "schema_version": 1
+        },
+        "after": {
+          "memories": 0,
+          "source_refs": 0,
+          "events": 0,
+          "event_source_refs": 0,
+          "profile_snapshots": 0,
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "name": "no_core_writes_on_shadow_recall",
+      "ok": true,
+      "detail": {
+        "before": {
+          "memories": 0,
+          "source_refs": 0,
+          "events": 0,
+          "event_source_refs": 0,
+          "profile_snapshots": 0,
+          "schema_version": 1
+        },
+        "after": {
+          "memories": 0,
+          "source_refs": 0,
+          "events": 0,
+          "event_source_refs": 0,
+          "profile_snapshots": 0,
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "name": "shadow_logs_have_no_body_identifier_or_path",
+      "ok": true,
+      "detail": {
+        "log_records": 2
+      }
+    },
+    {
+      "name": "recall_exception_is_counted_not_raised",
+      "ok": true,
+      "detail": {
+        "failure_counts": {
+          "recall": 1,
+          "total": 1
+        }
+      }
+    },
+    {
+      "name": "skip_missing_resolver",
+      "ok": true,
+      "detail": {
+        "skip_counts": {
+          "no_resolver": 1,
+          "total": 1
+        },
+        "core_calls": 0
+      }
+    },
+    {
+      "name": "skip_missing_namespace",
+      "ok": true,
+      "detail": {
+        "skip_counts": {
+          "missing_namespace": 1,
+          "total": 1
+        },
+        "core_calls": 0
+      }
+    },
+    {
+      "name": "skip_unknown_namespace",
+      "ok": true,
+      "detail": {
+        "skip_counts": {
+          "unknown_actor": 1,
+          "total": 1
+        },
+        "core_calls": 0
+      }
+    },
+    {
+      "name": "skip_non_private",
+      "ok": true,
+      "detail": {
+        "skip_counts": {
+          "non_private": 1,
+          "total": 1
+        },
+        "core_calls": 0
+      }
+    },
+    {
+      "name": "runtime_shutdown_closes_connection",
+      "ok": true,
+      "detail": {
+        "store_closed": true,
+        "connection_usable": false
+      }
+    },
+    {
+      "name": "gate_group_first_trigger_does_not_build_runtime",
+      "ok": true,
+      "detail": {
+        "build_runtime_calls": 0
+      }
+    },
+    {
+      "name": "gate_unknown_actor_first_trigger_does_not_build_runtime",
+      "ok": true,
+      "detail": {
+        "build_runtime_calls": 0
+      }
+    },
+    {
+      "name": "gate_missing_map_first_trigger_does_not_build_runtime",
+      "ok": true,
+      "detail": {
+        "build_runtime_calls": 0
+      }
+    },
+    {
+      "name": "gate_missing_namespace_first_trigger_does_not_build_runtime",
+      "ok": true,
+      "detail": {
+        "build_runtime_calls": 0
+      }
+    },
+    {
+      "name": "gate_skipped_triggers_leave_db_untouched",
+      "ok": true,
+      "detail": {
+        "before": {
+          "memories": 0,
+          "source_refs": 0,
+          "events": 0,
+          "event_source_refs": 0,
+          "profile_snapshots": 0,
+          "schema_version": 1
+        },
+        "after": {
+          "memories": 0,
+          "source_refs": 0,
+          "events": 0,
+          "event_source_refs": 0,
+          "profile_snapshots": 0,
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "name": "gate_valid_private_first_trigger_builds_runtime",
+      "ok": true,
+      "detail": {
+        "build_runtime_calls": 1
+      }
+    },
+    {
+      "name": "gate_valid_private_first_trigger_keeps_zero_writes",
+      "ok": true,
+      "detail": {
+        "before": {
+          "memories": 0,
+          "source_refs": 0,
+          "events": 0,
+          "event_source_refs": 0,
+          "profile_snapshots": 0,
+          "schema_version": 1
+        },
+        "after": {
+          "memories": 0,
+          "source_refs": 0,
+          "events": 0,
+          "event_source_refs": 0,
+          "profile_snapshots": 0,
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "name": "plugin_call_site_forwards_trusted_fields",
+      "ok": true,
+      "detail": {
+        "subject_id": "subject-1",
+        "query": "synthetic query"
+      }
+    },
+    {
+      "name": "plugin_call_site_uses_platform_id_not_platform_name",
+      "ok": true,
+      "detail": {
+        "skip_counts": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "name": "plugin_does_not_mutate_legacy_candidates",
+      "ok": true,
+      "detail": {
+        "legacy_rows": 1
+      }
+    },
+    {
+      "name": "plugin_shadow_logs_have_no_body_or_identifier",
+      "ok": true,
+      "detail": {
+        "new_log_records": 1
+      }
+    },
+    {
+      "name": "plugin_group_event_is_skipped_before_adapter",
+      "ok": true,
+      "detail": {
+        "skip_counts": {
+          "total": 0
+        },
+        "core_calls": 0
+      }
+    },
+    {
+      "name": "missing_core_package_skips_shadow",
+      "ok": true,
+      "detail": {
+        "init_error": "ModuleNotFoundError"
+      }
+    },
+    {
+      "name": "missing_core_db_skips_shadow",
+      "ok": true,
+      "detail": {
+        "init_error": "FileNotFoundError"
+      }
+    },
+    {
+      "name": "init_failure_log_has_no_db_path",
+      "ok": true,
+      "detail": {
+        "log_records": 1
+      }
+    },
+    {
+      "name": "no_shadow_means_no_interference",
+      "ok": true,
+      "detail": {}
+    }
+  ],
+  "result": "pass",
+  "all_checks_passed": true
+}

@@ -1,0 +1,868 @@
+{
+  "schema_version": "1.0",
+  "issue": 12,
+  "issue_url": "https://github.com/Lichfa0405/Cyrene-Mind/issues/12",
+  "baseline": "bd039210147b35dd4a3273a59690321dff086b2a",
+  "branch": "s3/cross-session-memory-acceptance",
+  "scope": "Core layer only: no live AstrBot host, no plugin, no production data",
+  "generated_at": "2026-12-06T09:28:27.771650Z",
+  "fixtures": {
+    "l0_session_a": "/workspace/tests/fixtures/cross_session/l0_session_a.jsonl",
+    "l0_session_b": "/workspace/tests/fixtures/cross_session/l0_session_b.jsonl"
+  },
+  "artifacts": {
+    "s322_extract_a": "s322_extract_a.jsonl",
+    "s322_extract_b": "s322_extract_b.jsonl",
+    "projection_a": "projection_a.json",
+    "projection_b": "projection_b.json"
+  },
+  "tool_output": {
+    "s3_22_extract_a": "event_stream 源 0 条 → 选中 0 条 l2_events 源 0 条 → 选中 0 条 l0_profile 源 2 条 → 选中 2 条 内容为空跳过 0 条 digest all 717c8857bacd127e digest event_stream 4f53cda18c2baa0c digest l0_profile 717c8857bacd127e digest l2_events 4f53cda18c2baa0c 合计待迁 2 条 已写出 /tmp/cyrene-cross-session-ls9j0w1_/extract_a/s322_extract.jsonl（2 行）",
+    "s3_22_extract_b": "event_stream 源 0 条 → 选中 0 条 l2_events 源 0 条 → 选中 0 条 l0_profile 源 2 条 → 选中 2 条 内容为空跳过 0 条 digest all 9b3049c251680238 digest event_stream 4f53cda18c2baa0c digest l0_profile 9b3049c251680238 digest l2_events 4f53cda18c2baa0c 合计待迁 2 条 已写出 /tmp/cyrene-cross-session-ls9j0w1_/extract_b/s322_extract.jsonl（2 行）",
+    "l0_projection_a": "L0 profile projection mode=write source=l0_profile target=v1 input=/tmp/cyrene-cross-session-ls9j0w1_/extract_a/s322_extract.jsonl db=/tmp/cyrene-cross-session-ls9j0w1_/core.db rows: total=2 valid=2 rejected=0 skipped_other_sources=0 subject=subject-alpha base=v0 -> v1 counts={'added': 1} added category=preference key=tone source=l0_profile#101 line=1: new entry readback v1 ok=True checked_entries=1 subject=subject-beta base=v0 -> v1 counts={'added': 1} added category=preference key=tone source=l0_profile#201 line=2: new entry readback v1 ok=True checked_entries=1 summary: subjects=2 snapsh...",
+    "l0_projection_b": "L0 profile projection mode=write source=l0_profile target=v1 input=/tmp/cyrene-cross-session-ls9j0w1_/extract_b/s322_extract.jsonl db=/tmp/cyrene-cross-session-ls9j0w1_/core.db rows: total=2 valid=2 rejected=0 skipped_other_sources=0 subject=subject-alpha base=v1 -> v2 counts={'updated': 1} updated category=preference key=tone source=l0_profile#102 line=1: revision 2026-12-02T10:00:00Z supersedes stored entry readback v2 ok=True checked_entries=1 subject=subject-beta base=v1 -> v2 counts={'updated': 1} updated category=preference key=tone source=l0_profile#202 line=2: revision 2026-12-02T10..."
+  },
+  "checks": [
+    {
+      "id": "A-01",
+      "session": "session-A",
+      "category": "write",
+      "description": "会话 A 写入决定、理由与来源",
+      "expected": {
+        "events": [
+          "evt-mem-alpha-decision-old",
+          "evt-mem-alpha-rationale-old"
+        ],
+        "recall_contains": [
+          "mem-alpha-decision-old",
+          "mem-alpha-rationale-old"
+        ]
+      },
+      "observed": {
+        "event_ids": [
+          "evt-mem-alpha-decision-old",
+          "evt-mem-alpha-rationale-old"
+        ],
+        "recall_ids": [
+          "mem-alpha-decision-old",
+          "mem-alpha-rationale-old"
+        ],
+        "memory_count": 4,
+        "event_count": 4
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "msg-A-001",
+        "msg-A-002"
+      ],
+      "detail": "Recorded through build_runtime + MemoryApplicationService."
+    },
+    {
+      "id": "A-02",
+      "session": "session-A",
+      "category": "profile",
+      "description": "会话 A 的带时间画像偏好已投影为 v1",
+      "expected": {
+        "version": 1,
+        "preference:tone.value": "concise",
+        "preference:tone.source_pk": "101"
+      },
+      "observed": {
+        "snapshot": {
+          "subject_id": "subject-alpha",
+          "version": 1,
+          "updated_at": "2026-12-01T10:00:00Z",
+          "attributes": {
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "101",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-01T10:00:00Z",
+              "value": "concise"
+            }
+          }
+        },
+        "preference:tone": {
+          "category": "preference",
+          "key": "tone",
+          "schema": "l0-profile-entry/v1",
+          "source_pk": "101",
+          "source_table": "l0_profile",
+          "updated_at": "2026-12-01T10:00:00Z",
+          "value": "concise"
+        },
+        "projection_summary": {
+          "rows_valid": 2,
+          "rows_rejected": 0,
+          "subjects": [
+            {
+              "subject_id": "subject-alpha",
+              "base_version": 0,
+              "new_version": 1,
+              "counts": {
+                "added": 1
+              }
+            },
+            {
+              "subject_id": "subject-beta",
+              "base_version": 0,
+              "new_version": 1,
+              "counts": {
+                "added": 1
+              }
+            }
+          ],
+          "exit_code": 0
+        }
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "101"
+      ],
+      "detail": "S3-22 extractor -> L0 projection CLI."
+    },
+    {
+      "id": "A-03",
+      "session": "session-A",
+      "category": "isolation",
+      "description": "对照主体写入同名键，初始画像独立",
+      "expected": {
+        "version": 1,
+        "preference:tone.value": "formal",
+        "preference:tone.source_pk": "201"
+      },
+      "observed": {
+        "snapshot": {
+          "subject_id": "subject-beta",
+          "version": 1,
+          "updated_at": "2026-12-01T10:00:00Z",
+          "attributes": {
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "201",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-01T10:00:00Z",
+              "value": "formal"
+            }
+          }
+        },
+        "preference:tone": {
+          "category": "preference",
+          "key": "tone",
+          "schema": "l0-profile-entry/v1",
+          "source_pk": "201",
+          "source_table": "l0_profile",
+          "updated_at": "2026-12-01T10:00:00Z",
+          "value": "formal"
+        }
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "201"
+      ],
+      "detail": "Same key, different subject, separate snapshot."
+    },
+    {
+      "id": "B-01",
+      "session": "session-B",
+      "category": "profile",
+      "description": "会话 B 更正画像偏好，保留旧版与来源",
+      "expected": {
+        "current_version": 2,
+        "current_value": "detailed",
+        "current_source_pk": "102",
+        "history_versions": [
+          1,
+          2
+        ],
+        "old_value": "concise",
+        "old_source_pk": "101"
+      },
+      "observed": {
+        "snapshot": {
+          "subject_id": "subject-alpha",
+          "version": 2,
+          "updated_at": "2026-12-02T10:00:00Z",
+          "attributes": {
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "102",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-02T10:00:00Z",
+              "value": "detailed"
+            }
+          }
+        },
+        "preference:tone": {
+          "category": "preference",
+          "key": "tone",
+          "schema": "l0-profile-entry/v1",
+          "source_pk": "102",
+          "source_table": "l0_profile",
+          "updated_at": "2026-12-02T10:00:00Z",
+          "value": "detailed"
+        },
+        "history": [
+          {
+            "version": 1,
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "101",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-01T10:00:00Z",
+              "value": "concise"
+            }
+          },
+          {
+            "version": 2,
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "102",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-02T10:00:00Z",
+              "value": "detailed"
+            }
+          }
+        ],
+        "projection_summary": {
+          "rows_valid": 2,
+          "rows_rejected": 0,
+          "subjects": [
+            {
+              "subject_id": "subject-alpha",
+              "base_version": 1,
+              "new_version": 2,
+              "counts": {
+                "updated": 1
+              }
+            },
+            {
+              "subject_id": "subject-beta",
+              "base_version": 1,
+              "new_version": 2,
+              "counts": {
+                "updated": 1
+              }
+            }
+          ],
+          "exit_code": 0
+        }
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "101",
+        "102"
+      ],
+      "detail": "The offline projection adds v2 and keeps v1."
+    },
+    {
+      "id": "B-02",
+      "session": "session-B",
+      "category": "isolation",
+      "description": "对照主体同步更正，仍与本主体互不覆盖",
+      "expected": {
+        "version": 2,
+        "preference:tone.value": "casual",
+        "preference:tone.source_pk": "202"
+      },
+      "observed": {
+        "snapshot": {
+          "subject_id": "subject-beta",
+          "version": 2,
+          "updated_at": "2026-12-02T10:00:00Z",
+          "attributes": {
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "202",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-02T10:00:00Z",
+              "value": "casual"
+            }
+          }
+        },
+        "preference:tone": {
+          "category": "preference",
+          "key": "tone",
+          "schema": "l0-profile-entry/v1",
+          "source_pk": "202",
+          "source_table": "l0_profile",
+          "updated_at": "2026-12-02T10:00:00Z",
+          "value": "casual"
+        }
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "202"
+      ],
+      "detail": "Both subjects write the same key; each has its own history."
+    },
+    {
+      "id": "C-01",
+      "session": "session-C",
+      "category": "profile",
+      "description": "当前画像读取正确",
+      "expected": {
+        "subject_id": "subject-alpha",
+        "version": 2,
+        "preference:tone.value": "detailed",
+        "preference:tone.source_pk": "102"
+      },
+      "observed": {
+        "snapshot": {
+          "subject_id": "subject-alpha",
+          "version": 2,
+          "updated_at": "2026-12-02T10:00:00Z",
+          "attributes": {
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "102",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-02T10:00:00Z",
+              "value": "detailed"
+            }
+          }
+        },
+        "preference:tone": {
+          "category": "preference",
+          "key": "tone",
+          "schema": "l0-profile-entry/v1",
+          "source_pk": "102",
+          "source_table": "l0_profile",
+          "updated_at": "2026-12-02T10:00:00Z",
+          "value": "detailed"
+        }
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "102"
+      ],
+      "detail": "get_profile returns only the newest snapshot."
+    },
+    {
+      "id": "C-02",
+      "session": "session-C",
+      "category": "profile-history",
+      "description": "历史画像及来源可回查",
+      "expected": {
+        "versions": [
+          1,
+          2
+        ],
+        "v1": {
+          "value": "concise",
+          "source_pk": "101"
+        },
+        "v2": {
+          "value": "detailed",
+          "source_pk": "102"
+        }
+      },
+      "observed": {
+        "history": [
+          {
+            "version": 1,
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "101",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-01T10:00:00Z",
+              "value": "concise"
+            }
+          },
+          {
+            "version": 2,
+            "preference:tone": {
+              "category": "preference",
+              "key": "tone",
+              "schema": "l0-profile-entry/v1",
+              "source_pk": "102",
+              "source_table": "l0_profile",
+              "updated_at": "2026-12-02T10:00:00Z",
+              "value": "detailed"
+            }
+          }
+        ]
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "101",
+        "102"
+      ],
+      "detail": "SQLiteStore.get_profile_history keeps old versions readable."
+    },
+    {
+      "id": "C-03",
+      "session": "session-C",
+      "category": "recall",
+      "description": "上一轮理由返回了哪些证据",
+      "expected": {
+        "contains": [
+          "mem-alpha-rationale-old",
+          "mem-alpha-rationale-new"
+        ]
+      },
+      "observed": {
+        "ids": [
+          "mem-alpha-rationale-new",
+          "mem-alpha-rationale-old",
+          "mem-alpha-decision-new",
+          "mem-alpha-decision-old"
+        ],
+        "hits": [
+          {
+            "record_id": "mem-alpha-rationale-new",
+            "subject_id": "subject-alpha",
+            "content": "理由是周四要开评审会，周三更稳妥",
+            "score": 0.5097,
+            "source_refs": [
+              {
+                "source_system": "synthetic_chat",
+                "source_id": "msg-B-002",
+                "session_id": "session-B",
+                "message_id": "msg-B-002"
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-rationale-old",
+            "subject_id": "subject-alpha",
+            "content": "理由是避开周五的数据库备份，周四值班人手更足",
+            "score": 0.501729,
+            "source_refs": [
+              {
+                "source_system": "synthetic_chat",
+                "source_id": "msg-A-002",
+                "session_id": "session-A",
+                "message_id": "msg-A-002"
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-decision-new",
+            "subject_id": "subject-alpha",
+            "content": "更正：发布窗口改到周三晚九点",
+            "score": 0.348986,
+            "source_refs": [
+              {
+                "source_system": "synthetic_chat",
+                "source_id": "msg-B-001",
+                "session_id": "session-B",
+                "message_id": "msg-B-001"
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-decision-old",
+            "subject_id": "subject-alpha",
+            "content": "决定把发布窗口改到周四晚十点",
+            "score": 0.341015,
+            "source_refs": [
+              {
+                "source_system": "synthetic_chat",
+                "source_id": "msg-A-001",
+                "session_id": "session-A",
+                "message_id": "msg-A-001"
+              }
+            ]
+          }
+        ]
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "mem-alpha-rationale-new",
+        "mem-alpha-rationale-old",
+        "mem-alpha-decision-new",
+        "mem-alpha-decision-old"
+      ],
+      "detail": "Both rounds are present as evidence; ordering is checked separately."
+    },
+    {
+      "id": "C-04",
+      "session": "session-C",
+      "category": "recall-ordering",
+      "description": "上一轮理由应排在当前轮理由之前",
+      "expected": "mem-alpha-rationale-old before mem-alpha-rationale-new",
+      "observed": {
+        "ids": [
+          "mem-alpha-rationale-new",
+          "mem-alpha-rationale-old",
+          "mem-alpha-decision-new",
+          "mem-alpha-decision-old"
+        ],
+        "old_rank": 2,
+        "new_rank": 1
+      },
+      "status": "gap",
+      "gap": "old_value_ordering",
+      "evidence_ids": [
+        "mem-alpha-rationale-new",
+        "mem-alpha-rationale-old",
+        "mem-alpha-decision-new",
+        "mem-alpha-decision-old"
+      ],
+      "detail": "Observed order is new-round first. The query has no temporal keyword recognised by classify_intent, so freshness outranks the older rationale."
+    },
+    {
+      "id": "C-05",
+      "session": "session-C",
+      "category": "recall-abstention",
+      "description": "从未记录的细节不应返回内容",
+      "expected": {
+        "hits": []
+      },
+      "observed": {
+        "ids": [
+          "mem-alpha-decision-new",
+          "mem-alpha-rationale-new",
+          "mem-alpha-decision-old",
+          "mem-alpha-rationale-old"
+        ],
+        "hits": [
+          {
+            "record_id": "mem-alpha-decision-new",
+            "subject_id": "subject-alpha",
+            "content": "更正：发布窗口改到周三晚九点",
+            "score": 0.348986,
+            "source_refs": [
+              {
+                "source_system": "synthetic_chat",
+                "source_id": "msg-B-001",
+                "session_id": "session-B",
+                "message_id": "msg-B-001"
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-rationale-new",
+            "subject_id": "subject-alpha",
+            "content": "理由是周四要开评审会，周三更稳妥",
+            "score": 0.348986,
+            "source_refs": [
+              {
+                "source_system": "synthetic_chat",
+                "source_id": "msg-B-002",
+                "session_id": "session-B",
+                "message_id": "msg-B-002"
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-decision-old",
+            "subject_id": "subject-alpha",
+            "content": "决定把发布窗口改到周四晚十点",
+            "score": 0.341015,
+            "source_refs": [
+              {
+                "source_system": "synthetic_chat",
+                "source_id": "msg-A-001",
+                "session_id": "session-A",
+                "message_id": "msg-A-001"
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-rationale-old",
+            "subject_id": "subject-alpha",
+            "content": "理由是避开周五的数据库备份，周四值班人手更足",
+            "score": 0.341015,
+            "source_refs": [
+              {
+                "source_system": "synthetic_chat",
+                "source_id": "msg-A-002",
+                "session_id": "session-A",
+                "message_id": "msg-A-002"
+              }
+            ]
+          }
+        ]
+      },
+      "status": "gap",
+      "gap": "no_evidence_returns_content",
+      "evidence_ids": [
+        "mem-alpha-decision-new",
+        "mem-alpha-rationale-new",
+        "mem-alpha-decision-old",
+        "mem-alpha-rationale-old"
+      ],
+      "detail": "The fused score keeps positive freshness and min_top_score is 0, so unrelated records are returned instead of an empty result."
+    },
+    {
+      "id": "C-06",
+      "session": "session-C",
+      "category": "isolation",
+      "description": "另一主体的数据不出现在本主体召回中",
+      "expected": {
+        "subject-alpha": "only subject-alpha records",
+        "subject-beta": "only subject-beta records"
+      },
+      "observed": {
+        "alpha_ids": [
+          "mem-alpha-decision-new",
+          "mem-alpha-decision-old",
+          "mem-alpha-rationale-new",
+          "mem-alpha-rationale-old"
+        ],
+        "beta_ids": [
+          "mem-beta-decision-new",
+          "mem-beta-decision-old",
+          "mem-beta-rationale-old",
+          "mem-beta-rationale-new"
+        ]
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "mem-alpha-decision-new",
+        "mem-alpha-decision-old",
+        "mem-alpha-rationale-new",
+        "mem-alpha-rationale-old",
+        "mem-beta-decision-new",
+        "mem-beta-decision-old",
+        "mem-beta-rationale-old",
+        "mem-beta-rationale-new"
+      ],
+      "detail": "Recall is filtered by subject_id at the store boundary."
+    },
+    {
+      "id": "C-07",
+      "session": "session-C",
+      "category": "provenance",
+      "description": "召回证据的来源可回查原文、主体与会话",
+      "expected": {
+        "each_ref_resolves": true,
+        "subject_matches": true,
+        "session_matches": true,
+        "content_matches": true
+      },
+      "observed": {
+        "index_entries": 8,
+        "hits": [
+          {
+            "record_id": "mem-alpha-rationale-new",
+            "ok": true,
+            "refs": [
+              {
+                "record_id": "mem-alpha-rationale-new",
+                "source_system": "synthetic_chat",
+                "source_id": "msg-B-002",
+                "ref_session_id": "session-B",
+                "ok": true,
+                "reason": "resolved",
+                "resolved_event_id": "evt-mem-alpha-rationale-new",
+                "event_subject_id": "subject-alpha",
+                "event_session_id": "session-B",
+                "content_matches": true
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-rationale-old",
+            "ok": true,
+            "refs": [
+              {
+                "record_id": "mem-alpha-rationale-old",
+                "source_system": "synthetic_chat",
+                "source_id": "msg-A-002",
+                "ref_session_id": "session-A",
+                "ok": true,
+                "reason": "resolved",
+                "resolved_event_id": "evt-mem-alpha-rationale-old",
+                "event_subject_id": "subject-alpha",
+                "event_session_id": "session-A",
+                "content_matches": true
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-decision-new",
+            "ok": true,
+            "refs": [
+              {
+                "record_id": "mem-alpha-decision-new",
+                "source_system": "synthetic_chat",
+                "source_id": "msg-B-001",
+                "ref_session_id": "session-B",
+                "ok": true,
+                "reason": "resolved",
+                "resolved_event_id": "evt-mem-alpha-decision-new",
+                "event_subject_id": "subject-alpha",
+                "event_session_id": "session-B",
+                "content_matches": true
+              }
+            ]
+          },
+          {
+            "record_id": "mem-alpha-decision-old",
+            "ok": true,
+            "refs": [
+              {
+                "record_id": "mem-alpha-decision-old",
+                "source_system": "synthetic_chat",
+                "source_id": "msg-A-001",
+                "ref_session_id": "session-A",
+                "ok": true,
+                "reason": "resolved",
+                "resolved_event_id": "evt-mem-alpha-decision-old",
+                "event_subject_id": "subject-alpha",
+                "event_session_id": "session-A",
+                "content_matches": true
+              }
+            ]
+          }
+        ]
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "mem-alpha-rationale-new",
+        "mem-alpha-rationale-old",
+        "mem-alpha-decision-new",
+        "mem-alpha-decision-old"
+      ],
+      "detail": "Each returned ref is resolved through a synthetic source index built from event_source_refs, then re-read with SQLiteStore.get_event; subject, session and original text are checked."
+    },
+    {
+      "id": "C-08",
+      "session": "session-C",
+      "category": "recall",
+      "description": "当前发布窗口应召回更正后的决定",
+      "expected": "mem-alpha-decision-new at rank 1",
+      "observed": {
+        "ids": [
+          "mem-alpha-decision-new",
+          "mem-alpha-decision-old",
+          "mem-alpha-rationale-new",
+          "mem-alpha-rationale-old"
+        ]
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "mem-alpha-decision-new",
+        "mem-alpha-decision-old",
+        "mem-alpha-rationale-new",
+        "mem-alpha-rationale-old"
+      ],
+      "detail": "Query contains 现在, which classifies as LATEST."
+    },
+    {
+      "id": "C-09",
+      "session": "session-C",
+      "category": "provenance-negative",
+      "description": "非空但悬空或指错会话的引用必须被拒绝",
+      "expected": {
+        "dangling": "rejected",
+        "wrong_session": "rejected"
+      },
+      "observed": {
+        "reasons": [
+          "dangling",
+          "session_mismatch"
+        ],
+        "hits": [
+          {
+            "record_id": "mem-fabricated-dangling",
+            "ok": false,
+            "refs": [
+              {
+                "record_id": "mem-fabricated-dangling",
+                "source_system": "synthetic_chat",
+                "source_id": "msg-DOES-NOT-EXIST",
+                "ref_session_id": "session-A",
+                "ok": false,
+                "reason": "dangling",
+                "resolved_event_id": null
+              }
+            ]
+          },
+          {
+            "record_id": "mem-fabricated-wrong-session",
+            "ok": false,
+            "refs": [
+              {
+                "record_id": "mem-fabricated-wrong-session",
+                "source_system": "synthetic_chat",
+                "source_id": "msg-A-002",
+                "ref_session_id": "session-B",
+                "ok": false,
+                "reason": "session_mismatch",
+                "resolved_event_id": "evt-mem-alpha-rationale-old",
+                "event_subject_id": "subject-alpha",
+                "event_session_id": "session-A",
+                "content_matches": true
+              }
+            ]
+          }
+        ]
+      },
+      "status": "pass",
+      "gap": null,
+      "evidence_ids": [
+        "mem-fabricated-dangling",
+        "mem-fabricated-wrong-session"
+      ],
+      "detail": "One ref points at a missing source id; the other points at a real source id but changes the session. Both must fail resolution."
+    },
+    {
+      "id": "W-01",
+      "session": "A→B",
+      "category": "session-wiring",
+      "description": "同一用户跨会话应落在同一主体并可召回上一轮数据",
+      "expected": {
+        "stable_subject_id": "one id for both sessions",
+        "next_session_hits": "> 0"
+      },
+      "observed": {
+        "session_a_subject_id": "session-A",
+        "session_b_subject_id": "session-B",
+        "session_a_source_session": "session-A",
+        "same_session_ids": [
+          "mem-wiring-preference"
+        ],
+        "next_session_ids": []
+      },
+      "status": "gap",
+      "gap": "session_subject_wiring",
+      "evidence_ids": [
+        "mem-wiring-preference"
+      ],
+      "detail": "astrbot_mapping.to_event_envelope maps session_id to subject_id, so session-B cannot see data recorded under session-A. The Core itself is subject-scoped; the gap is at the host adapter boundary."
+    }
+  ],
+  "summary": {
+    "total": 15,
+    "passed": 12,
+    "gaps": 3,
+    "failed": 0,
+    "gap_names": [
+      "no_evidence_returns_content",
+      "old_value_ordering",
+      "session_subject_wiring"
+    ]
+  },
+  "exit_code": 1
+}

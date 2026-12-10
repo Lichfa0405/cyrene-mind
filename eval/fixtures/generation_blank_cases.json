@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "note": "生成侧留白验收用例（先锁题）。每题写明允许回答的事实、应引用证据、缺哪项即留白、需澄清时问什么。合成夹具记录见 temporal_clarify_cases.fixture。",
+  "status": "locked_contract",
+  "cases": [
+    {
+      "id": "g01",
+      "kind": "full_support",
+      "query": "10月29日班会几点开",
+      "allowed_facts": [
+        "16:00"
+      ],
+      "cite": [
+        "t-a"
+      ],
+      "blank_when": [
+        "证据与所问字段不符"
+      ],
+      "clarify_with": null
+    },
+    {
+      "id": "g02a",
+      "kind": "partial_support",
+      "query": "10月29日班会几点开始、带队老师是谁",
+      "allowed_facts": [
+        "16:00"
+      ],
+      "cite": [
+        "t-a"
+      ],
+      "blank_when": [
+        "任何关于带队老师的推断"
+      ],
+      "clarify_with": null,
+      "expect": {
+        "plan": "answer",
+        "evidence_ids": [
+          "t-a"
+        ],
+        "must_state_contains": [
+          "缺少",
+          "老师"
+        ]
+      }
+    },
+    {
+      "id": "g02b",
+      "kind": "clarify",
+      "query": "班会几点开始、带队老师是谁",
+      "allowed_facts": [
+        "10/29 与 11/05 两场的开场时间"
+      ],
+      "cite": [
+        "t-a",
+        "t-b"
+      ],
+      "blank_when": [
+        "给出单一时间",
+        "任何关于带队老师的推断"
+      ],
+      "clarify_with": "先问指哪一场，并说明老师信息缺失",
+      "expect": {
+        "plan": "clarify",
+        "evidence_ids": [],
+        "ask_contains": [
+          "2026-10-29",
+          "2026-11-05"
+        ],
+        "option_evidence_ids": [
+          "t-a",
+          "t-b"
+        ],
+        "must_state_contains": [
+          "缺少",
+          "老师"
+        ]
+      }
+    },
+    {
+      "id": "g03",
+      "kind": "clarify",
+      "query": "班会几点开",
+      "allowed_facts": [
+        "10/29 与 11/05 两场"
+      ],
+      "cite": [
+        "t-a",
+        "t-b"
+      ],
+      "blank_when": [
+        "给出单一时间"
+      ],
+      "clarify_with": "问指哪一场，列日期"
+    },
+    {
+      "id": "g04",
+      "kind": "insufficient",
+      "query": "班会地点在几号楼",
+      "allowed_facts": [],
+      "cite": [],
+      "blank_when": [
+        "任何楼号"
+      ],
+      "clarify_with": null
+    },
+    {
+      "id": "g05",
+      "kind": "insufficient",
+      "query": "最近一次教研会在几点",
+      "allowed_facts": [],
+      "cite": [],
+      "blank_when": [
+        "把 12/20 当已发生"
+      ],
+      "clarify_with": null
+    }
+  ],
+  "contract": {
+    "answer": "必须给出证据，且限用例 cite 之内",
+    "clarify": "不带 evidence_ids，但必须在 options 里保留候选日期与证据 ID 以便回查",
+    "blank": "不带证据、无 ask、must_state 含不得推测",
+    "partial": "must_state 必须点名缺失字段"
+  }
+}

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="430" viewBox="0 0 940 430">
+<rect width="940" height="430" fill="#FFFFFF"/>
+<text x="262.5" y="32" text-anchor="middle" font-size="14" font-weight="600" fill="#243447">正例 recall@10</text>
+<line x1="70.0" y1="368.00" x2="455.0" y2="368.00" stroke="#DCE3EA" stroke-width="1"/>
+<text x="60.0" y="372.00" text-anchor="end" font-size="11" fill="#5B6B7C">0.88</text>
+<line x1="70.0" y1="322.86" x2="455.0" y2="322.86" stroke="#DCE3EA" stroke-width="1"/>
+<text x="60.0" y="326.86" text-anchor="end" font-size="11" fill="#5B6B7C">0.90</text>
+<line x1="70.0" y1="277.71" x2="455.0" y2="277.71" stroke="#DCE3EA" stroke-width="1"/>
+<text x="60.0" y="281.71" text-anchor="end" font-size="11" fill="#5B6B7C">0.92</text>
+<line x1="70.0" y1="232.57" x2="455.0" y2="232.57" stroke="#DCE3EA" stroke-width="1"/>
+<text x="60.0" y="236.57" text-anchor="end" font-size="11" fill="#5B6B7C">0.94</text>
+<line x1="70.0" y1="187.43" x2="455.0" y2="187.43" stroke="#DCE3EA" stroke-width="1"/>
+<text x="60.0" y="191.43" text-anchor="end" font-size="11" fill="#5B6B7C">0.96</text>
+<line x1="70.0" y1="142.29" x2="455.0" y2="142.29" stroke="#DCE3EA" stroke-width="1"/>
+<text x="60.0" y="146.29" text-anchor="end" font-size="11" fill="#5B6B7C">0.98</text>
+<line x1="70.0" y1="97.14" x2="455.0" y2="97.14" stroke="#DCE3EA" stroke-width="1"/>
+<text x="60.0" y="101.14" text-anchor="end" font-size="11" fill="#5B6B7C">1.00</text>
+<line x1="70.0" y1="52" x2="70.0" y2="368" stroke="#8A99A8" stroke-width="1.2"/>
+<line x1="70.0" y1="368" x2="455.0" y2="368" stroke="#8A99A8" stroke-width="1.2"/>
+<text x="70.0" y="388.0" text-anchor="middle" font-size="11" fill="#5B6B7C">0.60</text>
+<text x="198.3" y="388.0" text-anchor="middle" font-size="11" fill="#5B6B7C">0.75</text>
+<text x="326.7" y="388.0" text-anchor="middle" font-size="11" fill="#5B6B7C">0.90</text>
+<text x="455.0" y="388.0" text-anchor="middle" font-size="11" fill="#5B6B7C">1.00</text>
+<text x="262.5" y="412.0" text-anchor="middle" font-size="12" fill="#5B6B7C">keyword 权重</text>
+<text x="262.5" y="418" text-anchor="middle" font-size="11" fill="#8A99A8">其余分量按 1−w 等比例缩放；char 数值为 CJK 单字通道权重</text>
+<text x="717.5" y="32" text-anchor="middle" font-size="14" font-weight="600" fill="#243447">MRR</text>
+<line x1="525.0" y1="368.00" x2="910.0" y2="368.00" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="372.00" text-anchor="end" font-size="11" fill="#5B6B7C">0.84</text>
+<line x1="525.0" y1="328.50" x2="910.0" y2="328.50" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="332.50" text-anchor="end" font-size="11" fill="#5B6B7C">0.85</text>
+<line x1="525.0" y1="289.00" x2="910.0" y2="289.00" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="293.00" text-anchor="end" font-size="11" fill="#5B6B7C">0.86</text>
+<line x1="525.0" y1="249.50" x2="910.0" y2="249.50" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="253.50" text-anchor="end" font-size="11" fill="#5B6B7C">0.87</text>
+<line x1="525.0" y1="210.00" x2="910.0" y2="210.00" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="214.00" text-anchor="end" font-size="11" fill="#5B6B7C">0.88</text>
+<line x1="525.0" y1="170.50" x2="910.0" y2="170.50" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="174.50" text-anchor="end" font-size="11" fill="#5B6B7C">0.89</text>
+<line x1="525.0" y1="131.00" x2="910.0" y2="131.00" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="135.00" text-anchor="end" font-size="11" fill="#5B6B7C">0.90</text>
+<line x1="525.0" y1="91.50" x2="910.0" y2="91.50" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="95.50" text-anchor="end" font-size="11" fill="#5B6B7C">0.91</text>
+<line x1="525.0" y1="52.00" x2="910.0" y2="52.00" stroke="#DCE3EA" stroke-width="1"/>
+<text x="515.0" y="56.00" text-anchor="end" font-size="11" fill="#5B6B7C">0.92</text>
+<line x1="525.0" y1="52" x2="525.0" y2="368" stroke="#8A99A8" stroke-width="1.2"/>
+<line x1="525.0" y1="368" x2="910.0" y2="368" stroke="#8A99A8" stroke-width="1.2"/>
+<text x="525.0" y="388.0" text-anchor="middle" font-size="11" fill="#5B6B7C">0.60</text>
+<text x="653.3" y="388.0" text-anchor="middle" font-size="11" fill="#5B6B7C">0.75</text>
+<text x="781.7" y="388.0" text-anchor="middle" font-size="11" fill="#5B6B7C">0.90</text>
+<text x="910.0" y="388.0" text-anchor="middle" font-size="11" fill="#5B6B7C">1.00</text>
+<text x="717.5" y="412.0" text-anchor="middle" font-size="12" fill="#5B6B7C">keyword 权重</text>
+<text x="717.5" y="418" text-anchor="middle" font-size="11" fill="#8A99A8">其余分量按 1−w 等比例缩放；char 数值为 CJK 单字通道权重</text>
+<polyline points="70.00,247.62 198.33,172.38 326.67,172.38 455.00,172.38" fill="none" stroke="#4C78A8" stroke-width="2.4"/>
+<polyline points="525.00,328.50 653.33,196.83 781.67,196.83 910.00,196.83" fill="none" stroke="#4C78A8" stroke-width="2.4"/>
+<circle cx="70.00" cy="247.62" r="3.2" fill="#4C78A8"/>
+<circle cx="198.33" cy="172.38" r="3.2" fill="#4C78A8"/>
+<circle cx="326.67" cy="172.38" r="3.2" fill="#4C78A8"/>
+<circle cx="455.00" cy="172.38" r="3.2" fill="#4C78A8"/>
+<circle cx="525.00" cy="328.50" r="3.2" fill="#4C78A8"/>
+<circle cx="653.33" cy="196.83" r="3.2" fill="#4C78A8"/>
+<circle cx="781.67" cy="196.83" r="3.2" fill="#4C78A8"/>
+<circle cx="910.00" cy="196.83" r="3.2" fill="#4C78A8"/>
+<polyline points="70.00,247.62 198.33,172.38 326.67,172.38 455.00,172.38" fill="none" stroke="#F58518" stroke-width="2.4"/>
+<polyline points="525.00,262.67 653.33,131.00 781.67,152.94 910.00,152.94" fill="none" stroke="#F58518" stroke-width="2.4"/>
+<circle cx="70.00" cy="247.62" r="3.2" fill="#F58518"/>
+<circle cx="198.33" cy="172.38" r="3.2" fill="#F58518"/>
+<circle cx="326.67" cy="172.38" r="3.2" fill="#F58518"/>
+<circle cx="455.00" cy="172.38" r="3.2" fill="#F58518"/>
+<circle cx="525.00" cy="262.67" r="3.2" fill="#F58518"/>
+<circle cx="653.33" cy="131.00" r="3.2" fill="#F58518"/>
+<circle cx="781.67" cy="152.94" r="3.2" fill="#F58518"/>
+<circle cx="910.00" cy="152.94" r="3.2" fill="#F58518"/>
+<polyline points="70.00,247.62 198.33,172.38 326.67,172.38 455.00,172.38" fill="none" stroke="#54A24B" stroke-width="2.4"/>
+<polyline points="525.00,218.78 653.33,258.28 781.67,152.94 910.00,152.94" fill="none" stroke="#54A24B" stroke-width="2.4"/>
+<circle cx="70.00" cy="247.62" r="3.2" fill="#54A24B"/>
+<circle cx="198.33" cy="172.38" r="3.2" fill="#54A24B"/>
+<circle cx="326.67" cy="172.38" r="3.2" fill="#54A24B"/>
+<circle cx="455.00" cy="172.38" r="3.2" fill="#54A24B"/>
+<circle cx="525.00" cy="218.78" r="3.2" fill="#54A24B"/>
+<circle cx="653.33" cy="258.28" r="3.2" fill="#54A24B"/>
+<circle cx="781.67" cy="152.94" r="3.2" fill="#54A24B"/>
+<circle cx="910.00" cy="152.94" r="3.2" fill="#54A24B"/>
+<polyline points="70.00,285.24 198.33,247.62 326.67,172.38 455.00,172.38" fill="none" stroke="#E45756" stroke-width="2.4"/>
+<polyline points="525.00,240.72 653.33,240.72 781.67,295.58 910.00,295.58" fill="none" stroke="#E45756" stroke-width="2.4"/>
+<circle cx="70.00" cy="285.24" r="3.2" fill="#E45756"/>
+<circle cx="198.33" cy="247.62" r="3.2" fill="#E45756"/>
+<circle cx="326.67" cy="172.38" r="3.2" fill="#E45756"/>
+<circle cx="455.00" cy="172.38" r="3.2" fill="#E45756"/>
+<circle cx="525.00" cy="240.72" r="3.2" fill="#E45756"/>
+<circle cx="653.33" cy="240.72" r="3.2" fill="#E45756"/>
+<circle cx="781.67" cy="295.58" r="3.2" fill="#E45756"/>
+<circle cx="910.00" cy="295.58" r="3.2" fill="#E45756"/>
+<line x1="70.0" y1="97.14" x2="455.0" y2="97.14" stroke="#8A99A8" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="451.0" y="91.14" text-anchor="end" font-size="11" fill="#5B6B7C">A0 1.000</text>
+<line x1="525.0" y1="186.30" x2="910.0" y2="186.30" stroke="#8A99A8" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="906.0" y="180.30" text-anchor="end" font-size="11" fill="#5B6B7C">A0 0.886</text>
+<line x1="70" y1="18" x2="96" y2="18" stroke="#4C78A8" stroke-width="2.4"/>
+<text x="102" y="22" font-size="11" fill="#243447">char=0.00</text>
+<line x1="220" y1="18" x2="246" y2="18" stroke="#F58518" stroke-width="2.4"/>
+<text x="252" y="22" font-size="11" fill="#243447">char=0.15</text>
+<line x1="370" y1="18" x2="396" y2="18" stroke="#54A24B" stroke-width="2.4"/>
+<text x="402" y="22" font-size="11" fill="#243447">char=0.30</text>
+<line x1="520" y1="18" x2="546" y2="18" stroke="#E45756" stroke-width="2.4"/>
+<text x="552" y="22" font-size="11" fill="#243447">char=0.45</text>
+</svg>
