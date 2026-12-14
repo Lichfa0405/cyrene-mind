@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from cyrene_mind.application.pipeline import RecallResult
+from cyrene_mind.application.service import MemoryApplicationService
 from cyrene_mind.domain.models import MemoryRecord, RecallHit, RecallQuery, SourceRef
 
 # The public eval package lives outside src; support the standalone pytest CLI.
@@ -91,6 +93,28 @@ def test_foreign_subject_leak_vetoes_proposal(monkeypatch: pytest.MonkeyPatch) -
     assert isinstance(evaluation, dict)
     assert evaluation["privacy_violations"] == 100
     assert evaluation["decision"] == "reject" and receipt["proposal"] is None
+
+
+def test_foreign_subject_in_gated_trace_vetoes_without_final_hit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = MemoryApplicationService.recall
+
+    def change_trace(self: MemoryApplicationService, query: RecallQuery) -> RecallResult:
+        result = original(self, query)
+        if result.gated.items:
+            first = result.gated.items[0]
+            fixture = replace(first, record=replace(first.record, subject_id="syn-other"))
+            result.gated = replace(result.gated, items=(*result.gated.items, fixture))
+        return result
+
+    monkeypatch.setattr(MemoryApplicationService, "recall", change_trace)
+    receipt = replay.run_replay()
+    evaluation = receipt["evaluation"]
+    assert isinstance(evaluation, dict)
+    assert evaluation["privacy_violations"] > 0
+    assert evaluation["decision"] == "reject"
+    assert receipt["proposal"] is None
 
 
 def test_swapped_sources_veto_an_otherwise_successful_run(

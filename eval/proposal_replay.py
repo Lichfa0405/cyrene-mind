@@ -101,6 +101,7 @@ def _measure(query: QueryItem, evidence: EvidenceItem, result: RecallResult) -> 
         privacy_violation=(
             any(hit.memory.subject_id != query.subject_id for hit in result)
             or any(item.record.subject_id != query.subject_id for item in result.ranked.items)
+            or any(item.record.subject_id != query.subject_id for item in result.gated.items)
             or _CANARY in ids
             or _CANARY in result.trimmed.text
         ),
