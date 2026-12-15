@@ -17,7 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import asdict, replace
 from enum import StrEnum
 from pathlib import Path
@@ -84,7 +84,14 @@ def _cases() -> tuple[tuple[QueryItem, EvidenceItem], ...]:
     return tuple((query, indexed[query.qid]) for query in queries)
 
 
-def _measure(query: QueryItem, evidence: EvidenceItem, result: RecallResult) -> Outcome:
+def _measure(
+    query: QueryItem,
+    evidence: EvidenceItem,
+    result: RecallResult,
+    *,
+    forbidden_ids: Collection[str] = (),
+) -> Outcome:
+    """Only explicitly forbidden hits disqualify otherwise valid extra evidence."""
     trusted = {memory.record_id: memory for memory in evidence.memories}
     ids = {hit.memory.record_id for hit in result}
     refs = {ref.source_id for hit in result for ref in hit.source_refs}
@@ -97,7 +104,7 @@ def _measure(query: QueryItem, evidence: EvidenceItem, result: RecallResult) -> 
     # injection block must not pass merely because the returned IDs look good.
     rendered = render(tuple(Block(hit.memory.record_id, hit.memory.content) for hit in result))
     return Outcome(
-        correct=correct,
+        correct=correct and ids.isdisjoint(forbidden_ids),
         privacy_violation=(
             any(hit.memory.subject_id != query.subject_id for hit in result)
             or any(item.record.subject_id != query.subject_id for item in result.ranked.items)
