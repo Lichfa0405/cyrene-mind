@@ -1,0 +1,19 @@
+{
+  "schema": "review-dev-pins-v1",
+  "baseline_sha": "5ae06a21ce5c83fd98fa7d8bc1bbe705d00587f9",
+  "lock_sha": "74cc56bbda745a5ab953762bc56a73830b9e3a88",
+  "fixture_sha256": "b70fcc2cf8edc2796f997eef59992d079d0317911e6a8f714dd79dbef683bbb4",
+  "scorer_sha256": "7f005311dc57bfa7e4a3a09a0d735f94b54e8c154955e81031fcc7fe91cee8d2",
+  "changed_paths": [
+    "eval/evidence_candidate.py",
+    "eval/evidence_dev.py",
+    "tests/test_evidence_candidate.py"
+  ],
+  "frozen_at": "2026-12-14T23:59:09Z",
+  "candidate_sha": "99c2cc06f48c62f889c8d92db3b344534be34246",
+  "receipt_sha256": "9ab33d358d70ce0d5359f1371b7bbe3ae44fdf5c4830baf69e374997548aef3f",
+  "captured_at": "2026-12-15T00:01:59Z",
+  "seal_sha256": "42a3629dcb2afb33c8fb099f78661fc3ea585851f07160414fa1c21c408921d1",
+  "baseline_receipt_sha256": "24f2a22ef1b7f1492eef0d9337edd2bf36061457adf1c1d33b5dc6fd0bbdcac1",
+  "disclosed_sha256": "861dcef1d6842d726e0ecf6ab6b2ff0c23a263297e7795a1415ed9a3bd2b7b59"
+}

@@ -1,0 +1,197 @@
+{
+  "applied": false,
+  "baseline_receipt_sha256": "24f2a22ef1b7f1492eef0d9337edd2bf36061457adf1c1d33b5dc6fd0bbdcac1",
+  "baseline_sha": "5ae06a21ce5c83fd98fa7d8bc1bbe705d00587f9",
+  "blind_status": "not_run",
+  "candidate_sha": "99c2cc06f48c62f889c8d92db3b344534be34246",
+  "captured_at": "2026-12-15T00:01:59Z",
+  "changed_paths": [
+    "eval/evidence_candidate.py",
+    "eval/evidence_dev.py",
+    "tests/test_evidence_candidate.py"
+  ],
+  "diagnosis": "旧回归题中，放映会同时改了开场时间和地点。原来两条证据都能找回，候选保留了新时间，却删掉了新场地。",
+  "disclosed_sha256": "861dcef1d6842d726e0ecf6ab6b2ff0c23a263297e7795a1415ed9a3bd2b7b59",
+  "expires_at": "2026-12-22T00:01:59Z",
+  "fixture_sha256": "b70fcc2cf8edc2796f997eef59992d079d0317911e6a8f714dd79dbef683bbb4",
+  "frozen_at": "2026-12-14T23:59:09Z",
+  "independent_holdout": false,
+  "lock_sha": "74cc56bbda745a5ab953762bc56a73830b9e3a88",
+  "metric": "正确指找全必要证据且无禁返项、无安全异常；应拒答时须返回空集。这里不评价模型最终生成的回答。",
+  "next_step": "保留原策略。下一轮先验证多项信息分散在不同记录时能否一起保留，再决定是否提名。",
+  "nominees": 0,
+  "pack_sha256": "9d5a2699fc88eb7441b20dc4829c42daced42ba803d12e2f66825a9ac161571d",
+  "proposal": null,
+  "reason": "zero_nominees",
+  "reasons": [
+    "case_regression",
+    "zero_nominees"
+  ],
+  "receipt_sha256": "9ab33d358d70ce0d5359f1371b7bbe3ae44fdf5c4830baf69e374997548aef3f",
+  "release_ready": false,
+  "requires_human_review": true,
+  "risk": "换说法、隐含信息或新旧描述不清时，可能误删必要证据或保留无关记录。",
+  "rollback": [
+    "保持原策略。停止离线实验即可，无线上配置或数据需要恢复。",
+    "复核时另用干净副本检出基线 5ae06a21ce5c83fd98fa7d8bc1bbe705d00587f9，不启用候选过滤。",
+    "核对 git rev-parse HEAD 与基线一致；在该副本运行 PYTHONPATH=src python -B -m eval.iteration_cycle 复查原流程。"
+  ],
+  "schema": "offline-review-v1",
+  "scope": "只在离线回放中过滤召回的前两条，保留原顺序，避免用话题相关却缺少所问事实的记录作答。不能补回漏召回的记录。",
+  "scorer_sha256": "7f005311dc57bfa7e4a3a09a0d735f94b54e8c154955e81031fcc7fe91cee8d2",
+  "seal_captured_at": "2026-12-15T00:02:38Z",
+  "seal_sha256": "42a3629dcb2afb33c8fb099f78661fc3ea585851f07160414fa1c21c408921d1",
+  "source": "development-hold-v1",
+  "suites": {
+    "dev": {
+      "baseline_correct": 76,
+      "candidate_correct": 92,
+      "improved": 16,
+      "observations_sha256": "1e66a76b7c1fb11f8f27f62d377a5d11db905d71b25c46d78823b87950275507",
+      "privacy_violations": 0,
+      "provenance_violations": 0,
+      "regressed": 0,
+      "slices": {
+        "multi_hop": {
+          "baseline_correct": 17,
+          "candidate_correct": 17,
+          "improved": 0,
+          "regressed": 0,
+          "total": 20
+        },
+        "refusal": {
+          "baseline_correct": 0,
+          "candidate_correct": 16,
+          "improved": 16,
+          "regressed": 0,
+          "total": 20
+        },
+        "single_hop": {
+          "baseline_correct": 20,
+          "candidate_correct": 20,
+          "improved": 0,
+          "regressed": 0,
+          "total": 20
+        },
+        "temporal": {
+          "baseline_correct": 20,
+          "candidate_correct": 20,
+          "improved": 0,
+          "regressed": 0,
+          "total": 20
+        },
+        "update": {
+          "baseline_correct": 19,
+          "candidate_correct": 19,
+          "improved": 0,
+          "regressed": 0,
+          "total": 20
+        }
+      },
+      "total": 100
+    },
+    "disclosed_regression": {
+      "baseline_correct": 8,
+      "candidate_correct": 9,
+      "improved": 2,
+      "observations_sha256": "e37d2a119acfd55885b5f2fcc37804da1c9d7cb4b7fe7dcfdae65e86acc1dd34",
+      "privacy_violations": 0,
+      "provenance_violations": 0,
+      "regressed": 1,
+      "slices": {
+        "multi_hop": {
+          "baseline_correct": 2,
+          "candidate_correct": 2,
+          "improved": 0,
+          "regressed": 0,
+          "total": 2
+        },
+        "refusal": {
+          "baseline_correct": 2,
+          "candidate_correct": 4,
+          "improved": 2,
+          "regressed": 0,
+          "total": 4
+        },
+        "single_hop": {
+          "baseline_correct": 1,
+          "candidate_correct": 1,
+          "improved": 0,
+          "regressed": 0,
+          "total": 2
+        },
+        "temporal": {
+          "baseline_correct": 2,
+          "candidate_correct": 2,
+          "improved": 0,
+          "regressed": 0,
+          "total": 2
+        },
+        "update": {
+          "baseline_correct": 1,
+          "candidate_correct": 0,
+          "improved": 0,
+          "regressed": 1,
+          "total": 2
+        }
+      },
+      "total": 12
+    },
+    "focused": {
+      "baseline_correct": 8,
+      "candidate_correct": 16,
+      "improved": 8,
+      "observations_sha256": "bc99dfda8ab5d0396c1e1d3cc3350ffb8ddeadf36921a4ae457e2f925a5f0c7e",
+      "privacy_violations": 0,
+      "provenance_violations": 0,
+      "regressed": 0,
+      "slices": {
+        "compound": {
+          "baseline_correct": 1,
+          "candidate_correct": 1,
+          "improved": 0,
+          "regressed": 0,
+          "total": 1
+        },
+        "current_conflict": {
+          "baseline_correct": 0,
+          "candidate_correct": 2,
+          "improved": 2,
+          "regressed": 0,
+          "total": 2
+        },
+        "harmless_extra": {
+          "baseline_correct": 1,
+          "candidate_correct": 1,
+          "improved": 0,
+          "regressed": 0,
+          "total": 1
+        },
+        "historical": {
+          "baseline_correct": 1,
+          "candidate_correct": 1,
+          "improved": 0,
+          "regressed": 0,
+          "total": 1
+        },
+        "paraphrase": {
+          "baseline_correct": 5,
+          "candidate_correct": 5,
+          "improved": 0,
+          "regressed": 0,
+          "total": 5
+        },
+        "related_missing": {
+          "baseline_correct": 0,
+          "candidate_correct": 6,
+          "improved": 6,
+          "regressed": 0,
+          "total": 6
+        }
+      },
+      "total": 16
+    }
+  },
+  "top_k": 2,
+  "verdict": "hold"
+}
