@@ -1,0 +1,14 @@
+Manual relay: cyrene-supervised-scorer-01 v1; exactly one executor. No Cyrene runtime dispatch.
+Managed cloud setup: 3 attempts failed before a shell started. The workspace probe did not run.
+Read-only GitHub: Lichfa0405/cyrene-mind at b177df7abce843211305a4182727f3f5c5f6e735.
+Source: eval/proposal_replay.py blob 0780bdf07cf9cb2db2ff54a589fe4c358663926e confirmed by Git blob hashing.
+Target: tests/test_proposal_forbidden_evidence.py returned 404 on the same ref.
+Static artifact check: exact context of all four hunks, path allowlist, both postimage hashes and bytes matched using an in-memory unified-diff reader. This is not git apply or a test run.
+No checkout, filesystem changes, Python, pytest, linters, CLI, commit, push, merge, host access, or paid API calls.
+Recommended verification in a clean checkout of the pinned baseline (NOT RUN):
+git apply --check scorer.patch
+git apply scorer.patch
+PYTHONPATH=src python -m pytest -q tests/test_proposal_forbidden_evidence.py tests/test_proposal_replay.py
+PYTHONPATH=src python -m eval.proposal_replay
+PYTHONPATH=src python -m eval.proposal_replay --candidate unchanged
+PYTHONPATH=src python -m eval.proposal_replay --candidate score-floor

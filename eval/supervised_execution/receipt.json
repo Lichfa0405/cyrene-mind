@@ -1,0 +1,20 @@
+{
+  "task_id": "cyrene-supervised-scorer-01",
+  "version": 1,
+  "ticket_sha256": "034cf262b073c7d21052ec07fb7921a12d04a1659a7a2a35fc1e0937e87014eb",
+  "claim_id": "manual-cyrene-supervised-scorer-01-v1",
+  "executor_id": "dot-supervision-executor",
+  "status": "failed",
+  "base_sha": "b177df7abce843211305a4182727f3f5c5f6e735",
+  "head_sha": null,
+  "changed_files": [],
+  "patch_sha256": "20c19ab4cd72d8e34b6c1d18931b59b00ed412520f8304250bef7bd87b37372b",
+  "log_sha256": "afd088327b11524f3abfb0b7275cfe7b5dfdd93c14b2007373826c6d5537a46a",
+  "checks": [],
+  "limits": [
+    "Cloud provisioning failed. No checkout or commit. Proposed diff only; no applied changes.",
+    "Python tests and CLI not run. Static patch checks do not establish correctness.",
+    "Manual relay, not an automated Cyrene claim. No independent acceptance.",
+    "The new filter is opt-in. Existing CLI cases remain unannotated."
+  ]
+}

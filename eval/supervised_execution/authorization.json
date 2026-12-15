@@ -1,0 +1,9 @@
+{
+  "task_id": "cyrene-supervised-scorer-01",
+  "version": 1,
+  "ticket_sha256": "034cf262b073c7d21052ec07fb7921a12d04a1659a7a2a35fc1e0937e87014eb",
+  "actor": "manual-relay-coordinator",
+  "executor_id": "dot-supervision-executor",
+  "allow_dispatch": true,
+  "expires_at": 1797297000
+}
