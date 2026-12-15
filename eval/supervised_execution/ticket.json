@@ -1,0 +1,21 @@
+{
+  "allowed_files": [
+    "eval/proposal_replay.py",
+    "tests/test_proposal_forbidden_evidence.py"
+  ],
+  "base_sha": "b177df7abce843211305a4182727f3f5c5f6e735",
+  "defect": "Current fact plus explicitly forbidden obsolete evidence can count as correct; harmless extra must still pass.",
+  "limits": [
+    "one native worker",
+    "zero paid API",
+    "public repo and synthetic tests only",
+    "deadline 2026-12-15T01:10:00Z"
+  ],
+  "stop_conditions": [
+    "scope deviation",
+    "environment or test failure",
+    "deadline or cancellation"
+  ],
+  "task_id": "cyrene-supervised-scorer-01",
+  "version": 1
+}

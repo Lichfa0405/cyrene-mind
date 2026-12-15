@@ -1,0 +1,20 @@
+{
+  "schema": "scorer-review-v1",
+  "base_sha": "b177df7abce843211305a4182727f3f5c5f6e735",
+  "head_sha": null,
+  "patch_sha256": "20c19ab4cd72d8e34b6c1d18931b59b00ed412520f8304250bef7bd87b37372b",
+  "manifest_sha256": "32e6f0de491a0c295414e6ff9340872f9bef2158470d061fe65fe029ef05401c",
+  "executed": false,
+  "old_gate": null,
+  "new_gate": null,
+  "baseline_reproduced": null,
+  "negative_control_detected": null,
+  "public_before": null,
+  "public_after": null,
+  "rows": [],
+  "reasons": [
+    "cloud_unavailable",
+    "candidate_commit_missing",
+    "runtime_verification_not_run"
+  ]
+}

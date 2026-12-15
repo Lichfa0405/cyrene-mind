@@ -1,0 +1,54 @@
+{
+  "schema": "cyrene.supervised-source-lock.v1",
+  "mind": {
+    "base_commit": "b177df7abce843211305a4182727f3f5c5f6e735",
+    "files": {
+      "eval/__init__.py": "7eec2e35965a3648d945d8dd3e1932d0a5af22c5189524a61f4a173e3111423b",
+      "eval/baselines.py": "170e7c6abb3dab97b7873b431921537247a4682597b9a32e4253464f2511cf8c",
+      "eval/data/evidence.jsonl": "de72376dc2ea11c5eeafbb04f3d970e67d0e1dbcd534f94fc3d7efc76e02a4ce",
+      "eval/data/queries.jsonl": "7200520c5bfca7b206327f540c49ca44454d071d228924e9c9fc12a230ec0320",
+      "eval/proposal_replay.py": "75134e2a8a5fbb09b0210f2eb747040181397a48d28aae427b33c7aa81c3f3f4",
+      "eval/schema.py": "dde8b44ecb51525dca96b1da8eed11cf7913228f46ba810043015cc285de6dbb",
+      "eval/supervised_execution/authorization.json": "c95d5ecfbb33611ddee07ec6e5d7b2ff9fa994bf5e5017e28954d40dfaebb50d",
+      "eval/supervised_execution/checks.log": "afd088327b11524f3abfb0b7275cfe7b5dfdd93c14b2007373826c6d5537a46a",
+      "eval/supervised_execution/evidence.json": "1c371d9e7b2e6d7ce2d205316bc52ee1ed3a9daef91868116e16881f317e5317",
+      "eval/supervised_execution/patch.json": "76425f4da7572e82119692164b99788182ec44a493e4cfeeef256c8080bf799f",
+      "eval/supervised_execution/receipt.json": "f68aecaa6f02639bfed5b46b8f9eb7cc804598e11fab2008c9948ae2b2edd32d",
+      "eval/supervised_execution/ticket.json": "7bcd186cec8e919fe1b712922d7f669a1e7149fbbb5af543ec805b6999f4d2f7",
+      "eval/supervisor_gate.py": "bcf5df02a5f228ee2ddb757b121557fa6a577655dd27ca4b3bdc808a92870e2d",
+      "eval/supervisor_reviewer.py": "2e6f6d228471e8c0e7699811d52c2a46cb663da3a4766dbaea1d0b634f255092",
+      "eval/supervisor_scratch.py": "2026524b71efe536d9c8d47f8f4189e016016f24d0c4df4aeec09a42d19c56a7",
+      "eval/supervisor_state.py": "50801b2fb7fad9aba051a7d3777fb82c2f890b2448259342eb53e7dcc7fb8562",
+      "src/cyrene_mind/__init__.py": "d6cce2d1c4996307d10f02f8a44cd72146541b8717ad4bb39432c2cd4574892c",
+      "src/cyrene_mind/adapters/__init__.py": "1687db7c187adcf605d57545ef847a59c6a8540bfa2ad36827e941937cf5808d",
+      "src/cyrene_mind/adapters/fakes.py": "5ba96654750d6351a07c8444d2a1cfb217566cfec83a23d7bb2111a980d0f593",
+      "src/cyrene_mind/adapters/redaction.py": "d38921483ce91ef9db126fbc1189cb4e3c2035d284c88af610574044419b6a77",
+      "src/cyrene_mind/adapters/sqlite_schema.py": "09d0caa4e948e4f6500f3312e9718c78f3d9c72e63a9ffea70d44f3434bd075b",
+      "src/cyrene_mind/adapters/sqlite_store.py": "69d3fdef3e7a8b64c6a31690b9b9f1ff7c77e60af285c1d4335dfe96a0ff1e28",
+      "src/cyrene_mind/application/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/cyrene_mind/application/budget.py": "123ec71b1fb23280d63035c6d8deeaf694196d92200055b89a5a682477666b37",
+      "src/cyrene_mind/application/dedup.py": "5daeda1af8826ad5cbeff57ea2df0bb89272b498bc7de02c5cb9a6925105ca19",
+      "src/cyrene_mind/application/extraction.py": "28926cb4a6a96850e42e8312b0cfec9c76e33718249fcf43a8ff373726181595",
+      "src/cyrene_mind/application/pipeline.py": "21320b3e4cd9a64117a24bdb286ef66413ed58a735ac7f071403002565dc59e4",
+      "src/cyrene_mind/application/ports.py": "fc42a2251639d343f9a5b90d980f4fd22222a933f696839951708d87b2dfbb76",
+      "src/cyrene_mind/application/proposal_evaluation.py": "697adb8e6a5d02be710a7f95a9100ef958b09a6ce4cd5f07c837fa4048b4110b",
+      "src/cyrene_mind/application/recall.py": "a6952a9d2d40c4076782bc6164b477bcef041634750c4fc316f68ce69fa9e781",
+      "src/cyrene_mind/application/service.py": "dde40011521e2ce4c3f05650846a253c428755d7169bc2b39db6ba8072838559",
+      "src/cyrene_mind/domain/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/cyrene_mind/domain/models.py": "547fc17c8942317a476eff1612b1df4ba6b9dec25b66f81f95c5e106274c987e",
+      "src/cyrene_mind/domain/text.py": "9719768e5f95c2ac00f09c87ef6a8a57e9e4d81bd6ed2813ce530f1ca609f5c1",
+      "src/cyrene_mind/errors.py": "26d2872f8f46d5213c5e71621208be64d60f6060e368053dfb614179d8bbd180"
+    }
+  },
+  "memory": {
+    "base_commit": "86ce73ea414d38864383d0a5bc6edc3bbcb5c8ed",
+    "handoff_segments_commit": "32576667e96fc68095d0487ad27ecdf889197526",
+    "files": {
+      "experiments/handoff_segments.py": "3fdb54ef0764215c0ad6780b6169b544ad8c3daf6e28a749973dac29319599da",
+      "experiments/task_lookup.py": "8328e6854cb4de95ded88b9e6ac6d660e8aed7a9b8fca29ca647f0fc73452bd0",
+      "experiments/task_state_bridge.py": "12ec81e33f5bd249a50076840ef23b390b9c77c0c8eda424c6e743a7d6015a6c",
+      "experiments/task_writeback.py": "faf48574dc9fca69ea070a284c9efce9ab169792aefff6e27e9567bb68a2b52c",
+      "storage.py": "1b66d145ca570f4fc0e2c8adf1e6ee460422228636b3934bfad88750e503d72b"
+    }
+  }
+}
