@@ -1,7 +1,9 @@
 # Cyrene Mind — Project Status
 
-更新时间：2026-12-04  
-状态：**Stage 1–2 完成；Stage 3 进行中（W0–W5 全部收口，迁移第一批已落盘；剩余：接线 Service、第二宿主、压测）**
+更新时间：2026-12-18
+状态：**Stage 1–2 完成；Stage 3 进行中；离线评估与审核链停在 HOLD，生产运行路径未变。**
+
+> 阅读提示：§1.1–§1.2 与 Stage 1–2 台账保留 12 月初原始口径；截至 2026-12-18 的可核实状态以新增的 **§1.3** 为准。旧章节未删，避免丢失历史证据。
 
 ## 1. 已确认事实
 
@@ -51,6 +53,60 @@
 · 回填前备份：`cyrene_memory.db.bak_before_backfill_20261203`（22MB）。
 · payload 校验口径：存的是 rows 数组的 sha256，不是 zip 文件本身，勿用文件哈希比对。
 
+## 1.3 截至 2026-12-18 可核实状态
+
+> 核对对象：`/root/cyrene-dot-verify/mind`；远端核对为只读 `git ls-remote`。本机 git 工作区未修改生产代码。
+
+### 1.3.1 仓库与分支基线
+
+- **本地工作副本**：`main` = `e053e330fcfae5580cab304b16649bc54560533d`（只作为这份本地工作副本的状态记录）。
+- **公开主线**：GitHub `Lichfa0405/cyrene-mind` 与 Gitee `lcf-ego/cyrene-mind` 的 `main` 均为 `e053e33`（2026-12-18 只读核对一致）。
+- **round4 验收文档分支**：`origin/agent/dsh/commitment-round4` = `1d288d5`（仅验收记录，基于 `e053e33`）。
+- **旧镜像副本**：`/root/_public_repos/Cyrene-Mind`（`cyrene-mind-private`）`main` = `764b48b`（2026-12-09，脱敏历史镜像，不是当前公开主线）。
+- **dot 草稿链**：以公开 `main` 为根 `e053e33 → 5768dc5 → 5ae06a2`，之后分叉：
+  - 审核/证据链：`5ae06a2 → fce6c8b → b177df7`；
+  - 公开候选 #4：`5ae06a2 → 99c2cc0`（HOLD，未并入审核链）；
+  - PR #7：`b177df7 → 31de352`；
+  - PR #8：`b177df7 → 922c8f9`。
+- **PR #7/#8 关系**：共同父提交为 `b177df7`，二者是兄弟分支；`31de352` 不是 `922c8f9` 的祖先，`922c8f9` 也不包含 `31de352` 的改动。
+
+### 1.3.2 承诺系统（round4）
+
+- 代码提交：`e053e33`（`agent/dsh/commitment-round4`，基于 `90f9bf4`）；改动 `src/cyrene_mind/application/commitment.py`、`src/cyrene_mind/application/service.py`、`tests/test_commitment_intake.py`。
+- 独立验收记录：`1d288d5` 的 `experiments/dsh-continuity/ROUND4_ACCEPTANCE.md`（2026-12-10，DSH）。
+- 结论：**Core 层独立验收通过，提交待审**。定向套件 17/17 passed；等价 `make check` 中 `pytest` 780 passed、`mypy src` 0 issues；`ruff check .` 18 errors 经干净基线对照均为既有问题、补丁零新增。
+- 边界：验证使用临时 SQLite，未触碰生产；**真机 AstrBot 宿主内端到端流程未验证**，未合并。不能把本项写成「真机实机验收通过」。
+
+### 1.3.3 英语项目 QQ 试点
+
+- 集成提交：`538bedc6756329eb04a4fe0cdae67849c4f47a50`（`pilot/qq-integration-r4`，基于生产基线 `4eca110`；处理 7 处冲突，新增白名单回归 3 项）。
+- 隔离实机复验回执：`/root/cyrene-english-pilot/DELIVERY_QQ_538bedc/RECEIPT_QQ_R4_538bedc.md`（2026-12-17 00:08 CST）。自动化套件 3+4+6+8+16 通过；WSL 隔离环境真实 QQ 私聊三项（正控发送、待发撤销、授权服务不可用）通过；随后恢复原插件与配置，当时生产未动。
+- 灰度上线：`ROLLOUT_QQ_538bedc/CANARY_PLAN_QQ_538bedc.md` 限定只对指定 QQ 私聊启用闸门；`cutover_result.log` 于 2026-12-17 10:48–10:49 记录 `CUTOVER_OK`；`restart_result.log` 11:01:32 记录 `RESTART_DONE`，8765/6185/6199 监听正常。canary 环境文件、systemd drop-in 与独立库 `/root/cyrene-prod/data/pilot_projects_qq_canary.db` 均存在（2026-12-18 核查）。
+- 当前边界：两处运行目录是 `4eca110` 工作树叠加未提交的 `538bedc` 补丁，不是干净 `538bedc` HEAD；ChatUI 换窗与全量启用验收未完成，现有目录未见切流后三项金丝雀复验的独立回执归档（canary 库内有 7 条 share_events）。
+
+### 1.3.4 受监督迭代演练（PR #7）
+
+- 提交：`31de352`（`dot/supervised-iteration-rehearsal-20261215`，PR #7，父 `b177df7`，与 PR #8 平级）。
+- 内容：离线监督闸门、状态账本、进程重启续接、暂停/回退演练与文档；不提供真实派发、宿主启动、生产部署或自动批准入口。
+- 真实候选状态：`eval/supervised_execution/receipt.json` 为 `failed`（候选提交为空、测试为空）；`evidence.json` 的 `executed=false`；原工单 `cyrene-supervised-scorer-01` v1 因当时没有可用执行环境，未检出、未落盘、未提交、未跑测试。审核结论为 **HOLD**，不能据此试用或合并。
+- 本轮测试：在 `mind-pr7`（`31de352`）运行新增的 3 个测试文件，53 passed + 29 subtests；PR 描述称全套 1005 tests + 29 subtests。真实宿主、Cyrene 直接派发、生产均为 `NOT_RUN`。
+
+### 1.3.5 公开候选 #4（HOLD）与 PR #8
+
+- 候选 #4：`99c2cc0`（父 `5ae06a2`）；只新增 `eval/evidence_candidate.py`、`eval/evidence_dev.py`、`tests/test_evidence_candidate.py`，未应用、未合并。
+- 审核包：提交 `b177df7`（`docs/REVIEW_PACK.md`、`eval/results/review_hold/review.json` 等），冻结审核卡结果：
+  - `verdict=hold`、`applied=false`、`proposal=null`、`release_ready=false`、`blind_status=not_run`、`reason=zero_nominees`。
+  - 开发集 100 题：76 → 92（+16），新增全部是应拒答题（refusal 0 → 16）；专项 16 题：8 → 16。
+  - 已公开旧回归集 12 题：8 → 9（改善 2、退步 1）；退步发生在 update 切片（1 → 0）：放映会同时更新开场时间和地点，候选只保留新时间、删掉新场地，丢失一条必要证据。
+  - 新盲评尚未开始：`disclosed_audit/blind_seal.json` 只封存材料并记录 `not_run/zero_nominees`，没有盲题或盲评分；旧 128 题只是熟题复核，不能写成独立盲测。审核卡有效期至 `2026-12-22T00:01:59Z`，到期或证据变化即失效。
+- PR #8：`922c8f9`（`dot/annotated-scorer-recovery-20261215`，父 `b177df7`，与 PR #7 平级，**不包含 #7**）；改 `eval/proposal_replay.py` 并新增 `tests/test_proposal_forbidden_evidence.py`，使明确禁返证据命中时判错，正常未标注 replay 行为不变；本轮 `mind-pr8` 定向测试 13 passed。属于离线 opt-in 评分器修复，不改检索、默认运行时或宿主。
+
+### 1.3.6 待负责人拍板
+
+- PR #7 建议留作演练证据，不合并；PR #8 的离线评分器修复单列保存，是否并入离线评估链需拍板，且不能当作运行时上线。
+- 首轮隔离实机验收推荐候选提交：`922c8f9`（PR #8，最新且含禁返证据评分修正；**不含 PR #7**）。若验收监督闭环，需另行批准把 PR #7 与 #8 组合成独立审阅提交。
+- 实机启动前待确认：测试实例、允许的账号/主体、执行方、可改文件、超时、费用上限；未获批准不启动、不合并。
+
 ## 2. 已确定的方向
 
 - 纯 Python Core + Host Adapters。
@@ -73,6 +129,8 @@
 | D-007 | 身份核心、人格状态、关系状态的可变边界？ | 先定义只读模型与变更提案，不开放自动写核心身份 |
 
 ## 4. 阶段路线（Stage 1–4）
+
+> 本节及以下 Stage 清单保留 12-04 口径；2026-12-18 最新核实状态与待拍板事项见 §1.3。
 
 > 命名统一（2026-12-03）：文档里原来的「第一阶段」= Stage 1，「Phase 1」= Stage 2，两者不是同一个阶段。以后一律用 Stage 编号，避免 Agent 误读。
 
