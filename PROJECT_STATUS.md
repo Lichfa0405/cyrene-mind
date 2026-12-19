@@ -55,14 +55,14 @@
 
 ## 1.3 截至 2026-12-18 可核实状态
 
-> 核对对象：`/root/cyrene-dot-verify/mind`；远端核对为只读 `git ls-remote`。本机 git 工作区未修改生产代码。
+> 核对对象：`本地工作副本`；远端核对为只读 `git ls-remote`。本机 git 工作区未修改生产代码。
 
 ### 1.3.1 仓库与分支基线
 
 - **本地工作副本**：`main` = `e053e330fcfae5580cab304b16649bc54560533d`（只作为这份本地工作副本的状态记录）。
 - **公开主线**：GitHub `Lichfa0405/cyrene-mind` 与 Gitee `lcf-ego/cyrene-mind` 的 `main` 均为 `e053e33`（2026-12-18 只读核对一致）。
 - **round4 验收文档分支**：`origin/agent/dsh/commitment-round4` = `1d288d5`（仅验收记录，基于 `e053e33`）。
-- **旧镜像副本**：`/root/_public_repos/Cyrene-Mind`（`cyrene-mind-private`）`main` = `764b48b`（2026-12-09，脱敏历史镜像，不是当前公开主线）。
+- **旧镜像副本**：`旧私有镜像副本`（`cyrene-mind-private`）`main` = `764b48b`（2026-12-09，脱敏历史镜像，不是当前公开主线）。
 - **dot 草稿链**：以公开 `main` 为根 `e053e33 → 5768dc5 → 5ae06a2`，之后分叉：
   - 审核/证据链：`5ae06a2 → fce6c8b → b177df7`；
   - 公开候选 #4：`5ae06a2 → 99c2cc0`（HOLD，未并入审核链）；
@@ -80,9 +80,9 @@
 ### 1.3.3 英语项目 QQ 试点
 
 - 集成提交：`538bedc6756329eb04a4fe0cdae67849c4f47a50`（`pilot/qq-integration-r4`，基于生产基线 `4eca110`；处理 7 处冲突，新增白名单回归 3 项）。
-- 隔离实机复验回执：`/root/cyrene-english-pilot/DELIVERY_QQ_538bedc/RECEIPT_QQ_R4_538bedc.md`（2026-12-17 00:08 CST）。自动化套件 3+4+6+8+16 通过；WSL 隔离环境真实 QQ 私聊三项（正控发送、待发撤销、授权服务不可用）通过；随后恢复原插件与配置，当时生产未动。
-- 灰度上线：`ROLLOUT_QQ_538bedc/CANARY_PLAN_QQ_538bedc.md` 限定只对指定 QQ 私聊启用闸门；`cutover_result.log` 于 2026-12-17 10:48–10:49 记录 `CUTOVER_OK`；`restart_result.log` 11:01:32 记录 `RESTART_DONE`，8765/6185/6199 监听正常。canary 环境文件、systemd drop-in 与独立库 `/root/cyrene-prod/data/pilot_projects_qq_canary.db` 均存在（2026-12-18 核查）。
-- 当前边界：两处运行目录是 `4eca110` 工作树叠加未提交的 `538bedc` 补丁，不是干净 `538bedc` HEAD；ChatUI 换窗与全量启用验收未完成，现有目录未见切流后三项金丝雀复验的独立回执归档（canary 库内有 7 条 share_events）。
+- 隔离实机复验回执：`隔离实机复验回执（内部归档）`（2026-12-17 00:08 CST）。自动化套件 3+4+6+8+16 通过；WSL 隔离环境真实 QQ 私聊三项（正控发送、待发撤销、授权服务不可用）通过；随后恢复原插件与配置，当时生产未动。
+- 灰度上线：`ROLLOUT_QQ_538bedc/CANARY_PLAN_QQ_538bedc.md` 限定只对指定 QQ 私聊启用闸门；`cutover_result.log` 于 2026-12-17 10:48–10:49 记录 `CUTOVER_OK`；`restart_result.log` 11:01:32 记录 `RESTART_DONE`，各服务端口监听正常。隔离金丝雀环境配置与独立测试库均已就绪（2026-12-18 核查）。
+- 当前边界：两处运行目录是 `4eca110` 工作树叠加未提交的 `538bedc` 补丁，不是干净 `538bedc` HEAD；ChatUI 换窗与全量启用验收未完成，现有目录未见切流后三项金丝雀复验的独立回执归档（隔离测试库内已有共享事件记录）。
 
 ### 1.3.4 受监督迭代演练（PR #7）
 
