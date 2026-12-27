@@ -10,7 +10,7 @@
 
 **EXP-02 已通过离线原型验收，待集成。** [Draft PR #15](https://github.com/Lichfa0405/cyrene-mind/pull/15) · [验收版本 c38290d](https://github.com/Lichfa0405/cyrene-mind/commit/c38290de6f0d947ca8a1f0d3ef26c83c8f5b6db3) · 70 项测试及独立反例通过。
 
-**EXP-07 待整改。** [Draft PR #16](https://github.com/Lichfa0405/cyrene-mind/pull/16) · 远端 d0841c5 已补齐题库。待复验 q05、q42、q45 的正文与建议一致性。
+**EXP-07 已通过离线原型验收，待集成。** [Draft PR #16](https://github.com/Lichfa0405/cyrene-mind/pull/16) · [验收版本 b7c0326](https://github.com/Lichfa0405/cyrene-mind/commit/b7c03260b8dbcaaf71e71d2fcd0484fc9ff21b11) · 72 项测试通过，21 组正文与建议栏换位判定一致。
 
 | 编号 | 任务分支 | 固定版本 | 供文本客户端读取 | 适合方向 |
 |---|---|---|---|---|
