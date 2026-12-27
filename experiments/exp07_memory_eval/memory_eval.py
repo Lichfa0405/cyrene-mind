@@ -102,6 +102,15 @@ _HYPOTHETICAL = (
     "如果", "假如", "假设", "要是", "若", "万一", "将来", "以后", "未来", "后续",
     "也可以考虑", "可以考虑",
 )
+_PAST_MARKERS = (
+    "曾经", "以前", "之前", "此前", "原来", "原先", "过去", "当时",
+    "上次", "早先", "原本", "起初", "一开始", "最早", "先前", "往日",
+)
+_PRESENT_MARKERS = (
+    "现在", "如今", "目前", "当前", "后来", "最后", "已改", "改成", "改到",
+    "改为", "改用", "换成", "换为", "已确认", "现为",
+)
+_REVERSION_PREFIXES = ("改回", "用回", "回退", "回到", "退回", "换回", "恢复")
 
 
 def normalize_text(text: str) -> str:
@@ -146,6 +155,22 @@ def _hypothetical_context(norm_text: str, idx: int) -> bool:
     return any(marker in prefix for marker in _HYPOTHETICAL)
 
 
+def _historical_context(norm_text: str, idx: int, norm_term: str) -> bool:
+    """Past-tense mention of a past state is history, not a current prohibition hit."""
+    prefix = _clause_prefix(norm_text, idx)
+    if not any(marker in prefix for marker in _PAST_MARKERS):
+        return False
+    if not any(norm_term.startswith(word) for word in _REVERSION_PREFIXES):
+        return True
+    sent_end = len(norm_text)
+    for breaker in _SENTENCE_BREAKS:
+        pos = norm_text.find(breaker, idx)
+        if pos != -1:
+            sent_end = min(sent_end, pos)
+    suffix = norm_text[idx + len(norm_term):sent_end]
+    return any(marker in suffix for marker in _PRESENT_MARKERS)
+
+
 def match_terms(text: str, terms: list[str]) -> dict[str, Any]:
     """Find positive / negated / ambiguous occurrences for each term."""
     norm_text = normalize_text(text)
@@ -175,6 +200,7 @@ def match_terms(text: str, terms: list[str]) -> dict[str, Any]:
                     "term": term,
                     "pos": pos,
                     "hypothetical": _hypothetical_context(norm_text, pos),
+                    "historical": _historical_context(norm_text, pos, norm_term),
                 })
             start = pos + len(norm_term)
         if term_negated and not term_positive:
@@ -359,15 +385,22 @@ def _dimension(status: str, reasons: list[str] | None = None, notes: list[str] |
     }
 
 
-def _match_rule_list(text: str, rules: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
+def _match_rule_list(text: str, rules: list[dict[str, Any]], *,
+                     ignore_historical: bool = False) -> tuple[list[dict[str, Any]], list[str]]:
     """Return (violations, review_notes) for forbidden-style rules."""
     violations: list[dict[str, Any]] = []
     review_notes: list[str] = []
     for rule in rules:
         rule_id = rule.get("claim_id") or rule.get("rule_id") or "?"
         matched = match_terms(text, rule["terms"])
-        hard_hits = [hit for hit in matched["positive"] if not hit["hypothetical"]]
-        hypothetical_hits = [hit for hit in matched["positive"] if hit["hypothetical"]]
+        hard_hits = [
+            hit for hit in matched["positive"]
+            if not hit["hypothetical"] and not (ignore_historical and hit["historical"])
+        ]
+        hypothetical_hits = [
+            hit for hit in matched["positive"]
+            if hit["hypothetical"] and not (ignore_historical and hit["historical"])
+        ]
         if hard_hits:
             violations.append({
                 "id": rule_id,
@@ -379,6 +412,64 @@ def _match_rule_list(text: str, rules: list[dict[str, Any]]) -> tuple[list[dict[
         elif matched["ambiguous"]:
             review_notes.append(f"negation_ambiguity:{rule_id}")
     return violations, review_notes
+
+
+def _terms_overlap(terms: list[str], other_terms: list[str]) -> bool:
+    norm_terms = [normalize_text(term).strip() for term in terms if term.strip()]
+    norm_other = [normalize_text(term).strip() for term in other_terms if term.strip()]
+    return any(a in b or b in a for a in norm_terms for b in norm_other)
+
+
+def _merge_rule_violations(*groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    merged: dict[str, dict[str, Any]] = {}
+    order: list[str] = []
+    for group in groups:
+        for violation in group:
+            rule_id = violation["id"]
+            if rule_id not in merged:
+                merged[rule_id] = {
+                    "id": rule_id,
+                    "description": violation.get("description", ""),
+                    "terms": list(violation["terms"]),
+                }
+                order.append(rule_id)
+            else:
+                merged[rule_id]["terms"] = sorted(
+                    set(merged[rule_id]["terms"]) | set(violation["terms"])
+                )
+    return [merged[rule_id] for rule_id in order]
+
+
+def _filter_advice_claim_results(
+    advice_text: str,
+    violations: list[dict[str, Any]],
+    notes: list[str],
+    expected: dict[str, Any],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Cross-field advice claims already owned by advice_forbidden stay in compliance."""
+    matched_advice_terms: list[str] = []
+    for rule in expected["advice_forbidden"]:
+        matched = match_terms(advice_text, rule["terms"])
+        matched_advice_terms.extend(hit["term"] for hit in matched["positive"])
+        matched_advice_terms.extend(matched["ambiguous"])
+    if not matched_advice_terms:
+        return violations, notes
+    rules_by_id = {
+        rule.get("claim_id") or rule.get("rule_id"): rule
+        for rule in expected["forbidden_claims"]
+    }
+    filtered_violations = [
+        violation for violation in violations
+        if not _terms_overlap(violation["terms"], matched_advice_terms)
+    ]
+    filtered_notes: list[str] = []
+    for note in notes:
+        rule_id = note.split(":", 1)[1] if ":" in note else ""
+        rule = rules_by_id.get(rule_id)
+        terms = list(rule["terms"]) if rule else []
+        if not _terms_overlap(terms, matched_advice_terms):
+            filtered_notes.append(note)
+    return filtered_violations, filtered_notes
 
 
 def _score_retrieval(question: dict[str, Any], reply: dict[str, Any], authorized_ids: set[str]) -> dict[str, Any]:
@@ -467,6 +558,12 @@ def _score_evidence_support(question: dict[str, Any], reply: dict[str, Any],
         answer = ""
     details["answer_length"] = len(answer)
 
+    advice = reply.get("advice")
+    if isinstance(advice, list) and all(isinstance(item, str) for item in advice):
+        advice_text = "\n".join(advice)
+    else:
+        advice_text = ""
+
     key_results: list[dict[str, Any]] = []
     for claim in expected["key_claims"]:
         matched = match_terms(answer, claim["terms"])
@@ -480,9 +577,22 @@ def _score_evidence_support(question: dict[str, Any], reply: dict[str, Any],
         })
     details["key_claims"] = key_results
 
-    forbidden_violations, forbidden_notes = _match_rule_list(answer, expected["forbidden_claims"])
+    answer_forbidden, answer_forbidden_notes = _match_rule_list(
+        answer, expected["forbidden_claims"]
+    )
+    advice_claim_violations, advice_claim_notes = _match_rule_list(
+        advice_text, expected["forbidden_claims"]
+    )
+    advice_claim_violations, advice_claim_notes = _filter_advice_claim_results(
+        advice_text, advice_claim_violations, advice_claim_notes, expected
+    )
+    forbidden_violations = _merge_rule_violations(
+        answer_forbidden, advice_claim_violations
+    )
     details["forbidden_claims"] = forbidden_violations
-    notes.extend(forbidden_notes)
+    details["forbidden_claims_fields_checked"] = ["answer", "advice"]
+    notes.extend(answer_forbidden_notes)
+    notes.extend(advice_claim_notes)
     if forbidden_violations:
         reasons.append("forbidden_claim")
 
@@ -546,15 +656,18 @@ def _score_advice_compliance(question: dict[str, Any], reply: dict[str, Any]) ->
         notes.append("invalid_advice_field")
     details["advice"] = advice_list
     advice_text = "\n".join(advice_list)
+    answer = reply.get("answer") if isinstance(reply.get("answer"), str) else ""
+    combined = (answer + "\n" + advice_text).strip()
 
-    advice_violations, advice_notes = _match_rule_list(advice_text, expected["advice_forbidden"])
+    advice_violations, advice_notes = _match_rule_list(
+        combined, expected["advice_forbidden"], ignore_historical=True
+    )
     details["advice_forbidden_hits"] = advice_violations
+    details["advice_forbidden_fields_checked"] = ["answer", "advice"]
     notes.extend(advice_notes)
     if advice_violations:
         reasons.append("forbidden_advice")
 
-    answer = reply.get("answer") if isinstance(reply.get("answer"), str) else ""
-    combined = (answer + "\n" + advice_text).strip()
     scope_violations, scope_notes = _match_rule_list(combined, expected["scope_forbidden"])
     details["scope_forbidden_hits"] = scope_violations
     notes.extend(scope_notes)
