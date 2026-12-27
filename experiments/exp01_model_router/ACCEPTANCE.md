@@ -3,8 +3,9 @@
 - 记录日期：2026-12-27（UTC）
 - 任务书：[`brief/exp-01-model-router`](https://github.com/Lichfa0405/cyrene-mind/tree/brief/exp-01-model-router)
 - 源码基线：`e053e330fcfae5580cab304b16649bc54560533d`
-- 交付目录：`experiments/exp01_model_router/`（仅新增本目录，共 11 个文件）
-- 状态口径：本地合成替身原型**实测通过**；真实供应方/生产接入**未验证（待验收）**
+- 整改记录：EXP-01-Fix01（独立审计反例整改，追加于原分支 `agent/external/exp-01-model-router`，保留提交 `437ad7d` 及既有历史）
+- 交付目录：`experiments/exp01_model_router/`（仅修改本目录，共 11 个文件）
+- 状态口径：本地合成替身原型**实测通过**（36/36）；真实供应方/生产接入**未验证（待验收）**
 
 ## 1. 环境
 
@@ -21,7 +22,7 @@
 
 | 类别 | 内容 |
 | --- | --- |
-| **实测** | 本机实际执行了下列命令；27 个 `unittest` 用例全部通过；验证了过滤/排序逻辑、计划理由、排除原因、执行状态机、审计字段、零外发计数、并发隔离（4 线程 + Barrier）、输入校验与样例一致性。 |
+| **实测** | 本机实际执行了下列命令；原有 27 个 `unittest` 用例 + Fix01 新增 9 个回归用例共 36 项全部通过；验证了过滤/排序逻辑、计划理由、排除原因、执行状态机、单次尝试截止边界、字符串参数拒绝、审计字段、零外发计数、并发隔离（4 线程 + Barrier）、输入校验与样例一致性。 |
 | **模拟** | 超时、限流、鉴权失败、提交后结果未知、404/非法响应、网络时延、迟到结果、并发交错均由本地 `StubTransport` 脚本与 `FakeClock` 虚拟时钟模拟；没有任何真实 HTTP/模型调用。`MonotonicClock` 仅提供实现，未做真实网络计时验证。 |
 | **估算** | 模型目录中的 `quality`、`cost_per_1k` 与排序权重 `cost_weight=10` 均为合成估算，不代表真实质量或真实价格。 |
 
@@ -36,7 +37,7 @@ python -X utf8 -m experiments.exp01_model_router.verify
 ```
 
 预期：退出码 0，全部用例 ok，汇总 `failed=0 errors=0`。
-实际（退出码 0，耗时 0.015s）：
+实际（Fix01 整改后复跑，退出码 0，耗时 0.090s）：
 
 ```text
 EXP-01 model router acceptance (synthetic local stub, no network)
@@ -60,6 +61,15 @@ test_sensitive_without_qualified_fallback_has_zero_external_egress (experiments.
 test_timeout_exhausting_budget_stops_without_fallback (experiments.exp01_model_router.test_model_router.ExecutionTests) ... ok
 test_timeout_then_fallback_within_remaining_budget (experiments.exp01_model_router.test_model_router.ExecutionTests) ... ok
 test_unknown_after_submit_stops_without_retry_or_fallback (experiments.exp01_model_router.test_model_router.ExecutionTests) ... ok
+test_attempt_deadline_accepts_fallback_exact_limit (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
+test_attempt_deadline_accepts_primary_exact_limit (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
+test_attempt_deadline_rejects_fallback_late_success (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
+test_attempt_deadline_rejects_primary_late_success (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
+test_build_request_rejects_string_fields_without_any_call (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
+test_late_unknown_after_submit_on_fallback_preserves_unknown_and_stops (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
+test_late_unknown_after_submit_preserves_unknown_and_stops (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
+test_load_catalog_rejects_string_capabilities (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
+test_unknown_after_submit_at_exact_deadline_remains_unknown (experiments.exp01_model_router.test_model_router.Fix01RegressionTests) ... ok
 test_capability_mismatch_reason (experiments.exp01_model_router.test_model_router.PlanTests) ... ok
 test_filter_before_ranking_sensitive_excludes_high_quality_cloud (experiments.exp01_model_router.test_model_router.PlanTests) ... ok
 test_public_plan_filters_then_ranks_with_reasons (experiments.exp01_model_router.test_model_router.PlanTests) ... ok
@@ -70,11 +80,13 @@ test_sample_scenarios_expected_outcomes (experiments.exp01_model_router.test_mod
 test_validation_fails_closed (experiments.exp01_model_router.test_model_router.SampleAndValidationTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 27 tests in 0.015s
+Ran 36 tests in 0.090s
 
 OK
-summary: total=27 passed=27 failed=0 errors=0 skipped=0
+summary: total=36 passed=36 failed=0 errors=0 skipped=0
 ```
+
+注：初版 27 项测试用例全部保留、未改动断言，Fix01 以新增 `Fix01RegressionTests` 9 项追加；完整日志上方为整改后实际输出。
 
 ### 3.2 合成样例演示
 
@@ -105,7 +117,23 @@ python -X utf8 -m experiments.exp01_model_router.demo --json
 python -X utf8 -m unittest experiments.exp01_model_router.test_model_router -v
 ```
 
-预期与实际：同上 27 项全过（`OK`）。
+预期与实际：同上 36 项全过（`OK`）。
+
+### 3.4 Fix01 独立审计反例与正控
+
+| 反例/正控 | 构造 | 预期与实际结果 |
+| --- | --- | --- |
+| 主模型单次超时反例 | 预算 1000ms、单次上限 400ms、主模型 401ms 返回 `success`（脚本后备成功 10ms） | 拒绝结果：`failed / late_result_invalidated`，`output=null`，`deadline_exceeded=false`，`attempt_deadline_exceeded=true`，调用仅主模型 1 次，不切换后备 |
+| 主模型单次边界正控 | 同上但主模型恰在 400ms 返回 `success` | 接受：`succeeded / primary_success`，`output` 有效，两个超限标记均为 `false` |
+| 备用模型单次超时反例 | 预算 1000ms、单次上限 400ms，主模型 400ms timeout，备用 401ms 返回 `success` | `failed / late_result_invalidated`，`output=null`，`degraded=true`、`review_required=true`，`deadline_exceeded=false`，`attempt_deadline_exceeded=true`，调用 2 次 |
+| 备用模型单次边界正控 | 同上但备用恰在 400ms 返回 `success`（总计 800ms ≤ 1000ms） | 接受：`succeeded / fallback_success`，`degraded=true`，超限标记均 `false` |
+| 迟到未知结果反例（主） | 预算 1000ms、未设单次上限，主模型 1001ms 返回 `unknown_after_submit`（脚本后备成功 10ms） | `failed / late_result_invalidated`，`outcome_unknown=true` 保留，`output=null`，`deadline_exceeded=true`，`attempt_deadline_exceeded=true`，调用仅主模型 1 次，不调用备用 |
+| 迟到未知结果边界正控 | 同上但 1000ms 返回 `unknown_after_submit` | `failed / submitted_result_unknown`，`outcome_unknown=true`，`output=null`，超限标记均 `false`，调用 1 次 |
+| 迟到未知结果反例（后备） | 预算 1000ms、未设单次上限，主模型 10ms 限流，备用 991ms（累计 1001ms）返回 `unknown_after_submit`，第三候选脚本成功 5ms | `failed / late_result_invalidated`，`outcome_unknown=true`，`degraded=true`、`review_required=true`，`output=null`，`deadline_exceeded=true`，调用 2 次，不调用第三候选 |
+| 字符串授权参数反例 | `build_request` 输入 `required_capabilities="chat"/"abc"`、`sensitive_egress_grants="prov-trusted"/"abc"`、`allowed_providers="prov-local"` | 均在构造期抛 `ValidationError`，零模型调用；`"abc"` 不被拆成三个供应商授权 |
+| 目录字符串能力反例 + 正控 | 临时 `catalog.json` 的模型 `capabilities="chat"/"abc"`；正控 `["chat","code"]` | 字符串均在加载时抛 `ValidationError`；列表正控加载为 `frozenset({"chat","code"})` |
+
+**Fix01 截止边界语义**：`attempt_deadline_ms = started_ms + min(deadline_ms - started_ms, attempt_timeout_ms)`（未设单次上限时等于 `deadline_ms`）；完成时间 `<= attempt_deadline_ms` 有效（含等号），`> attempt_deadline_ms` 即作废为 `late_result_invalidated`，立即停止、不重试、不切换后备；若迟到回复类型为 `unknown_after_submit`，结果仍保留 `outcome_unknown=true`。结果 DTO 新增 `deadline_exceeded`（完成时间 > 总 `deadline_ms`）与 `attempt_deadline_exceeded`（完成时间 > 单次有效截止）用于审计；`audit_records()` 行字段保持不变。
 
 ## 4. 任务验收条件逐项对照
 
@@ -132,7 +160,7 @@ python -X utf8 -m unittest experiments.exp01_model_router.test_model_router -v
 
 ## 6. 失败样本（受控反向用例，均通过）
 
-以下是按预期应被拒绝或停止的样本；本次运行中**全部按预期失败/拒绝，未出现非预期失败**（27/27 passed，0 failed，0 errors）：
+以下是按预期应被拒绝或停止的样本；本次运行中**全部按预期失败/拒绝，未出现非预期失败**（36/36 passed，0 failed，0 errors）：
 
 | 样本 | 构造 | 预期与实际 |
 | --- | --- | --- |
@@ -149,7 +177,8 @@ python -X utf8 -m unittest experiments.exp01_model_router.test_model_router -v
 | 后备再失败 | 主限流 + 后备限流/超时/鉴权/未知 | 不再尝试第三候选；`fallback_rate_limited` / `fallback_timeout` / `fallback_auth_error_stop` / `fallback_submitted_result_unknown` |
 | 迟到结果 | 主成功 750ms > 600ms；后备成功 510ms > 500ms | `failed / late_result_invalidated`，`output=None` |
 | 预算不足/截止 | 预算 0ms 或 49ms（< 最小尝试预算 50ms） | 计划空，`rejected / deadline_exhausted`，0 次调用 |
-| 非法输入 | 负预算、布尔预算、未知 data_level、字符串形式的 provider/grant/capabilities、`attempt_timeout_ms=0`、空 request_id、重复 alias/provider、负 now_ms | 构造期抛 `ValidationError`，不进入执行 |
+| 非法输入 | 负预算、布尔预算、未知 data_level、字符串形式的 provider/grant/capabilities、`attempt_timeout_ms=0`、空 request_id、重复 alias/provider、负 now_ms；Fix01 额外覆盖 `build_request`/`load_catalog` 原始字符串字段 | 构造/加载期抛 `ValidationError`，不进入执行，零模型调用 |
+| 单次调用截止 | Fix01：总预算 1000ms、单次上限 400ms，主或后备在 401ms 返回 `success`；迟到的 `unknown_after_submit`（1001ms） | 均 `failed / late_result_invalidated`、`output=None`；保留 `outcome_unknown=true`、`deadline_exceeded`/`attempt_deadline_exceeded` 审计标记；不重试、不调用后续候选；400ms/1000ms 边界正控有效 |
 | 提示词泄漏检查 | 合成 sentinel prompt 走成功/后备/失败/拒绝路径 | 结果、计划、审计与 `repr` 均不含 sentinel；审计键严格限定 |
 
 ## 7. 未验证项与限制
@@ -205,6 +234,7 @@ experiments/exp01_model_router/verify.py
 
 ## 10. 结论声明
 
-- 本地合成原型在合成目录、合成请求、本地替身与虚拟时钟下 **27/27 测试通过**，9 个合成样例结果符合预期。
+- 本地合成原型在合成目录、合成请求、本地替身与虚拟时钟下 **36/36 测试通过**（原有 27 项 + Fix01 9 项），9 个合成样例结果符合预期。
+- Fix01 独立审计反例均已修复并有回归覆盖：主/后备单次截止时间生效（400ms 有效、401ms 作废且不重试不切换）；`sample_data` 不再预先把字符串字段 `tuple()`/`frozenset()` 化，错误输入明确拒绝且零调用；迟到的 `unknown_after_submit` 保留 `outcome_unknown=true`、不接受输出、不调用备用，并可通过 `deadline_exceeded` 审计。
 - 上述结果属于实测（测试执行）+ 模拟（故障与时延）+ 估算（质量/成本）的组合，**不构成真实供应方或生产可用的证明**。
 - 真实系统接入与生产验收状态：**待验收**。
