@@ -39,7 +39,7 @@ def load_catalog(path: str | Path | None = None) -> tuple[list[Provider], list[M
         ModelEntry(
             alias=item["alias"],
             provider_id=item["provider_id"],
-            capabilities=frozenset(item.get("capabilities", ())),
+            capabilities=item.get("capabilities", ()),
             max_data_level=item["max_data_level"],
             quality=float(item["quality"]),
             cost_per_1k=float(item.get("cost_per_1k", 0.0)),
@@ -67,10 +67,10 @@ def build_request(scenario: Mapping[str, Any]) -> RouteRequest:
         raise ValidationError("request 必须是对象")
     return RouteRequest(
         request_id=raw["request_id"],
-        required_capabilities=tuple(raw.get("required_capabilities", ())),
+        required_capabilities=raw.get("required_capabilities", ()),
         data_level=raw["data_level"],
         allowed_providers=raw.get("allowed_providers"),
         budget_ms=raw["budget_ms"],
-        sensitive_egress_grants=tuple(raw.get("sensitive_egress_grants", ())),
+        sensitive_egress_grants=raw.get("sensitive_egress_grants", ()),
         attempt_timeout_ms=raw.get("attempt_timeout_ms"),
     )
