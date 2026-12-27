@@ -1,5 +1,11 @@
 # Cyrene Mind — Project Status
 
+## 2026-12-27 · 双仓整理，待独立验收
+
+Mind 集中维护 Core、德谬歌应用组件、工程规划和外围实验。Memory 继续提供插件、存储与独立服务宿主。验收回执随原版本留在 Memory，按阶段查阅 [R2.0](https://github.com/Lichfa0405/cyrene-memory/blob/dc021ba/docs/R2.0-03-merge-final.md)、[R2.1](https://github.com/Lichfa0405/cyrene-memory/blob/dc021ba/docs/R2.1-merge-final.md)、[R2.2](https://github.com/Lichfa0405/cyrene-memory/blob/dc021ba/docs/R2.2-merge-final.md)、[R2.3](https://github.com/Lichfa0405/cyrene-memory/blob/dc021ba/docs/R2.3-merge-final.md)。源码阶段不代表已部署或启用。
+
+## 以下为早期台账
+
 更新时间：2026-12-04  
 状态：**Stage 1–2 完成；Stage 3 进行中（W0–W5 全部收口，迁移第一批已落盘；剩余：接线 Service、第二宿主、压测）**
 

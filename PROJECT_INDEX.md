@@ -1,5 +1,7 @@
 # Cyrene Mind — Project Index
 
+[双仓职责](docs/decisions/ADR-0003-repository-ownership.md) · [德谬歌应用层](components/demiurge/) · [并行任务](experiments/) · [总体愿景](docs/vision/demiurge-matrix-v1.1.md)
+
 > 工程入口。所有 AI Agent 开工前必须先读本文件，再读 `PROJECT_STATUS.md` 与 `AGENT_RULES.md`。
 
 ## 1. 项目定位
