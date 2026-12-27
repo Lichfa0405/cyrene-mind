@@ -1,0 +1,224 @@
+{
+  "schema_version": "exp02.usage_ledger.v1",
+  "total_input_semantics": "cache_inclusive: total_input_tokens = cache_hit_input_tokens + cache_miss_input_tokens",
+  "buckets": [
+    {
+      "date": "2026-03-01",
+      "task_id": "task-ingest",
+      "model": "synth-alpha",
+      "calls_total": 4,
+      "known_cost_calls": 1,
+      "unknown_cost_calls": 3,
+      "failed_no_usage_calls": 0,
+      "usage_calls": 1,
+      "duplicate_replays": 0,
+      "usage": {
+        "cache_hit_input_tokens": 0,
+        "cache_miss_input_tokens": 1000,
+        "output_tokens": 0,
+        "total_input_tokens": 1000
+      },
+      "known_cost": {
+        "CNY": "0.001"
+      },
+      "unknown_reasons": {
+        "cache_fields_missing": 1,
+        "conflicting_replay": 1,
+        "usage_missing": 1
+      }
+    },
+    {
+      "date": "2026-03-01",
+      "task_id": "task-ingest",
+      "model": "synth-later",
+      "calls_total": 1,
+      "known_cost_calls": 0,
+      "unknown_cost_calls": 1,
+      "failed_no_usage_calls": 0,
+      "usage_calls": 1,
+      "duplicate_replays": 0,
+      "usage": {
+        "cache_hit_input_tokens": 500,
+        "cache_miss_input_tokens": 500,
+        "output_tokens": 50,
+        "total_input_tokens": 1000
+      },
+      "known_cost": {},
+      "unknown_reasons": {
+        "rate_missing": 1
+      }
+    },
+    {
+      "date": "2026-03-01",
+      "task_id": "task-report",
+      "model": "synth-alpha",
+      "calls_total": 3,
+      "known_cost_calls": 2,
+      "unknown_cost_calls": 0,
+      "failed_no_usage_calls": 1,
+      "usage_calls": 2,
+      "duplicate_replays": 1,
+      "usage": {
+        "cache_hit_input_tokens": 1000,
+        "cache_miss_input_tokens": 6000,
+        "output_tokens": 1500,
+        "total_input_tokens": 7000
+      },
+      "known_cost": {
+        "CNY": "0.0091"
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "date": "2026-03-01",
+      "task_id": "task-report",
+      "model": "synth-beta",
+      "calls_total": 1,
+      "known_cost_calls": 1,
+      "unknown_cost_calls": 0,
+      "failed_no_usage_calls": 0,
+      "usage_calls": 1,
+      "duplicate_replays": 0,
+      "usage": {
+        "cache_hit_input_tokens": 1000,
+        "cache_miss_input_tokens": 2000,
+        "output_tokens": 1000,
+        "total_input_tokens": 3000
+      },
+      "known_cost": {
+        "USD": "0.00255"
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "date": "2026-03-01",
+      "task_id": "task-report",
+      "model": "synth-zero",
+      "calls_total": 1,
+      "known_cost_calls": 1,
+      "unknown_cost_calls": 0,
+      "failed_no_usage_calls": 0,
+      "usage_calls": 1,
+      "duplicate_replays": 0,
+      "usage": {
+        "cache_hit_input_tokens": 100,
+        "cache_miss_input_tokens": 900,
+        "output_tokens": 200,
+        "total_input_tokens": 1000
+      },
+      "known_cost": {
+        "JPY": "0"
+      },
+      "unknown_reasons": {}
+    },
+    {
+      "date": "2026-03-02",
+      "task_id": "task-report",
+      "model": "synth-alpha",
+      "calls_total": 1,
+      "known_cost_calls": 1,
+      "unknown_cost_calls": 0,
+      "failed_no_usage_calls": 0,
+      "usage_calls": 1,
+      "duplicate_replays": 0,
+      "usage": {
+        "cache_hit_input_tokens": 1000,
+        "cache_miss_input_tokens": 4000,
+        "output_tokens": 500,
+        "total_input_tokens": 5000
+      },
+      "known_cost": {
+        "CNY": "0.0102"
+      },
+      "unknown_reasons": {}
+    }
+  ],
+  "totals": {
+    "calls_total": 11,
+    "known_cost_calls": 6,
+    "unknown_cost_calls": 4,
+    "failed_no_usage_calls": 1,
+    "usage_calls": 7,
+    "duplicate_replays": 1,
+    "invalid_lines": 0,
+    "usage": {
+      "cache_hit_input_tokens": 3600,
+      "cache_miss_input_tokens": 14400,
+      "output_tokens": 3250,
+      "total_input_tokens": 18000
+    },
+    "known_cost": {
+      "CNY": "0.0203",
+      "JPY": "0",
+      "USD": "0.00255"
+    },
+    "unknown_reasons": {
+      "cache_fields_missing": 1,
+      "conflicting_replay": 1,
+      "rate_missing": 1,
+      "usage_missing": 1
+    }
+  },
+  "budget_alerts": [
+    {
+      "task_id": "task-ingest",
+      "currency": "CNY",
+      "limit": "1",
+      "known_cost": "0.001",
+      "unknown_cost_calls": 4,
+      "status": "ok",
+      "advisory_only": true,
+      "service_stopped": false
+    },
+    {
+      "task_id": "task-report",
+      "currency": "CNY",
+      "limit": "0.01",
+      "known_cost": "0.0193",
+      "unknown_cost_calls": 0,
+      "status": "exceeded",
+      "advisory_only": true,
+      "service_stopped": false
+    }
+  ],
+  "issues": [
+    {
+      "kind": "unknown_cost",
+      "call_id": "c-cache-missing",
+      "reason": "cache_fields_missing",
+      "date": "2026-03-01",
+      "task_id": "task-ingest",
+      "model": "synth-alpha"
+    },
+    {
+      "kind": "unknown_cost",
+      "call_id": "c-no-usage",
+      "reason": "usage_missing",
+      "date": "2026-03-01",
+      "task_id": "task-ingest",
+      "model": "synth-alpha"
+    },
+    {
+      "kind": "conflict",
+      "call_id": "c-conflict",
+      "lines": [
+        10,
+        11
+      ],
+      "fields": [
+        "usage.output_tokens"
+      ],
+      "date": "2026-03-01",
+      "task_id": "task-ingest",
+      "model": "synth-alpha"
+    },
+    {
+      "kind": "unknown_cost",
+      "call_id": "c-rate-missing",
+      "reason": "rate_missing",
+      "date": "2026-03-01",
+      "task_id": "task-ingest",
+      "model": "synth-later"
+    }
+  ]
+}

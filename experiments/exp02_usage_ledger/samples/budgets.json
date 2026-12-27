@@ -1,0 +1,14 @@
+{
+  "budgets": [
+    {
+      "task_id": "task-report",
+      "currency": "CNY",
+      "limit": "0.01"
+    },
+    {
+      "task_id": "task-ingest",
+      "currency": "CNY",
+      "limit": "1.00"
+    }
+  ]
+}

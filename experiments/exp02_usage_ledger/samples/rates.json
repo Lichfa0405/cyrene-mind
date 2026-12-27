@@ -1,0 +1,45 @@
+{
+  "rates": [
+    {
+      "model": "synth-alpha",
+      "currency": "CNY",
+      "effective_from": "2026-03-01T00:00:00Z",
+      "effective_to": "2026-03-02T00:00:00Z",
+      "cache_hit_input_per_million": "0.10",
+      "cache_miss_input_per_million": "1.00",
+      "output_per_million": "2.00"
+    },
+    {
+      "model": "synth-alpha",
+      "currency": "CNY",
+      "effective_from": "2026-03-02T00:00:00Z",
+      "cache_hit_input_per_million": "0.20",
+      "cache_miss_input_per_million": "2.00",
+      "output_per_million": "4.00"
+    },
+    {
+      "model": "synth-beta",
+      "currency": "USD",
+      "effective_from": "2026-03-01T00:00:00Z",
+      "cache_hit_input_per_million": "0.05",
+      "cache_miss_input_per_million": "0.50",
+      "output_per_million": "1.50"
+    },
+    {
+      "model": "synth-zero",
+      "currency": "JPY",
+      "effective_from": "2026-03-01T00:00:00Z",
+      "cache_hit_input_per_million": "0",
+      "cache_miss_input_per_million": "0",
+      "output_per_million": "0"
+    },
+    {
+      "model": "synth-later",
+      "currency": "CNY",
+      "effective_from": "2026-03-05T00:00:00Z",
+      "cache_hit_input_per_million": "0.30",
+      "cache_miss_input_per_million": "3.00",
+      "output_per_million": "6.00"
+    }
+  ]
+}

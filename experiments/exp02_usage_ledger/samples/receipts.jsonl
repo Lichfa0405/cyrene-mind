@@ -1,0 +1,13 @@
+{"call_id":"c-report-1","task_id":"task-report","model":"synth-alpha","timestamp":"2026-03-01T10:00:00Z","status":"success","usage":{"cache_hit_input_tokens":1000,"cache_miss_input_tokens":4000,"output_tokens":500,"input_tokens":5000}}
+{"call_id":"c-report-1","task_id":"task-report","model":"synth-alpha","timestamp":"2026-03-01T10:00:00Z","status":"success","usage":{"cache_hit_input_tokens":1000,"cache_miss_input_tokens":4000,"output_tokens":500,"input_tokens":5000}}
+{"call_id":"c-report-2-attempt1","task_id":"task-report","model":"synth-alpha","timestamp":"2026-03-01T10:05:00Z","status":"failed"}
+{"call_id":"c-report-2-attempt2","task_id":"task-report","model":"synth-alpha","timestamp":"2026-03-01T10:05:30Z","status":"success","usage":{"cache_hit_input_tokens":0,"cache_miss_input_tokens":2000,"output_tokens":1000}}
+{"call_id":"c-report-nextday","task_id":"task-report","model":"synth-alpha","timestamp":"2026-03-02T00:00:00Z","status":"success","usage":{"cache_hit_input_tokens":1000,"cache_miss_input_tokens":4000,"output_tokens":500}}
+{"call_id":"c-beta-1","task_id":"task-report","model":"synth-beta","timestamp":"2026-03-01T12:00:00Z","status":"success","usage":{"cache_hit_input_tokens":1000,"cache_miss_input_tokens":2000,"output_tokens":1000}}
+{"call_id":"c-zero-1","task_id":"task-report","model":"synth-zero","timestamp":"2026-03-01T13:00:00Z","status":"success","usage":{"cache_hit_input_tokens":100,"cache_miss_input_tokens":900,"output_tokens":200}}
+{"call_id":"c-cache-missing","task_id":"task-ingest","model":"synth-alpha","timestamp":"2026-03-01T14:00:00Z","status":"success","usage":{"cache_hit_input_tokens":100,"output_tokens":50}}
+{"call_id":"c-no-usage","task_id":"task-ingest","model":"synth-alpha","timestamp":"2026-03-01T14:01:00Z","status":"success"}
+{"call_id":"c-conflict","task_id":"task-ingest","model":"synth-alpha","timestamp":"2026-03-01T14:02:00Z","status":"success","usage":{"cache_hit_input_tokens":100,"cache_miss_input_tokens":100,"output_tokens":100}}
+{"call_id":"c-conflict","task_id":"task-ingest","model":"synth-alpha","timestamp":"2026-03-01T14:02:00Z","status":"success","usage":{"cache_hit_input_tokens":100,"cache_miss_input_tokens":100,"output_tokens":200}}
+{"call_id":"c-failed-billed","task_id":"task-ingest","model":"synth-alpha","timestamp":"2026-03-01T14:03:00Z","status":"failed","usage":{"cache_hit_input_tokens":0,"cache_miss_input_tokens":1000,"output_tokens":0}}
+{"call_id":"c-rate-missing","task_id":"task-ingest","model":"synth-later","timestamp":"2026-03-01T14:04:00Z","status":"success","usage":{"cache_hit_input_tokens":500,"cache_miss_input_tokens":500,"output_tokens":50}}
