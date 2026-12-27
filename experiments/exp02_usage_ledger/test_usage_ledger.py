@@ -970,7 +970,6 @@ class RobustnessTests(unittest.TestCase):
             dict(valid, model="bad model!"),
             {key: value for key, value in valid.items() if key != "timestamp"},
             dict(valid, timestamp="2026-03-01T12:00:00"),
-            dict(valid, timestamp="2026-03-01T12:00:00"),
             dict(valid, status="ok"),
             dict(valid, usage="text"),
             dict(valid, usage=[]),
