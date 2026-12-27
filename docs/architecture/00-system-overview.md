@@ -1,5 +1,7 @@
 # Cyrene Mind — System Overview
 
+当前开发入口见[双仓职责](../decisions/ADR-0003-repository-ownership.md)与[工程架构](../engineering/architecture-v0.1.md)。
+
 状态：Draft for implementation baseline  
 目标：建立可替换模型、宿主与执行 Agent 的长期身份/记忆/认知内核。
 
