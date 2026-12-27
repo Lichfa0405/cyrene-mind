@@ -42,7 +42,8 @@ def limits(value):
 class Retrieval:
     """Single job, only source access uses the passed server-owned scope."""
 
-    def __init__(self, path, owner, scope, budget):
+    def __init__(self, path, owner, scope, budget, *, binding=None):
+        self._binding = binding
         self.path, self.owner, self.scope, self.budget = path, owner, scope, budget
         self.rows, self.log = [], []
         self.seen_refs, self.seen_queries = set(), set()
@@ -124,11 +125,14 @@ class Retrieval:
         if not refs or not self.remaining_items or not self.remaining_chars:
             self.available_links = {ref: False for ref in refs}
             return
-        self.available_links = memory_access.link_availability(
-            self.path, self.owner, self.scope, refs,
-            max_items=self.remaining_items, max_chars=self.remaining_chars,
-            exclude_refs=tuple(self.seen_refs),
-        )
+        options = dict(max_items=self.remaining_items, max_chars=self.remaining_chars,
+                       exclude_refs=tuple(self.seen_refs))
+        if self._binding is None:
+            self.available_links = memory_access.link_availability(
+                self.path, self.owner, self.scope, refs, **options)
+        else:
+            port = self._binding.open(self.owner, self.scope)
+            self.available_links = port.link_availability(refs, **options)
 
     def details(self):
         return {
@@ -223,11 +227,15 @@ class Retrieval:
             return False
         # An unfiltered, small first snapshot leaves room for genuine follow-up
         # queries. Later requests see only new refs and can use the remaining cap.
-        found = memory_access.query(
-            self.path, self.owner, self.scope, query,
-            limit=min(room, 5) if initial else room,
-            max_chars=char_room, exclude_refs=tuple(self.seen_refs),
-        )
+        options = dict(limit=min(room, 5) if initial else room,
+                       max_chars=char_room, exclude_refs=tuple(self.seen_refs))
+        if self._binding is None:
+            found = memory_access.query(self.path, self.owner, self.scope, query, **options)
+            matched = len(found)
+        else:
+            port = self._binding.open(self.owner, self.scope)
+            result = port.query_with_stats(query, **options)
+            found, matched = result.rows, result.matched
         added = 0
         for raw in found:
             ref = raw["ref"]
@@ -246,7 +254,7 @@ class Retrieval:
             self.chars += size
             added += 1
         self.log.append({"round": self.rounds, "query": query, "method": method,
-                         "matched": len(found), "added": added,
+                         "matched": matched, "added": added,
                          "reason": "added_evidence" if added else "no_new_evidence"})
         if initial:
             self.initial_evidence_count = added
@@ -261,7 +269,7 @@ class Retrieval:
             # constraints never widen the run's server-owned scope.
             fresh = {ref for ref, available in self.available_links.items()
                      if available and ref not in self.attempted_anchors}
-            if (not initial and not found and method == "keyword"
+            if (not initial and matched == 0 and method == "keyword"
                     and "refs" not in query and self.can_query and fresh):
                 self.recovery_only = True
                 self.recovery_anchors = fresh

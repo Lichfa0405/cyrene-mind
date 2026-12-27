@@ -88,6 +88,7 @@ class Thinker:
         self.reflection_payload = None
         self.scheduled = False
         self.allow_followup = False
+        self._memory = None  # Optional trusted host binding, never a request field.
         self.source = directory / "cyrene_memory.db"
         self.guard = asyncio.Lock()
         self.active = None
@@ -117,7 +118,18 @@ class Thinker:
                         getattr(model, "request_timeout", None)] for alias, model in self.clients],
             "rates": self.rates, "budget": self.budget, "timeout": self.timeout,
         }
+        if self._memory is not None:
+            material["memory"] = self._memory.identity
         return self._digest(material)
+
+    def _reader(self, scope):
+        return retrieval.Retrieval(self.source, self.owner, scope, self.budget,
+                                   binding=self._memory)
+
+    def _snapshot(self, scope):
+        if self._memory is None:
+            return evidence.snapshot(self.source, self.owner, scope)
+        return self._memory.open(self.owner, scope).snapshot()
 
     @staticmethod
     def _digest(value):
@@ -232,6 +244,8 @@ class Thinker:
                          deepcopy(self.scopes), current["timeout"], deepcopy(self.rates),
                          current["prompt"], deepcopy(current["budget"]),
                          archive=bound, before_dispatch=dispatch_marker)
+        worker._memory = self._memory
+
         def dispatch_blocked():
             # Called on the event loop immediately before transport. A poll
             # that cannot confirm ownership must not authorize a new send.
@@ -460,7 +474,7 @@ class Thinker:
             prompt = prompt + "\n" + FOLLOWUP_INSTRUCTIONS
         started = self.job_started or time.monotonic()
         deadline = started + self.timeout
-        reader = retrieval.Retrieval(self.source, self.owner, scope, self.budget) if modern else None
+        reader = self._reader(scope) if modern else None
         # A retrieval decision and its following synthesis share the original
         # per-job call and wall-clock limits. Fallback remains the existing
         # single switch within a logical invocation; never an extra round.
@@ -564,7 +578,7 @@ class Thinker:
                     return
                 payload = reader.payload(question, prompt)
             else:
-                rows, live = await operation(asyncio.to_thread(evidence.snapshot, self.source, self.owner, scope))
+                rows, live = await operation(asyncio.to_thread(self._snapshot, scope))
                 if not live:
                     return
                 rows = sanitize_payload(rows)

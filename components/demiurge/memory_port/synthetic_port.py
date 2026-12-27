@@ -10,8 +10,12 @@ import hashlib
 import json
 from dataclasses import dataclass
 
-from thinker import memory_access
-from thinker.privacy import sanitize_text
+if "." in __package__:
+    from ..thinker import memory_access
+    from ..thinker.privacy import sanitize_text
+else:
+    from thinker import memory_access
+    from thinker.privacy import sanitize_text
 
 from .contracts import BoundScope, MaterialInvalid, QueryResult, filter_rows, project_rows
 
