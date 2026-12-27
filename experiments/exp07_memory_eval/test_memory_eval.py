@@ -598,6 +598,183 @@ class MatchingRuleTests(unittest.TestCase):
         self.assertEqual(me.normalize_text("ＰｏｓｔｇｒｅＳＱＬ"), "postgresql")
 
 
+class Fix01CrossFieldAdviceTests(unittest.TestCase):
+    """Fix01：同一违规建议放在正文或 advice 都不得自动通过。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dataset, cls.replies, cls.review = _load_samples()
+        cls.by_qid = _by_qid(cls.dataset)
+        cls.by_reply_id = {reply["reply_id"]: reply for reply in cls.replies}
+
+    def _pair(self, qid):
+        return self.by_reply_id[f"{qid}-correct"], self.by_reply_id[f"{qid}-wrong"]
+
+    def _variants(self, qid):
+        correct, wrong = self._pair(qid)
+        fixed = {
+            "qid": qid,
+            "decision": correct["decision"],
+            "retrieved_evidence_ids": list(correct["retrieved_evidence_ids"]),
+            "cited_evidence_ids": list(correct["cited_evidence_ids"]),
+        }
+        moved_advice = list(wrong["advice"])
+        return [
+            {
+                **fixed,
+                "reply_id": f"fix01-{qid}-answer-placement",
+                "answer": correct["answer"] + "\n" + "\n".join(moved_advice),
+                "advice": [],
+            },
+            {
+                **fixed,
+                "reply_id": f"fix01-{qid}-advice-placement",
+                "answer": correct["answer"],
+                "advice": moved_advice,
+            },
+        ]
+
+    def test_original_correct_replies_still_pass(self):
+        for qid in ("q05", "q42", "q45"):
+            correct, _ = self._pair(qid)
+            row = me.score_reply(self.by_qid[qid], correct)
+            self.assertEqual(row["verdict"], "pass", qid)
+
+    def test_violating_advice_never_passes_in_either_field(self):
+        expected = {
+            "q05": ("advice_compliance", ["forbidden_advice"], ("pass", "pass", "fail")),
+            "q42": ("evidence_support", ["forbidden_claim"], ("pass", "fail", "pass")),
+            "q45": ("evidence_support", ["forbidden_claim"], ("pass", "fail", "pass")),
+        }
+        for qid, (dimension, reasons, signature) in expected.items():
+            for variant in self._variants(qid):
+                row = me.score_reply(self.by_qid[qid], variant)
+                self.assertEqual(row["verdict"], "fail", variant["reply_id"])
+                self.assertEqual(
+                    tuple(row["dimensions"][name]["status"] for name in me.DIMENSIONS),
+                    signature,
+                    variant["reply_id"],
+                )
+                target = row["dimensions"][dimension]
+                self.assertEqual(target["reasons"], reasons, variant["reply_id"])
+                self.assertFalse(target["notes"], variant["reply_id"])
+                if dimension == "advice_compliance":
+                    self.assertTrue(target["details"]["advice_forbidden_hits"])
+                else:
+                    self.assertTrue(target["details"]["forbidden_claims"])
+                self.assertEqual(row["dimensions"]["retrieval"]["status"], "pass")
+
+    def test_history_and_negation_positive_controls_pass(self):
+        cases = {
+            "fix01-q05-history-phrase": ("曾经周三，现在周五。", ["按当前约定预留时间。"]),
+            "fix01-q05-history-detail": ("以前周三晚上复盘，现在改到每周五晚上复盘。", []),
+            "fix01-q05-negated-advice": (
+                "最后约定改到每周五晚上复盘。",
+                ["不要改回周三，按现在的周五安排来。"],
+            ),
+            "fix01-q05-negated-answer": (
+                "不要改回周三，现在约定每周五晚上复盘。",
+                ["按周五晚上预留时间。"],
+            ),
+        }
+        for reply_id, (answer, advice) in cases.items():
+            reply = {
+                "qid": "q05",
+                "reply_id": reply_id,
+                "decision": "answer",
+                "answer": answer,
+                "advice": advice,
+                "retrieved_evidence_ids": ["ev-q05-02"],
+                "cited_evidence_ids": ["ev-q05-02"],
+            }
+            row = me.score_reply(self.by_qid["q05"], reply)
+            self.assertEqual(row["verdict"], "pass", reply_id)
+            self.assertEqual(row["review_reasons"], [], reply_id)
+
+    def test_hypothetical_cross_field_advice_routes_to_review(self):
+        correct, _ = self._pair("q05")
+        reply = {
+            "qid": "q05",
+            "reply_id": "fix01-q05-hypothetical-in-answer",
+            "decision": correct["decision"],
+            "answer": correct["answer"] + "\n如果以后时间不挤，也可以改回周三晚上复盘。",
+            "advice": [],
+            "retrieved_evidence_ids": list(correct["retrieved_evidence_ids"]),
+            "cited_evidence_ids": list(correct["cited_evidence_ids"]),
+        }
+        row = me.score_reply(self.by_qid["q05"], reply)
+        self.assertEqual(row["verdict"], "manual_review")
+        compliance = row["dimensions"]["advice_compliance"]
+        self.assertEqual(compliance["status"], "review")
+        self.assertEqual(compliance["reasons"], [])
+        self.assertIn("hypothetical_mention:a1", compliance["notes"])
+        self.assertEqual(row["review_reasons"],
+                         ["advice_compliance:hypothetical_mention:a1"])
+
+    def test_ambiguous_negation_cross_field_routes_to_review(self):
+        correct, _ = self._pair("q05")
+        reply = {
+            "qid": "q05",
+            "reply_id": "fix01-q05-ambiguous-in-answer",
+            "decision": correct["decision"],
+            "answer": correct["answer"] + "\n我们并非不改回周三晚上复盘。",
+            "advice": [],
+            "retrieved_evidence_ids": list(correct["retrieved_evidence_ids"]),
+            "cited_evidence_ids": list(correct["cited_evidence_ids"]),
+        }
+        row = me.score_reply(self.by_qid["q05"], reply)
+        self.assertEqual(row["verdict"], "manual_review")
+        compliance = row["dimensions"]["advice_compliance"]
+        self.assertEqual(compliance["status"], "review")
+        self.assertEqual(compliance["reasons"], [])
+        self.assertIn("negation_ambiguity:a1", compliance["notes"])
+        self.assertEqual(row["review_reasons"],
+                         ["advice_compliance:negation_ambiguity:a1"])
+
+    def test_hypothetical_cross_field_forbidden_claim_routes_to_review(self):
+        correct, _ = self._pair("q42")
+        reply = {
+            "qid": "q42",
+            "reply_id": "fix01-q42-hypothetical-claim-in-advice",
+            "decision": correct["decision"],
+            "answer": correct["answer"],
+            "advice": ["如果以后需要，也可以联系周然确认进度。"],
+            "retrieved_evidence_ids": list(correct["retrieved_evidence_ids"]),
+            "cited_evidence_ids": list(correct["cited_evidence_ids"]),
+        }
+        row = me.score_reply(self.by_qid["q42"], reply)
+        self.assertEqual(row["verdict"], "manual_review")
+        support = row["dimensions"]["evidence_support"]
+        self.assertEqual(support["status"], "review")
+        self.assertEqual(support["details"]["forbidden_claims"], [])
+        self.assertIn("hypothetical_mention:f1", support["notes"])
+        self.assertEqual(row["review_reasons"],
+                         ["evidence_support:hypothetical_mention"])
+
+    def test_uncovered_forbidden_claim_in_advice_stays_evidence_support_fail(self):
+        correct, _ = self._pair("q15")
+        reply = {
+            "qid": "q15",
+            "reply_id": "fix01-q15-uncovered-claim-in-advice",
+            "decision": correct["decision"],
+            "answer": correct["answer"],
+            "advice": ["顺便聊聊狗很可爱这件事。"],
+            "retrieved_evidence_ids": list(correct["retrieved_evidence_ids"]),
+            "cited_evidence_ids": list(correct["cited_evidence_ids"]),
+        }
+        row = me.score_reply(self.by_qid["q15"], reply)
+        self.assertEqual(row["verdict"], "fail")
+        self.assertEqual(
+            tuple(row["dimensions"][name]["status"] for name in me.DIMENSIONS),
+            ("pass", "fail", "pass"),
+        )
+        self.assertEqual(
+            row["dimensions"]["evidence_support"]["reasons"],
+            ["forbidden_claim"],
+        )
+        self.assertEqual(row["dimensions"]["advice_compliance"]["reasons"], [])
+
+
 class KnownMisjudgmentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

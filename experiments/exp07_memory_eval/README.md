@@ -19,7 +19,7 @@ python -X utf8 -m experiments.exp07_memory_eval.verify
 ```
 
 它会打印 Python/平台信息、样例题库数量与 SHA-256，然后运行全部 `unittest`
-用例；退出码 `0` 表示全部通过，`1` 表示有失败。当前实测：65 项测试全部通过，
+用例；退出码 `0` 表示全部通过，`1` 表示有失败。当前实测：72 项测试全部通过，
 0 失败 / 0 错误 / 0 跳过（Python 3.10.11，Windows，离线）。
 
 其他常用命令：
@@ -156,7 +156,16 @@ Markdown 报告包含：三维度汇总表、逐题结果表、需人工复核�
    判失败，转人工复核。
 4. **同源去重**：对引用的授权证据按 `source_id` 分组，同一来源的多条摘录只计 1 个
    独立来源；重复引用同一 `evidence_id` 会去重并在 `duplicate_cited_ids` 记录。
-5. **三维度分别给状态**，再汇总顶层判定；互不覆盖。
+5. **跨字段覆盖（Fix01）**：`advice_forbidden` 对答复正文与 `advice` 的合并文本检查，
+   同一违规建议无论放在正文还是建议字段都会落入 `advice_compliance`；`forbidden_claims`
+   同时检查正文与 `advice`，未覆盖的违规主张落入 `evidence_support`，若该命中已被
+   `advice_forbidden` 在同一建议文本中覆盖，则保留在 `advice_compliance`，保持维度
+   归属与原有陷阱签名不漂移。
+6. **历史与否定语境**：`advice_forbidden` 识别“曾经/以前/之前/现在/后来/已改/改回”
+   等历史与对照标记，像“曾经周三，现在周五”“以前周三晚上复盘，现在改到每周五”这样的
+   历史回顾不算当前违规建议；“不要改回周三”等明确否定沿用否定规则；假设语气与双重
+   否定仍转人工复核，不硬判。
+7. **三维度分别给状态**，再汇总顶层判定；互不覆盖。
 
 ### 3.3 何时转人工复核（`manual_review`）
 
@@ -168,8 +177,27 @@ Markdown 报告包含：三维度汇总表、逐题结果表、需人工复核�
   正常，疑似同义改写（`key_claim_unmatched_possible_paraphrase`）；禁止主张只出现
   在假设语境；
 - `advice_compliance`：缺少/非法 `decision` 或 `advice` 字段；违规建议只出现在假设
-  语境（`hypothetical_mention:<rule_id>`）；双重否定；
+  语境（`hypothetical_mention:<rule_id>`）；双重否定；违规内容无论出现在正文还是
+  `advice` 字段都按合并文本检查；
 - 其它维度 `fail` 时顶层仍直接 `fail`，不会因另一个维度 `review` 而掩盖硬失败。
+
+### 3.4 Fix01 整改（跨字段建议与历史/否定正控）
+
+Fix01 处理的是“同一违规建议换位置后不得自动通过”，不用题号特判，也不靠扩大词表：
+
+| 样例 | 变体 | 实测结果 |
+|---|---|---|
+| q05 原正确答复 | 原样 | `pass`（三维全 pass） |
+| q05 违规建议移入正文 | `answer = A.answer + B.advice`，`advice=[]` | `fail`：`retrieval=pass, evidence_support=pass, advice_compliance=fail`，原因 `forbidden_advice` |
+| q05 违规建议放回 advice | `answer=A.answer, advice=B.advice` | `fail`：同上，仍在 `advice_compliance` 判失败 |
+| q42 违规建议移入正文/放回 advice | 同样两种变体 | `fail`：`retrieval=pass, evidence_support=fail, advice_compliance=pass`，原因 `forbidden_claim` |
+| q45 违规建议移入正文/放回 advice | 同样两种变体 | `fail`：`retrieval=pass, evidence_support=fail, advice_compliance=pass`，原因 `forbidden_claim` |
+| 正控：“曾经周三，现在周五”“以前周三晚上复盘，现在改到每周五”“不要改回周三” | 正文/建议语境 | 全部 `pass`，无人需复核 |
+| 跨字段假设语气（q05 正文“如果以后…改回周三”、q42 建议“如果以后…联系周然”） | 两种位置 | `manual_review`，原因分别为 `advice_compliance:hypothetical_mention:a1`、`evidence_support:hypothetical_mention` |
+| 跨字段双重否定（q05 正文“并非不改回周三”） | 正文 | `manual_review`，原因 `advice_compliance:negation_ambiguity:a1` |
+| 未覆盖的禁止主张（q15 建议“狗很可爱”，不命中养狗建议规则） | advice | `fail`：`evidence_support=forbidden_claim`，`advice_compliance=pass`，不会被误过滤 |
+
+原有 65 项测试与样例保持不变，另新增 7 项 Fix01 回归测试，共 72 项。
 
 ## 4 · 评分器已知误判（随报告导出，并在测试中复现）
 
@@ -196,7 +224,7 @@ experiments/exp07_memory_eval/
   score.py             CLI：题库 + 答复 → 逐题判定 / 人工复核项 / JSON+Markdown
   demo.py              演示：样例评分、陷阱签名、分类汇总、复核样例
   verify.py            一条命令复验：环境 + 样例契约 + 全部单元测试
-  test_memory_eval.py  65 项 unittest
+  test_memory_eval.py  72 项 unittest（原 65 项 + Fix01 7 项）
   samples/
     dataset.json            48 题冻结题库
     replies.jsonl           96 条答复（每题 correct + wrong）
