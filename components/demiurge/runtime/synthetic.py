@@ -66,12 +66,16 @@ class DemoModel:
         }, ensure_ascii=False)}
 
 
-def create(root: Path):
+def check_state(root: Path) -> None:
     check_fixture(root)
     info = (root / "thinker.db").lstat()
     if (not stat.S_ISREG(info.st_mode) or not info.st_size or info.st_nlink != 1
             or info.st_uid != os.getuid() or info.st_mode & 0o077):
         raise ValueError("invalid archive")
+
+
+def create(root: Path):
+    check_state(root)
     return _build(root)
 
 

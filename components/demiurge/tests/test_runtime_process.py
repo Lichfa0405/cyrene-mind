@@ -201,3 +201,57 @@ def test_missing_archive_never_reinitialized(cli):
     archive.rename(state / "saved.db")
     run("submit", "test", ok=False)
     assert not archive.exists()
+
+
+def test_observers_do_not_request_write_locks(cli):
+    import sqlite3
+    from contextlib import closing
+
+    run, worker, state = cli
+    run("init-demo")
+    job = run("submit", "observer")
+    with worker():
+        expected = completed(run, job["job_id"])
+    with closing(sqlite3.connect(state / "thinker.db")) as db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE thinker_jobs SET status='running'")
+        try:
+            assert run("detail", job["job_id"]) == expected
+            assert run("jobs")["jobs"][0]["status"] == "completed"
+            assert run("status")["counts"] == {"completed": 1}
+        finally:
+            db.rollback()
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+
+def test_observer_connection_is_read_only(cli):
+    run, _, state = cli
+    run("init-demo")
+    probe = """
+import sqlite3, sys
+from pathlib import Path
+from components.demiurge.runtime.reader import Reader
+with Reader(Path(sys.argv[1])).archive.connect() as db:
+    assert db.execute('PRAGMA query_only').fetchone() == (1,)
+    db.execute('PRAGMA query_only=OFF')
+    try:
+        db.execute('CREATE TABLE forbidden(x)')
+    except sqlite3.OperationalError as exc:
+        assert exc.sqlite_errorcode == sqlite3.SQLITE_READONLY
+    else:
+        raise AssertionError("writable database")
+"""
+    subprocess.run([sys.executable, "-B", "-S", "-c", probe, str(state)],
+                   cwd=state.parent, env={"LC_ALL": "C.UTF-8"}, check=True, timeout=5)
+
+
+def test_observers_refuse_unknown_columns(cli):
+    import sqlite3
+    from contextlib import closing
+
+    run, _, state = cli
+    run("init-demo")
+    with closing(sqlite3.connect(state / "thinker.db")) as db:
+        db.execute("ALTER TABLE thinker_jobs ADD COLUMN private TEXT")
+    run("jobs", ok=False)
+    run("status", ok=False)

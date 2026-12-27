@@ -11,6 +11,7 @@ import sys
 from contextlib import contextmanager
 from pathlib import Path
 
+from .reader import Reader
 from .synthetic import create, initialize, private_dir
 
 
@@ -60,14 +61,16 @@ async def serve(root: Path) -> None:
 
 def command(root: Path, args: argparse.Namespace) -> dict:
     """Never start the scheduler in a client, including during status queries."""
-    app = create(root)
-    store = app.scheduler.store
     if args.op == "status":
         with worker_slot(root) as acquired:
             busy = not acquired
-        return {"worker_lock_held": busy, "counts": store.stats()}
+        return {"worker_lock_held": busy, "counts": Reader(root).stats()}
     if args.op == "jobs":
-        return {"jobs": store.list(page=args.page)}
+        return {"jobs": Reader(root).list(page=args.page)}
+    if args.op == "detail":
+        return Reader(root).detail(args.job_id)
+    app = create(root)
+    store = app.scheduler.store
     if args.op == "submit":
         prepared = app.prepare_job({
             "request_id": args.request_id, "scope_id": "demo",
@@ -77,15 +80,7 @@ def command(root: Path, args: argparse.Namespace) -> dict:
                             prepared["timeout"])
     if args.op == "cancel":
         return store.cancel(args.job_id)
-    job = store.get(args.job_id)
-    result = None
-    if job.get("run_id"):
-        try:
-            result = app.archive.read(job["run_id"])
-        except KeyError:
-            # A queued job may be cancelled before its run is archived.
-            pass
-    return {**job, "result": result}
+    raise ValueError("invalid operation")
 
 
 def main() -> int:
