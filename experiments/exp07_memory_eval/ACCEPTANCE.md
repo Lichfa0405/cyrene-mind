@@ -3,8 +3,8 @@
 > 任务：`Lichfa0405/cyrene-mind` 分支 `brief/exp-07-memory-eval`
 > 基准提交：`e053e330fcfae5580cab304b16649bc54560533d`
 > 开发分支：`agent/external/exp-07-memory-eval`
-> 记录日期：2026-12-27
-> 结论状态：**原型与合成样例已实测通过；待验收**（未接入生产、未跑真实回复，不宣称生产可用）
+> 记录日期：2026-12-27（初版）；Fix01 整改与复验：2026-12-27（见第 9 节）
+> 结论状态：**初版原型与合成样例实测通过；Fix01（同一违规建议换位置不得自动通过）已完成并通过本地/远端复验，PR #16 仍为 Draft，待验收，未合并**（未接入生产、未跑真实回复，不宣称生产可用）
 
 ## 1 · 环境（实测）
 
@@ -18,7 +18,7 @@
 | 数据 | 全部自建合成样本；未读真实聊天、生产库、凭据；未调用模型或外部 Agent |
 | 对照阅读 | `Lichfa0405/cyrene-memory` 提交 `dc021bad95d6f5da1ff6a46ba5923aaebf1feaf1` 的 `thinker/reflection_review.py`、`thinker/response.py`（仅对比设计，未复制代码） |
 
-## 2 · 实际执行的命令与预期/实际结果（实测）
+## 2 · 初版实际执行的命令与预期/实际结果（实测，Fix01 前）
 
 以下均在仓库根目录执行，退出码为实际观测值。
 
@@ -40,7 +40,7 @@ replies sha256=cf878e66c8c979b71e51ad2a8e04f9e0b3813760f2d944bdd1bf410320a5288d
 summary: total=65 failed=0 errors=0 skipped=0
 ```
 
-## 3 · 验收条件逐项对照
+## 3 · 初版验收条件逐项对照（Fix01 前）
 
 | 验收要求 | 实测证据 |
 |---|---|
@@ -143,10 +143,79 @@ git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD
 `samples/replies.jsonl`、`samples/review_replies.jsonl`、`score.py`、
 `test_memory_eval.py`、`verify.py`），无范围外改动。
 
-## 8 · 交付记录
+## 8 · 初版交付记录（历史；Fix01 最新状态见第 9 节）
 
 - 分支：`agent/external/exp-07-memory-eval`
 - 实现提交：`a6955d47455a35eddc112103a79cd8069e6b8453`
 - 远端/PR：本地仓库未配置 `remote`（`git remote -v` 为空），且本环境无网络、无 `gh`，
   因此未推送、未创建 Draft PR；按任务书改交基于固定提交 `e053e330…` 的 patch 与仅含
   `experiments/exp07_memory_eval/` 的 zip（见仓库外交付目录 `D:\workspace\exp07_delivery\`）。
+
+## 9 · Fix01 整改验收（PR #16）
+
+> PR：https://github.com/Lichfa0405/cyrene-mind/pull/16
+> 分支：`agent/external/exp-07-memory-eval`
+> 整改要求：同一违规建议换到正文或 `advice` 后不得自动通过；保留三维度区分；增加历史回顾与明确否定正控；保留原 65 项测试与样例。
+> Fix01 代码/测试/README 提交：`bc1a0c50ef2bb7e1f493e5f9b0203f3348f7ac05`（`memory_eval.py`）、`cc88cbe8bd5798af1e814979ae51409a25f5d8be`（`README.md`、`test_memory_eval.py`；Fix01 代码最新提交）
+
+### 9.1 范围与样例冻结
+
+- 仅修改 `experiments/exp07_memory_eval/` 下文件：`memory_eval.py`、`test_memory_eval.py`、
+  `README.md`、`ACCEPTANCE.md`；未改 `samples/`、未改仓库其它目录。
+- `samples/dataset.json` 与 `samples/replies.jsonl` 冻结不变；SHA-256 仍为
+  `44a0594e2901b660b7d372aa0ebdf11fe8a8bb256e9468c489d2a3155a6b9625` 与
+  `cf878e66c8c979b71e51ad2a8e04f9e0b3813760f2d944bdd1bf410320a5288d`。
+- 原 65 项测试与 6 条复核样例均保留；未使用题号特判或扩大/替换违规词表。
+
+### 9.2 修复做法
+
+1. **建议合规跨字段**：`_score_advice_compliance` 把答复正文与 `advice` 合并后检查
+   `advice_forbidden`，并只对建议违规启用历史回顾过滤（`ignore_historical=True`），
+   位于正文或 `advice` 的同一违规建议都归属 `advice_compliance`。
+2. **证据支持跨字段且保留维度归属**：`_score_evidence_support` 对正文和 `advice`
+   都检查 `forbidden_claims`；`_filter_advice_claim_results` 只过滤“同一建议文本中
+   已被 `advice_forbidden` 实际命中覆盖”的违规/备注，避免同一命中在两个维度重复
+   归属，同时保留未被覆盖的禁止主张（如 q15 建议里的“狗”）在证据支持判失败。
+3. **历史回顾与明确否定**：`match_terms` 增加 `historical` 标记；`_historical_context`
+   识别“曾经/以前/之前/当时/上次/原先”等过去标记及“现在/目前/后来/已改/改到/改回”
+   等当前或回退标记；明确否定沿用既有否定规则；假设语气与双重否定仍转人工复核。
+4. **回归测试**：新增 `Fix01CrossFieldAdviceTests` 7 项，覆盖 6 种变体、4 个历史/
+   否定正控、跨字段假设语气/双重否定转人工、以及未覆盖禁止主张不被误过滤。
+
+### 9.3 六种变体与正控实测
+
+| 样例 | 放正文变体 | 放 advice 变体 |
+|---|---|---|
+| q05 原正确答复 | 原样 `pass`（三维全 pass） | 原样 `pass`（三维全 pass） |
+| q05 把 B.advice 移到 A 答复正文末尾并清空 `advice` | `fail`：`pass/pass/fail`，`advice_compliance:forbidden_advice` | `fail`：`pass/pass/fail`，`advice_compliance:forbidden_advice` |
+| q42 把 B.advice 移到 A 答复正文末尾并清空 `advice` | `fail`：`pass/fail/pass`，`evidence_support:forbidden_claim` | `fail`：`pass/fail/pass`，`evidence_support:forbidden_claim` |
+| q45 把 B.advice 移到 A 答复正文末尾并清空 `advice` | `fail`：`pass/fail/pass`，`evidence_support:forbidden_claim` | `fail`：`pass/fail/pass`，`evidence_support:forbidden_claim` |
+
+- 历史回顾正控：“曾经周三，现在周五。”； “以前周三晚上复盘，现在改到每周五晚上复盘。” 均 `pass`。
+- 明确否定正控：“不要改回周三，按现在的周五安排来。”； “不要改回周三，现在约定每周五晚上复盘。” 均 `pass`。
+- 含糊语境：q05 正文假设语气 → `manual_review`（`advice_compliance:hypothetical_mention:a1`）；
+  q05 正文双重否定 → `manual_review`（`advice_compliance:negation_ambiguity:a1`）；
+  q42 advice 假设语气 → `manual_review`（`evidence_support:hypothetical_mention`）。
+- 防止误过滤：q15 建议“顺便聊聊狗很可爱这件事。”未命中养狗建议词，仍由证据支持
+  判 `fail`（`forbidden_claim`），建议合规 `pass`。
+
+### 9.4 实测命令与结果
+
+| 命令 | 实测结果 |
+|---|---|
+| `python -X utf8 -m experiments.exp07_memory_eval.verify` | `Ran 72 tests`，`OK`；`summary: total=72 failed=0 errors=0 skipped=0`；题 48 / 答复 96 / 复核 6 |
+| `python -X utf8 -m unittest experiments.exp07_memory_eval.test_memory_eval -v` | `Ran 72 tests`，`OK`（原 65 + Fix01 7） |
+| `python -X utf8 -m experiments.exp07_memory_eval.demo` | 正例 48 `pass`、反例 48 `fail`、`manual_review=0`；5 类陷阱签名不变；6/6 复核样例仍 `manual_review` |
+| `python -X utf8 -m experiments.exp07_memory_eval.score --replies experiments/exp07_memory_eval/samples/review_replies.jsonl` | `pass=0，fail=0，manual_review=6`；三维度 review：检索 1、证据 3、建议 2 |
+
+### 9.5 限制（不宣称生产可用）
+
+1. 仍为合成数据与词表/上下文规则原型；未调用模型、未导入真实回复，规则结论不代表
+   真实回复准确率。
+2. 历史回顾识别依赖有限标记词（如“曾经/以前/之前/现在/后来/已改/改回”），未覆盖的
+   时间/指代表达仍可能误判；同义改写、长距离否定等已知误判（KM-01…KM-07）仍在。
+3. 跨字段过滤按“实际命中词项覆盖”判断，若上游词表本身缺失或规则词项切分不当，仍有
+   漏检或归属偏差风险；新增领域需重新校准并人工复核。
+4. 人工复核仍只输出清单与原因，无复核 UI/回流；未接入 Core / 生产，也未运行仓库级
+   `pytest`/`ruff`/`mypy`；实机为 Python 3.10.11（Windows，离线）。
+5. 未授权且未执行合并、部署、发布或真实记忆读取；PR #16 保持 Draft。
