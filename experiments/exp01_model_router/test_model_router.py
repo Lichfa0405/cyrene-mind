@@ -982,5 +982,261 @@ class SampleAndValidationTests(unittest.TestCase):
             RouterConfig(min_attempt_budget_ms=-1)
 
 
+class Fix01RegressionTests(unittest.TestCase):
+    def test_attempt_deadline_rejects_primary_late_success(self) -> None:
+        router = make_router()
+        request = make_request("fix01-primary-401", budget_ms=1000, attempt_timeout_ms=400)
+        result, transport, clock = run_request(
+            router,
+            request,
+            {
+                "alias-ordinary-max": {"kind": "success", "elapsed_ms": 401, "output": "too-late"},
+                "alias-local-strong": {"kind": "success", "elapsed_ms": 10, "output": "must-not-run"},
+            },
+        )
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.stop_reason, "late_result_invalidated")
+        self.assertIsNone(result.output)
+        self.assertFalse(result.degraded)
+        self.assertFalse(result.review_required)
+        self.assertFalse(result.outcome_unknown)
+        self.assertFalse(result.deadline_exceeded)
+        self.assertTrue(result.attempt_deadline_exceeded)
+        self.assertEqual(
+            [attempt_tuple(a) for a in result.attempts],
+            [(1, "alias-ordinary-max", 401, "late_result_invalidated", "primary")],
+        )
+        self.assertEqual(transport.calls(), [("fix01-primary-401", "alias-ordinary-max")])
+        self.assertEqual(clock.now_ms(), 401)
+
+    def test_attempt_deadline_accepts_primary_exact_limit(self) -> None:
+        router = make_router()
+        request = make_request("fix01-primary-400", budget_ms=1000, attempt_timeout_ms=400)
+        result, transport, _clock = run_request(
+            router,
+            request,
+            {"alias-ordinary-max": {"kind": "success", "elapsed_ms": 400, "output": "on-time"}},
+        )
+        self.assertEqual(result.status, "succeeded")
+        self.assertEqual(result.stop_reason, "primary_success")
+        self.assertEqual(result.output, "on-time")
+        self.assertEqual(result.attempts[0].result, "success")
+        self.assertEqual(result.attempts[0].elapsed_ms, 400)
+        self.assertFalse(result.deadline_exceeded)
+        self.assertFalse(result.attempt_deadline_exceeded)
+        self.assertEqual(len(transport.calls()), 1)
+
+    def test_attempt_deadline_rejects_fallback_late_success(self) -> None:
+        router = make_router()
+        request = make_request("fix01-fallback-401", budget_ms=1000, attempt_timeout_ms=400)
+        result, transport, clock = run_request(
+            router,
+            request,
+            {
+                "alias-ordinary-max": {"kind": "timeout"},
+                "alias-local-strong": {"kind": "success", "elapsed_ms": 401, "output": "too-late"},
+            },
+        )
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.stop_reason, "late_result_invalidated")
+        self.assertIsNone(result.output)
+        self.assertTrue(result.degraded)
+        self.assertTrue(result.review_required)
+        self.assertFalse(result.outcome_unknown)
+        self.assertFalse(result.deadline_exceeded)
+        self.assertTrue(result.attempt_deadline_exceeded)
+        self.assertEqual(
+            [attempt_tuple(a) for a in result.attempts],
+            [
+                (1, "alias-ordinary-max", 400, "timeout", "primary"),
+                (2, "alias-local-strong", 401, "late_result_invalidated", "fallback_after_timeout"),
+            ],
+        )
+        self.assertEqual(
+            transport.calls(),
+            [("fix01-fallback-401", "alias-ordinary-max"), ("fix01-fallback-401", "alias-local-strong")],
+        )
+        self.assertEqual(clock.now_ms(), 801)
+
+    def test_attempt_deadline_accepts_fallback_exact_limit(self) -> None:
+        router = make_router()
+        request = make_request("fix01-fallback-400", budget_ms=1000, attempt_timeout_ms=400)
+        result, transport, _clock = run_request(
+            router,
+            request,
+            {
+                "alias-ordinary-max": {"kind": "timeout"},
+                "alias-local-strong": {"kind": "success", "elapsed_ms": 400, "output": "fallback-on-time"},
+            },
+        )
+        self.assertEqual(result.status, "succeeded")
+        self.assertEqual(result.stop_reason, "fallback_success")
+        self.assertEqual(result.output, "fallback-on-time")
+        self.assertTrue(result.degraded)
+        self.assertTrue(result.review_required)
+        self.assertFalse(result.deadline_exceeded)
+        self.assertFalse(result.attempt_deadline_exceeded)
+        self.assertEqual(len(transport.calls()), 2)
+        self.assertEqual(result.attempts[1].result, "success")
+        self.assertEqual(result.attempts[1].elapsed_ms, 400)
+
+    def test_late_unknown_after_submit_preserves_unknown_and_stops(self) -> None:
+        router = make_router()
+        request = make_request("fix01-late-unknown", budget_ms=1000, attempt_timeout_ms=None)
+        result, transport, clock = run_request(
+            router,
+            request,
+            {
+                "alias-ordinary-max": {"kind": "unknown_after_submit", "elapsed_ms": 1001},
+                "alias-local-strong": {"kind": "success", "elapsed_ms": 10, "output": "must-not-run"},
+            },
+        )
+        self.assertEqual(result.plan.deadline_ms, 1000)
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.stop_reason, "late_result_invalidated")
+        self.assertIsNone(result.output)
+        self.assertTrue(result.outcome_unknown)
+        self.assertTrue(result.deadline_exceeded)
+        self.assertTrue(result.attempt_deadline_exceeded)
+        self.assertFalse(result.degraded)
+        self.assertFalse(result.review_required)
+        self.assertEqual(
+            [attempt_tuple(a) for a in result.attempts],
+            [(1, "alias-ordinary-max", 1001, "late_result_invalidated", "primary")],
+        )
+        self.assertEqual(transport.calls(), [("fix01-late-unknown", "alias-ordinary-max")])
+        self.assertEqual(clock.now_ms(), 1001)
+        serialized = result.to_dict()
+        self.assertTrue(serialized["outcome_unknown"])
+        self.assertTrue(serialized["deadline_exceeded"])
+        self.assertTrue(serialized["attempt_deadline_exceeded"])
+        self.assertIsNone(serialized["output"])
+
+    def test_unknown_after_submit_at_exact_deadline_remains_unknown(self) -> None:
+        router = make_router()
+        request = make_request("fix01-unknown-at-limit", budget_ms=1000, attempt_timeout_ms=None)
+        result, transport, _clock = run_request(
+            router,
+            request,
+            {
+                "alias-ordinary-max": {"kind": "unknown_after_submit", "elapsed_ms": 1000},
+                "alias-local-strong": {"kind": "success", "elapsed_ms": 10, "output": "must-not-run"},
+            },
+        )
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.stop_reason, "submitted_result_unknown")
+        self.assertIsNone(result.output)
+        self.assertTrue(result.outcome_unknown)
+        self.assertFalse(result.deadline_exceeded)
+        self.assertFalse(result.attempt_deadline_exceeded)
+        self.assertEqual(
+            [attempt_tuple(a) for a in result.attempts],
+            [(1, "alias-ordinary-max", 1000, "unknown_after_submit", "primary")],
+        )
+        self.assertEqual(len(transport.calls()), 1)
+
+    def test_late_unknown_after_submit_on_fallback_preserves_unknown_and_stops(self) -> None:
+        router = make_router()
+        request = make_request("fix01-fallback-late-unknown", budget_ms=1000, attempt_timeout_ms=None)
+        result, transport, clock = run_request(
+            router,
+            request,
+            {
+                "alias-ordinary-max": {"kind": "rate_limited", "elapsed_ms": 10},
+                "alias-local-strong": {"kind": "unknown_after_submit", "elapsed_ms": 991},
+                "alias-ordinary-chat": {"kind": "success", "elapsed_ms": 5, "output": "must-not-run"},
+            },
+        )
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.stop_reason, "late_result_invalidated")
+        self.assertIsNone(result.output)
+        self.assertTrue(result.outcome_unknown)
+        self.assertTrue(result.deadline_exceeded)
+        self.assertTrue(result.attempt_deadline_exceeded)
+        self.assertTrue(result.degraded)
+        self.assertTrue(result.review_required)
+        self.assertFalse(result.independent_consent)
+        self.assertEqual(
+            [attempt_tuple(a) for a in result.attempts],
+            [
+                (1, "alias-ordinary-max", 10, "rate_limited", "primary"),
+                (2, "alias-local-strong", 991, "late_result_invalidated", "fallback_after_rate_limited"),
+            ],
+        )
+        self.assertEqual(len(transport.calls()), 2)
+        self.assertEqual(clock.now_ms(), 1001)
+
+    def test_build_request_rejects_string_fields_without_any_call(self) -> None:
+        router = make_router()
+        base: dict[str, Any] = {
+            "request_id": "fix01-raw-string",
+            "required_capabilities": ["chat"],
+            "data_level": "public",
+            "allowed_providers": list(ALL_PROVIDERS),
+            "sensitive_egress_grants": [],
+            "budget_ms": 1000,
+            "attempt_timeout_ms": 400,
+        }
+        bad_overrides: list[dict[str, Any]] = [
+            {"required_capabilities": "chat"},
+            {"required_capabilities": "abc"},
+            {"sensitive_egress_grants": "prov-trusted"},
+            {"sensitive_egress_grants": "abc"},
+            {"allowed_providers": "prov-local"},
+        ]
+        for overrides in bad_overrides:
+            with self.subTest(overrides=overrides):
+                raw = dict(base)
+                raw.update(overrides)
+                transport = StubTransport(
+                    {"fix01-raw-string": {"alias-ordinary-max": {"kind": "success", "elapsed_ms": 10, "output": "no"}}}
+                )
+                with self.assertRaises(ValidationError):
+                    request = build_request({"request": raw})
+                    router.execute(request, clock=FakeClock(0), transport=transport)
+                self.assertEqual(transport.calls(), [])
+
+        valid = build_request({"request": base})
+        result, transport, _clock = run_request(
+            router,
+            valid,
+            {"alias-ordinary-max": {"kind": "success", "elapsed_ms": 10, "output": "ok"}},
+        )
+        self.assertEqual(result.status, "succeeded")
+        self.assertEqual(len(transport.calls()), 1)
+
+    def test_load_catalog_rejects_string_capabilities(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        def catalog_payload(capabilities: Any) -> dict[str, Any]:
+            return {
+                "providers": [{"provider_id": "prov-local", "tier": "local"}],
+                "models": [
+                    {
+                        "alias": "alias-fix01",
+                        "provider_id": "prov-local",
+                        "capabilities": capabilities,
+                        "max_data_level": "public",
+                        "quality": 50,
+                        "cost_per_1k": 0,
+                        "enabled": True,
+                    }
+                ],
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for bad_capabilities in ("chat", "abc"):
+                with self.subTest(capabilities=bad_capabilities):
+                    path = Path(tmp) / "bad_catalog.json"
+                    path.write_text(json.dumps(catalog_payload(bad_capabilities)), encoding="utf-8")
+                    with self.assertRaises(ValidationError):
+                        load_catalog(path)
+            good_path = Path(tmp) / "good_catalog.json"
+            good_path.write_text(json.dumps(catalog_payload(["chat", "code"])), encoding="utf-8")
+            _providers, models = load_catalog(good_path)
+            self.assertEqual(models[0].capabilities, frozenset({"chat", "code"}))
+
+
 if __name__ == "__main__":
     unittest.main()
