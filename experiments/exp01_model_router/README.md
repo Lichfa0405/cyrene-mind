@@ -43,7 +43,7 @@ Windows 终端若出现中文编码问题，可写成 `python -X utf8 -m experim
 | `samples/catalog.json` | 合成供应方与模型目录（local / trusted_cloud / ordinary_cloud 各一个合成供应方，8 个匿名模型） |
 | `samples/requests.json` | 9 个合成场景：请求 + 替身脚本 + 合成 prompt 哨兵 |
 | `demo.py` | 打印每个样例的排序、排除、执行、降级与审计 |
-| `test_model_router.py` | 27 个正向/反向验收测试（`unittest`） |
+| `test_model_router.py` | 36 个正向/反向验收测试（原有 27 项 + Fix01 回归 9 项，`unittest`） |
 | `verify.py` | 一条命令验收入口，打印环境与逐项结果 |
 | `README.md` | 本文件 |
 | `ACCEPTANCE.md` | 验收记录：环境、完整命令、预期与实际、失败样本、未验证项、接入建议 |
@@ -67,7 +67,7 @@ Windows 终端若出现中文编码问题，可写成 `python -X utf8 -m experim
 | `budget_ms` | 请求受理时的剩余预算（毫秒） | 负数/非整数/布尔抛 `ValidationError` |
 | `attempt_timeout_ms` | 单次尝试上限（可选）；缺省则等于剩余预算 | `<= 0`/非法抛 `ValidationError` |
 
-截止时间为 `deadline_ms = planned_at_ms + budget_ms`；仓库约定的时间语义为单调毫秒。
+截止时间为 `deadline_ms = planned_at_ms + budget_ms`；单次尝试的有效截止时间为 `attempt_deadline_ms = started_ms + min(deadline_ms - started_ms, attempt_timeout_ms)`（未设 `attempt_timeout_ms` 时即 `deadline_ms`）；仓库约定的时间语义为单调毫秒。`sample_data.build_request` 与 `load_catalog` 不再在校验前做 `tuple()`/`frozenset()` 转换：JSON 中的字符串（如 `"abc"`）会被当作非法输入直接抛 `ValidationError`，不会被拆成字符或供应商授权。
 
 ## 5. 输出
 
@@ -86,6 +86,8 @@ Windows 终端若出现中文编码问题，可写成 `python -X utf8 -m experim
 - `output`：仅有效成功时有值；迟到结果或失败为 `null`
 - `attempts[]`：`attempt`、`alias`、`elapsed_ms`、`result`、`switch_reason`
 - `degraded` / `review_required` / `permission_basis`（恒为 `"original_task"`）/ `independent_consent`（恒为 `false`）/ `outcome_unknown`
+- `deadline_exceeded`：完成时间超过总 `deadline_ms`
+- `attempt_deadline_exceeded`：完成时间超过单次有效截止 `attempt_deadline_ms`
 - `plan`：本次实际使用的过滤排序结果
 
 审计面 `audit_records()` 每行仅含：`request_id`、`attempt`、`alias`、`elapsed_ms`、`result`、`switch_reason`。`payload`（提示词）只传给 transport，不进入 plan / result / audit。
@@ -133,8 +135,12 @@ score = quality - cost_weight × cost_per_1k      # 默认 cost_weight = 10
 | `auth_error` | 立即停止，不重试、不切换后备（`auth_error_stop`） |
 | `unknown_after_submit` | 已提交但结果未知：立即停止，不重试、不切换后备（`submitted_result_unknown`，`outcome_unknown=true`） |
 | `invalid_response` / 其他 | 不属于可切换失败，停止 |
-| 完成时间 > `deadline_ms` | 结果作废（`late_result_invalidated`，`output=null`）；`== deadline_ms` 仍有效 |
+| 完成时间 > `attempt_deadline_ms` | 结果作废（`late_result_invalidated`，`output=null`，`attempt_deadline_exceeded=true`），**立即停止且不切换后备**；若回复类型为 `unknown_after_submit`，仍保留 `outcome_unknown=true`；若同时超过 `deadline_ms`，`deadline_exceeded=true` |
+| 完成时间 == `attempt_deadline_ms` | 仍在有效边界内（含等号），按回复类型正常处理 |
+| 完成时间 > `deadline_ms` | 结果作废（`late_result_invalidated`，`output=null`，`deadline_exceeded=true`）；`== deadline_ms` 仍有效 |
 | 后备已尝试后再失败 | 不再尝试第三个候选 |
+
+**单次调用截止时间（Fix01）**：主模型与备用模型都受单次上限约束。例如总预算 1000ms、`attempt_timeout_ms=400` 时，主模型或后备在 401ms 返回 `success` 均视为迟到并作废，绝不将已提交且结果未知/迟到的请求当成安全重试，也不再派发后续候选。审计仍只记录 `late_result_invalidated` 与耗时，截止超限标记位于结果 DTO。
 
 **降级语义**：后备必须来自同一份 `plan`（同一批 `allowed_providers`、同一数据等级与出域许可约束），因此保留原任务权限；一旦实际切换到后备，结果恒为 `degraded=true`、`review_required=true`、`permission_basis="original_task"`、`independent_consent=false`——降级不是第二份独立同意，也不扩大权限。
 
@@ -161,6 +167,7 @@ score = quality - cost_weight × cost_per_1k      # 默认 cost_weight = 10
 - 仅合成目录/请求/供应商/模型与本地替身；**不联网**、不调用真实模型或生产服务、不接数据库/常驻进程。
 - 执行耗时来自 `FakeClock` 虚拟时钟与脚本替身（模拟），不是真实网络时延；`MonotonicClock` 已提供但未做真实网络验证。
 - 成本/质量分数与 `cost_weight` 是合成估算，不代表真实价格或实测质量。
+- Fix01 整改仅覆盖单次尝试截止时间、字符串授权/能力参数拒绝与迟到 `unknown_after_submit` 保留；真实网络超时、取消与时钟抖动仍未验证（待验收）。
 - 本原型不实现全局限流器、重试退避、流式取消、真实异步传输、审计持久化/轮转；并发仅验证进程内「按请求隔离配置」语义，不是高并发压测。
 - 未修改主仓任何代码/配置/共享依赖/CI；未移植 `cyrene-memory` 的参考实现（`thinker/inference.py`、`standalone_model.py` 仅作对照阅读）。
 - 真实验收状态：**待验收**。
