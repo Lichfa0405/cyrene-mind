@@ -300,6 +300,8 @@ class ExecutionResult:
     permission_basis: str = "original_task"
     independent_consent: bool = False
     outcome_unknown: bool = False
+    deadline_exceeded: bool = False
+    attempt_deadline_exceeded: bool = False
 
     def audit_records(self) -> list[dict[str, Any]]:
         """Per-attempt audit lines: alias, elapsed, result, switch reason only."""
@@ -319,6 +321,8 @@ class ExecutionResult:
             "permission_basis": self.permission_basis,
             "independent_consent": self.independent_consent,
             "outcome_unknown": self.outcome_unknown,
+            "deadline_exceeded": self.deadline_exceeded,
+            "attempt_deadline_exceeded": self.attempt_deadline_exceeded,
             "attempts": [attempt.to_audit_dict() for attempt in self.attempts],
             "plan": self.plan.to_dict(),
         }
@@ -353,6 +357,9 @@ class Transport(Protocol):
 class _Dispatch:
     outcome: str
     output: str | None = None
+    outcome_unknown: bool = False
+    deadline_exceeded: bool = False
+    attempt_deadline_exceeded: bool = False
 
 
 class Router:
@@ -555,6 +562,7 @@ class Router:
             timeout_ms = deadline_ms - started
             if request.attempt_timeout_ms is not None:
                 timeout_ms = min(timeout_ms, request.attempt_timeout_ms)
+            attempt_deadline_ms = started + timeout_ms
             reply = transport.invoke(
                 request_id=request.request_id,
                 alias=candidate.alias,
@@ -564,7 +572,7 @@ class Router:
             )
             finished = clock.now_ms()
             elapsed = max(0, finished - started)
-            if finished > deadline_ms:
+            if finished > attempt_deadline_ms:
                 attempts.append(
                     AttemptRecord(
                         attempt=attempt_no,
@@ -574,7 +582,12 @@ class Router:
                         switch_reason=switch_reason,
                     )
                 )
-                return _Dispatch(outcome=LATE_RESULT_INVALIDATED)
+                return _Dispatch(
+                    outcome=LATE_RESULT_INVALIDATED,
+                    outcome_unknown=(reply.kind == UNKNOWN_AFTER_SUBMIT),
+                    deadline_exceeded=finished > deadline_ms,
+                    attempt_deadline_exceeded=True,
+                )
             kind = reply.kind if reply.kind in REPLY_KINDS else INVALID_RESPONSE
             attempts.append(
                 AttemptRecord(
@@ -587,7 +600,7 @@ class Router:
             )
             if kind == SUCCESS:
                 return _Dispatch(outcome=SUCCESS, output=reply.output or "")
-            return _Dispatch(outcome=kind)
+            return _Dispatch(outcome=kind, outcome_unknown=(kind == UNKNOWN_AFTER_SUBMIT))
 
         primary = plan.candidates[0]
         first = dispatch(primary, 1, "primary")
@@ -623,7 +636,9 @@ class Router:
                 output=None,
                 attempts=tuple(attempts),
                 plan=plan,
-                outcome_unknown=(first.outcome == UNKNOWN_AFTER_SUBMIT),
+                outcome_unknown=first.outcome_unknown,
+                deadline_exceeded=first.deadline_exceeded,
+                attempt_deadline_exceeded=first.attempt_deadline_exceeded,
             )
 
         fallback = plan.candidates[1] if len(plan.candidates) > 1 else None
@@ -685,5 +700,7 @@ class Router:
             plan=plan,
             degraded=True,
             review_required=True,
-            outcome_unknown=(second.outcome == UNKNOWN_AFTER_SUBMIT),
+            outcome_unknown=second.outcome_unknown,
+            deadline_exceeded=first.deadline_exceeded or second.deadline_exceeded,
+            attempt_deadline_exceeded=first.attempt_deadline_exceeded or second.attempt_deadline_exceeded,
         )
