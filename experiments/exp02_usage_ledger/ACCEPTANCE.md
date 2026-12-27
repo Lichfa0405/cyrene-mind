@@ -5,7 +5,7 @@
 - 源码基线：`e053e330fcfae5580cab304b16649bc54560533d`
 - 开发分支：`agent/external/exp-02-usage-ledger`
 - 交付目录：`experiments/exp02_usage_ledger/`（仅新增本目录，共 11 个文件）
-- 状态口径：本地合成数据与离线计算**实测通过**（56/56）；真实供应商回执/真实计费/生产接入**未验证（待验收）**
+- 状态口径：本地合成数据与离线计算**实测通过**（首次 56/56；PR #15 Fix01 整改后 70/70，见 §8）；真实供应商回执/真实计费/生产接入**未验证（待验收）**
 
 ## 1. 环境
 
@@ -29,7 +29,7 @@
 
 ## 3. 完整命令与实际结果
 
-所有命令均在仓库根目录（`cyrene-usage-ledger/`）执行。
+所有命令均在仓库根目录（`cyrene-usage-ledger/`）执行。§3–§7 为首次验收记录（56 项，历史保留）；PR #15 Fix01 整改后的追加提交与 70 项复验见 §8。
 
 ### 3.1 一条命令复验
 
@@ -170,3 +170,59 @@ git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD
 实际：`git diff --check e053e330fcfae5580cab304b16649bc54560533d HEAD` 无输出（退出码 0）；`git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD` 恰好列出本目录 11 个新增文件（`ACCEPTANCE.md`、`README.md`、`__init__.py`、`cli.py`、`samples/budgets.json`、`samples/expected_bill.json`、`samples/rates.json`、`samples/receipts.jsonl`、`test_usage_ledger.py`、`usage_ledger.py`、`verify.py`），无其它目录改动。实现提交 SHA：`2e13032`；验收文档补充提交 SHA 见交付回复。
 
 回滚/移除：删除整个目录 `experiments/exp02_usage_ledger/` 或在独立分支丢弃对应提交即可；无共享依赖、无根配置改动、无数据库/外部状态，回滚风险为零。
+
+## 8. PR #15 Fix01 整改复验（2026-12-27）
+
+来源：PR #15 独立深审 HOLD 与 Fix01 复验清单（同一分支 `agent/external/exp-02-usage-ledger` 追加提交，保留原有 `2e13032`、`5ee5e80` 历史；未合并、未部署、未接入真实账单）。
+
+### 8.1 整改内容
+
+1. **同 ID 数值冲突**：`usage.input_tokens` 纳入回执语义。
+   - 缓存命中/未命中两项都存在时，无论 `output_tokens` 是否存在，`input_tokens` 必须等于二者之和，否则整行判 `invalid_receipt`；不再因缺输出而只记 `output_missing`。
+   - 缓存字段缺失时，保留 `input_tokens` 作为回执身份字段：同 `call_id` 下 `input_tokens` 不同视为冲突（`conflict` 的差异字段含 `usage.input_tokens`），不猜测缓存拆分、不计用量、不填零。
+   - 完整 usage 的 `input_tokens` 若等于 `cache_hit + cache_miss` 则归一化忽略：有/无等价总数的完整回执仍按重放去重（正控保留）；缓存字段缺失但 `input_tokens` 相同的精确重复仍按重放去重。
+2. **精度**：单价按 10^6 放大为整数，`token × 放大单价` 直接得到 10^-12 货币单位的整数金额；单笔、分桶、总计与预算比较全程整数/精确十进制整数比较，不依赖调用方 `Decimal` 上下文精度，不修改全局上下文。
+3. **非法行不中断批次**：
+   - 时间戳转 UTC 溢出（如 `0001-01-01T00:00:00+08:00`、`9999-12-31T23:00:00-08:00`）捕获 `OverflowError` 并转为 `ValidationError`，记 `invalid_receipt` 后继续后续行。
+   - 超大整数令 `json.loads` 抛 `ValueError` 时记 `invalid_receipt`（`reason=invalid_json: number out of range`），不中断批次、不回显原始内容。
+   - 费率表/预算表遇到同类非法 JSON 或 UTC 溢出时间窗口时整表拒绝（`ValidationError`，CLI 退出码 2），不产出账单。
+
+追加测试（保留全部旧测试）：`Fix01ConflictTests` 5 项、`Fix01PrecisionTests` 4 项、`Fix01RobustnessTests` 5 项，共 14 项；总计 70 项。
+
+### 8.2 复验命令与实测结果
+
+```sh
+python -X utf8 -m experiments.exp02_usage_ledger.verify
+```
+
+实际（退出码 0；`python=3.10.11 platform=Windows-10-10.0.26100-SP0`）：
+
+```text
+Ran 70 tests in 0.677s
+
+OK
+summary: total=70 failures=0 errors=0 skipped=0
+```
+
+测试分布：`SampleBillTests` 14、`PricingTests` 12、`DedupeTests` 7、`UsageSemanticsTests` 11、`BudgetTests` 6、`RobustnessTests` 6、`Fix01ConflictTests` 5、`Fix01PrecisionTests` 4、`Fix01RobustnessTests` 5，共 70。样例账单快照 `samples/expected_bill.json` 未改动，`SampleBillTests` 与 CLI 快照比对仍全部通过。
+
+### 8.3 Fix01 失败样本与边界正控
+
+| 场景 | 输入/操作 | 预期 | 实际 |
+| --- | --- | --- | --- |
+| 同 ID 缺缓存、`input_tokens` 不同 | 复制样例首行，两份 usage 分别为 `{"input_tokens":100,"output_tokens":1}` 与 `{"input_tokens":900,"output_tokens":1}` | 冲突 1、重复 0、未知 1（`conflicting_replay`），不猜缓存、不计用量 | `calls_total=1`、`duplicate_replays=0`、`unknown_cost_calls=1`、`known_cost_calls=0`、`usage_calls=0`、`known_cost {}`；`issues` 为 `conflict`，`fields=["usage.input_tokens"]`，`lines=[1,2]` |
+| 输入矛盾且无输出 | `hit=10、miss=20、input_tokens=7`，无 `output_tokens` | 识别输入矛盾（非法行），而非仅 `output_missing` | `invalid_lines=1`、`calls_total=0`、`buckets=[]`；`reason="usage.input_tokens 与 cache_hit + cache_miss 不一致"` |
+| 完整 usage 有/无等价总数（去重正控） | 同一 `call_id`：`full_usage(100,200,300)` 与外加 `input_tokens=300` | 精确重放，只计一次 | `calls_total=1`、`duplicate_replays=1`、`known_cost_calls=1`、`known_cost={"CNY":"0.0006"}`、`issues=[]` |
+| 缓存缺失 + 相同 `input_tokens` 重放（正控） | 同一 `call_id` 两行相同 `{"input_tokens":100,"output_tokens":1}` | 重放 1、未知 1（`cache_fields_missing`），非冲突 | `calls_total=1`、`duplicate_replays=1`、`unknown_reasons={"cache_fields_missing":1}` |
+| 精确大额（外层 `Decimal` 精度 3） | 第一档输出费率 `999999999.999999`，输出 `2**60-1`，缓存两项 0；`decimal.localcontext().prec=3` | `1152921504606845822078.495393153025`，尾部不丢 | 分桶与总计均为 `{"CNY":"1152921504606845822078.495393153025"}` |
+| 外层精度 3 下样例第一档 | 第一档输出 `2.00`，输出 `1234567`；全局上下文保持 28 | `2.469134`，预算 `2.469134` 为 `ok`、`2.469133` 为 `exceeded` | `known_cost={"CNY":"2.469134"}`；预算比较结果与预期一致；`decimal.getcontext().prec` 仍为 28 |
+| 分桶/总计/预算精确累计 | 两笔输出共 3 token × `999999999.999999`；预算限 `2999.999999999997` 与 `2999.999999999996` | 费用 `2999.999999999997`；前者 `ok`、后者 `exceeded` | 分桶与总计均为 `2999.999999999997`，预算状态分别为 `ok`/`exceeded` |
+| 时间戳 UTC 溢出 | `0001-01-01T00:00:00+08:00`、`9999-12-31T23:00:00-08:00` 各夹在合法回执之间（坏行另带提示词哨兵） | 两坏行各报行号并排除，合法回执继续核算，不回显时间戳/提示词 | `invalid_lines=2`、`calls_total=2`、`known_cost={"CNY":"0.0012"}`；`issues` 行号 `[1,3]`、`reason="时间戳转换 UTC 溢出"`；序列化结果不含时间戳与 `SECRET-PROMPT-SENTINEL` |
+| JSON 4500 位整数 | 回执 usage 中一个大整数（4500 位）后跟合法回执 | 坏行报 `invalid_receipt`，合法行照常核算，不回显数字 | `invalid_lines=1`、`calls_total=1`、`known_cost={"CNY":"0.0006"}`；`issue={"kind":"invalid_receipt","line":1,"reason":"invalid_json: number out of range"}` |
+| 非法费率/预算表整表拒绝 | 费率表/预算表 JSON 含 4500 位整数；费率窗口时间 UTC 溢出 | `ValidationError`；CLI 退出码 2，不产出账单 | `RateTable.load`、`load_budgets` 均抛 `ValidationError`；`cli.main(["--rates", bad]) == 2` 且 stderr 含 `error:`；`effective_from`/`effective_to` 溢出均被拒绝 |
+
+### 8.4 未验证项与交付说明
+
+- 本地复验仍为 Windows 10 + Python 3.10.11；Fix01 未在 Python 3.12 本机复跑（此前独立审计在 3.12.16 跑过 56 项，本次 70 项需复核方复验）。未运行根仓库 `pytest`/`mypy src`/`ruff`。
+- 仅合成数据与离线计算；未接入真实供应商回执/真实账单；未合并 `main`、未部署、未发布。
+- 本地追加提交 SHA 与远端连接器追加提交 SHA 见交付回复；远端分支仍在 `agent/external/exp-02-usage-ledger`，原提交历史保留。

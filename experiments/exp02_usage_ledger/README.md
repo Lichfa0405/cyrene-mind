@@ -5,7 +5,9 @@
 开发分支：`agent/external/exp-02-usage-ledger`
 变更范围：仅本目录 `experiments/exp02_usage_ledger/`。主仓源码、根配置、共享依赖、CI、任务书分支均未改动。
 
-> 这是**离线合成原型**：回执、费率、预算与任务名全部为自建匿名数据，仅使用 Python 标准库与 `Decimal`，不联网、不调用真实模型/供应商、不接触真实凭据、聊天或生产服务。结果**不能**当作生产可用结论；真实接入状态为「待验收」。
+> 这是**离线合成原型**：回执、费率、预算与任务名全部为自建匿名数据，仅使用 Python 标准库，不联网、不调用真实模型/供应商、不接触真实凭据、聊天或生产服务。结果**不能**当作生产可用结论；真实接入状态为「待验收」。
+>
+> Fix01 整改（PR #15 独立深审 HOLD 项）：费用改为 10^-12 货币单位整数累计，`usage.input_tokens` 参与一致性校验与冲突判定，坏行不再中断批次；复验见 `ACCEPTANCE.md` §8。
 
 ## 1. 目标
 
@@ -51,7 +53,7 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。`--no-budgets` �
 | `usage_ledger.py` | 核心原型：回执/费率/预算解析与校验、`Decimal` 计费、按调用 ID 去重与冲突检测、聚合、预算预警、文本渲染 |
 | `cli.py` | 命令行入口：默认读取 `samples/`，支持 `--format json\|text`、`--output`、`--no-budgets` |
 | `verify.py` | 一条命令验收入口，打印环境与逐项结果 |
-| `test_usage_ledger.py` | 56 个正向/反向验收测试（`unittest`，仅标准库） |
+| `test_usage_ledger.py` | 70 个正向/反向验收测试（`unittest`，仅标准库；含 Fix01 追加的 14 项） |
 | `samples/receipts.jsonl` | 13 行合成回执：覆盖跨日换价、缓存缺失、无 usage、零费率、重放、冲突、失败调用、多币种、无费率 |
 | `samples/rates.json` | 虚构费率表：4 个匿名模型、CNY/USD/JPY、含跨日生效窗口与未生效窗口 |
 | `samples/budgets.json` | 合成预算：task-report 超额、task-ingest 未超额 |
@@ -76,9 +78,9 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。`--no-budgets` �
 | `usage.cache_hit_input_tokens` | 完整 usage 必填 | 非负整数（拒绝布尔/浮点/字符串/负数/≥2^60） |
 | `usage.cache_miss_input_tokens` | 完整 usage 必填 | 同上 |
 | `usage.output_tokens` | 完整 usage 必填 | 同上 |
-| `usage.input_tokens` | 否 | 仅作一致性校验：若三个必填字段齐全，必须等于 `cache_hit + cache_miss`，否则整行判非法 |
+| `usage.input_tokens` | 否 | 仅作一致性校验：若 `cache_hit_input_tokens` 与 `cache_miss_input_tokens` 均存在，必须等于二者之和（无论 `output_tokens` 是否存在），否则整行判非法；缓存字段不完整时保留原值仅用于同 `call_id` 冲突判定，不用于反推缓存拆分 |
 
-- 任一行 JSON 解析失败、缺必填字段、ID/时间/状态/usage 类型非法，或不满足 `input_tokens` 一致性校验：进入 `issues` 的 `invalid_receipt`（含行号与原因），计入 `totals.invalid_lines`，不进入任何桶、不进入 `calls_total`，**不会静默跳过**。
+- 任一行 JSON 解析失败（含超大整数触发 Python 整数转换上限）、缺必填字段、ID/时间/状态/usage 类型非法、时间戳转 UTC 溢出，或不满足 `input_tokens` 一致性校验：进入 `issues` 的 `invalid_receipt`（含行号与原因），计入 `totals.invalid_lines`，不进入任何桶、不进入 `calls_total`，**不会静默跳过**，也不会中断后续行的核算；`reason` 只描述原因，不回显原始行内容或时间戳。
 - `usage` 是白名单：未识别的 usage 子字段被忽略；非空 `usage` 缺少任一必填字段时，该回执仍归属桶，但计为**未知费用**，不推导缺失字段（即使给了 `input_tokens` 也不反推缓存拆分）。
 
 ### 4.2 费率表 `rates.json`
@@ -102,8 +104,8 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。`--no-budgets` �
 - 生效窗口为左闭右开 `[effective_from, effective_to)`；`effective_to` 可省略表示无上界；`effective_from`/`effective_to` 支持带时区 ISO 8601，或纯日期 `YYYY-MM-DD`（按当天 `00:00:00Z` 解释）。
 - 同一模型的生效窗口**不允许重叠**（配置加载即拒绝）；同一模型可按窗口切换币种。
 - 单价单位为“每百万 token”，必须是十进制字符串或非负整数，拒绝 JSON 浮点数，最多 6 位小数、不超过 1e9；`currency` 为 3 位大写字母。
-- 计费公式：`cost = (cache_hit × hit_rate + cache_miss × miss_rate + output × output_rate) / 1_000_000`，全程 `Decimal` 精确运算，不四舍五入。
-- 费率表非法（JSON 损坏、缺字段、未知字段、浮点单价、窗口重叠等）直接报错退出（退出码 2），不产出账单。
+- 计费公式：`cost = (cache_hit × hit_rate + cache_miss × miss_rate + output × output_rate) / 1_000_000`。实现上把单价按 10^6 放大为整数，`token × 放大单价` 即 10^-12 货币单位的整数金额；单笔、分桶、总计与预算比较全程整数精确累计（预算按精确十进制整数比较），不依赖调用方 `Decimal` 上下文精度，也不修改全局上下文；不四舍五入。
+- 费率表非法（JSON 损坏、缺字段、未知字段、浮点单价、超大整数、窗口时间转 UTC 溢出、窗口重叠等）直接报错退出（退出码 2），整表拒绝且不产出账单。
 
 ### 4.3 预算表 `budgets.json`（可选）
 
@@ -159,7 +161,7 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。`--no-budgets` �
 - `calls_total = known_cost_calls + unknown_cost_calls + failed_no_usage_calls`。
 - `usage` 与 `usage_calls` 只汇总**usage 完整且未冲突**的回执；其中即使因缺少生效费率而费用未知，其完整 usage 仍计入用量。usage 缺失/缓存字段缺失/冲突的回执不进入用量汇总（不填零）。
 - `known_cost`：`{币种: 精确十进制字符串}`，不同币种分别合计、互不换算；零费率是**已知 0**（例如 `{"JPY": "0"}` 且 `known_cost_calls=1`）；没有任何已知费用时为空对象 `{}`。
-- `duplicate_replays`：同一 `call_id` 的精确重放次数（重复行数，首条计 1 次调用）；精确比较的语义字段为 `task_id`、`model`、UTC 时间点、`status` 与 `usage` 三字段，忽略未知额外字段、JSON 键顺序与等价时区写法。
+- `duplicate_replays`：同一 `call_id` 的精确重放次数（重复行数，首条计 1 次调用）；精确比较的语义字段为 `task_id`、`model`、UTC 时间点、`status`、`usage` 三字段，以及缓存拆分缺失时保留的 `usage.input_tokens`，忽略未知额外字段、JSON 键顺序与等价时区写法。完整 usage 的 `input_tokens` 若等于 `cache_hit + cache_miss` 会被归一化忽略，因此“有等价总数”与“无总数”的完整回执仍视为同一回执可去重。
 - 未知费用原因 `unknown_reasons`：
 
 | 原因 | 触发条件 | 是否计入用量 | 已知费用 |
@@ -170,15 +172,15 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。`--no-budgets` �
 | `rate_missing` | 该模型在回执 UTC 时间点没有生效费率窗口 | 是（完整 usage） | 不填零 |
 | `conflicting_replay` | 同一 `call_id` 出现内容不同的回执（任意语义字段不同，含数值冲突） | 否 | 不填零 |
 
-- **冲突**：同一 `call_id` 的多条回执只要有任何语义字段不同，整组不做计费/不取第一条的值；`call_id` 只计 1 次调用并归入**首次出现**的桶，记 1 条 `conflicting_replay`，并在 `issues` 中输出 `conflict`（记录 `lines` 与差异字段名，不回显数值/原文）。冲突行不重复计 `duplicate_replays`。
+- **冲突**：同一 `call_id` 的多条回执只要有任何语义字段不同（含缓存字段缺失时 `usage.input_tokens` 不同），整组不做计费/不取第一条的值；`call_id` 只计 1 次调用并归入**首次出现**的桶，记 1 条 `conflicting_replay`，并在 `issues` 中输出 `conflict`（记录 `lines` 与差异字段名，不回显数值/原文；差异字段可能包含 `usage.input_tokens`）。冲突行不重复计 `duplicate_replays`。
 - **同任务多次尝试**：使用不同 `call_id` 的回执天然各自计费；同一 `call_id` 的重复行才视为重放去重。
 - **失败调用策略**：`status=failed` 且没有 usage 的回执记为 `failed_no_usage_calls`（非计费、非未知，单独显式计数，`known_cost` 不填零）；`failed` 但供应商报告了完整 usage 的回执照常计费并计入用量；`failed` 且 usage 不完整计为未知费用。这是本原型的显式约定，真实计费需按供应商合同复核。
-- 费用输出均为精确十进制字符串（最多 12 位小数，因为费率最多 6 位小数再除以 10^6），尾随零去除、零为 `"0"`，无科学计数法、无四舍五入。
+- 费用输出均为精确十进制字符串（最多 12 位小数，因为费率最多 6 位小数再除以 10^6），由 10^-12 货币单位整数渲染，尾随零去除、零为 `"0"`，无科学计数法、无四舍五入、不依赖 `Decimal` 上下文精度。
 
 ### 5.2 `issues`
 
 - `invalid_receipt`：`line`（1 起始行号）、`reason`（不含原始行内容）。
-- `conflict`：`call_id`、`lines`、`fields`（差异字段名）、首次归属的 `date`/`task_id`/`model`。
+- `conflict`：`call_id`、`lines`、`fields`（差异字段名，含可能的 `usage.input_tokens`）、首次归属的 `date`/`task_id`/`model`。
 - `unknown_cost`：`call_id`、`reason`、归属 `date`/`task_id`/`model`。
 - 输出不包含提示词、原始响应或其它额外字段。
 
@@ -225,7 +227,8 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。`--no-budgets` �
 
 - 仅离线合成数据与本地计算；未接入任何真实供应商回执格式、真实定价、汇率换算、税费、折扣、退款、免费额度或账单对账。
 - 失败调用按上文显式约定处理（无 usage 视为非计费、有完整 usage 照常计费、部分 usage 计未知）；真实合同可能不同，接入前必须确认。
-- 金额不四舍五入，费率单价上限 6 位小数、每币种分别合计；不提供跨币种折算，也不提供发票级舍入策略。
+- 金额不四舍五入，费率单价上限 6 位小数、每币种分别合计；不提供跨币种折算，也不提供发票级舍入策略。金额累计不依赖调用方 `Decimal` 精度，但输出精度固定为 10^-12 货币单位。
+- 非法行（含时间戳 UTC 溢出、JSON 超大整数）逐行报告并继续核算；不会因单行坏数据中断整批，也不会回显原始内容。
 - 用量仅汇总完整且未冲突的 usage；缓存拆分缺失时不从总输入反推、不部分入账，避免把未知摊成已知。
 - 冲突按首次出现的桶归属并只记一次未知；不尝试合并或仲裁冲突值；状态保存在单次运行内存中，不写数据库、不做幂等持久化。
 - 预算只读展示、不拦截、不降级、不停服务；不实现通知推送、历史预算累计或跨运行预算。
