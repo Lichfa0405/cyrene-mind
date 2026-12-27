@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import decimal
 import io
 import json
 import subprocess
@@ -969,6 +970,7 @@ class RobustnessTests(unittest.TestCase):
             dict(valid, model="bad model!"),
             {key: value for key, value in valid.items() if key != "timestamp"},
             dict(valid, timestamp="2026-03-01T12:00:00"),
+            dict(valid, timestamp="2026-03-01T12:00:00"),
             dict(valid, status="ok"),
             dict(valid, usage="text"),
             dict(valid, usage=[]),
@@ -1022,6 +1024,257 @@ class RobustnessTests(unittest.TestCase):
         )
         self.assertEqual(direct["totals"], loaded["totals"])
         self.assertEqual(len(direct["budget_alerts"]), 1)
+
+
+class Fix01ConflictTests(unittest.TestCase):
+    def test_partial_usage_conflicting_input_tokens_is_conflict_not_replay(self) -> None:
+        rates = make_rates(make_rate())
+        lines = [
+            make_receipt("c1", usage={"input_tokens": 100, "output_tokens": 1}),
+            make_receipt("c1", usage={"input_tokens": 900, "output_tokens": 1}),
+        ]
+        report = ledger(lines, rates)
+        bucket = report["buckets"][0]
+        self.assertEqual(bucket["calls_total"], 1)
+        self.assertEqual(bucket["duplicate_replays"], 0)
+        self.assertEqual(bucket["unknown_cost_calls"], 1)
+        self.assertEqual(bucket["known_cost_calls"], 0)
+        self.assertEqual(bucket["usage_calls"], 0)
+        self.assertEqual(bucket["usage"]["total_input_tokens"], 0)
+        self.assertEqual(bucket["known_cost"], {})
+        self.assertEqual(bucket["unknown_reasons"], {"conflicting_replay": 1})
+        self.assertEqual(len(report["issues"]), 1)
+        issue = report["issues"][0]
+        self.assertEqual(issue["kind"], "conflict")
+        self.assertEqual(issue["fields"], ["usage.input_tokens"])
+        self.assertEqual(issue["lines"], [1, 2])
+
+    def test_input_total_contradiction_without_output_is_invalid_receipt(self) -> None:
+        rates = make_rates(make_rate())
+        usage = {
+            "cache_hit_input_tokens": 10,
+            "cache_miss_input_tokens": 20,
+            "input_tokens": 7,
+        }
+        report = ledger([make_receipt("c1", usage=usage)], rates)
+        self.assertEqual(report["buckets"], [])
+        self.assertEqual(report["totals"]["calls_total"], 0)
+        self.assertEqual(report["totals"]["invalid_lines"], 1)
+        issue = report["issues"][0]
+        self.assertEqual(issue["kind"], "invalid_receipt")
+        self.assertEqual(issue["line"], 1)
+        self.assertIn("input_tokens", issue["reason"])
+        self.assertNotIn("output_missing", json.dumps(report, ensure_ascii=False))
+
+    def test_complete_usage_with_and_without_equivalent_total_is_replay(self) -> None:
+        rates = make_rates(make_rate())
+        without_total = full_usage(100, 200, 300)
+        with_total = dict(without_total, input_tokens=300)
+        lines = [
+            make_receipt("c1", usage=without_total),
+            make_receipt("c1", usage=with_total),
+        ]
+        report = ledger(lines, rates)
+        bucket = report["buckets"][0]
+        self.assertEqual(bucket["calls_total"], 1)
+        self.assertEqual(bucket["duplicate_replays"], 1)
+        self.assertEqual(bucket["unknown_cost_calls"], 0)
+        self.assertEqual(bucket["known_cost_calls"], 1)
+        self.assertEqual(bucket["known_cost"], {"CNY": "0.0006"})
+        self.assertEqual(report["issues"], [])
+
+    def test_partial_usage_exact_replay_with_same_input_total_is_duplicate(self) -> None:
+        rates = make_rates(make_rate())
+        line = make_receipt("c1", usage={"input_tokens": 100, "output_tokens": 1})
+        report = ledger([line, line], rates)
+        bucket = report["buckets"][0]
+        self.assertEqual(bucket["calls_total"], 1)
+        self.assertEqual(bucket["duplicate_replays"], 1)
+        self.assertEqual(bucket["unknown_cost_calls"], 1)
+        self.assertEqual(bucket["unknown_reasons"], {"cache_fields_missing": 1})
+        self.assertEqual(report["issues"][0]["kind"], "unknown_cost")
+
+    def test_partial_usage_input_total_presence_conflict(self) -> None:
+        rates = make_rates(make_rate())
+        lines = [
+            make_receipt("c1", usage={"input_tokens": 100, "output_tokens": 1}),
+            make_receipt("c1", usage={"output_tokens": 1}),
+        ]
+        report = ledger(lines, rates)
+        bucket = report["buckets"][0]
+        self.assertEqual(bucket["calls_total"], 1)
+        self.assertEqual(bucket["duplicate_replays"], 0)
+        self.assertEqual(bucket["unknown_reasons"], {"conflicting_replay": 1})
+        self.assertEqual(report["issues"][0]["fields"], ["usage.input_tokens"])
+
+
+class Fix01PrecisionTests(unittest.TestCase):
+    def test_large_exact_amount_not_truncated_under_precision_three(self) -> None:
+        expected = "1152921504606845822078.495393153025"
+        with decimal.localcontext() as context:
+            context.prec = 3
+            rates = make_rates(make_rate(hit="0", miss="0", output="999999999.999999"))
+            receipt = make_receipt("c1", usage=full_usage(0, 0, 2**60 - 1))
+            report = ledger([receipt], rates)
+        self.assertEqual(report["buckets"][0]["known_cost"], {"CNY": expected})
+        self.assertEqual(report["totals"]["known_cost"], {"CNY": expected})
+
+    def test_sample_rate_1234567_output_exact_under_precision_three(self) -> None:
+        with decimal.localcontext() as context:
+            context.prec = 3
+            rates = make_rates(make_rate(hit="0", miss="0", output="2.00"))
+            receipt = make_receipt("c1", usage=full_usage(0, 0, 1234567))
+            exact = [Budget(task_id="task-a", currency="CNY", limit=Decimal("2.469134"))]
+            below = [Budget(task_id="task-a", currency="CNY", limit=Decimal("2.469133"))]
+            report = ledger([receipt], rates, exact)
+            exceeded = ledger([receipt], rates, below)
+        self.assertEqual(report["buckets"][0]["known_cost"], {"CNY": "2.469134"})
+        self.assertEqual(report["totals"]["known_cost"], {"CNY": "2.469134"})
+        self.assertEqual(report["budget_alerts"][0]["known_cost"], "2.469134")
+        self.assertEqual(report["budget_alerts"][0]["status"], "ok")
+        self.assertEqual(exceeded["budget_alerts"][0]["status"], "exceeded")
+
+    def test_bucket_total_and_budget_compare_exact_under_precision_three(self) -> None:
+        with decimal.localcontext() as context:
+            context.prec = 3
+            rates = make_rates(make_rate(hit="0", miss="0", output="999999999.999999"))
+            lines = [
+                make_receipt("c1", usage=full_usage(0, 0, 2)),
+                make_receipt("c2", usage=full_usage(0, 0, 1)),
+            ]
+            equal_limit = [
+                Budget(task_id="task-a", currency="CNY", limit=Decimal("2999.999999999997"))
+            ]
+            higher_limit = [
+                Budget(task_id="task-a", currency="CNY", limit=Decimal("2999.999999999996"))
+            ]
+            exact = ledger(lines, rates, equal_limit)
+            exceeded = ledger(lines, rates, higher_limit)
+        expected = "2999.999999999997"
+        self.assertEqual(exact["buckets"][0]["known_cost"], {"CNY": expected})
+        self.assertEqual(exact["totals"]["known_cost"], {"CNY": expected})
+        self.assertEqual(exact["budget_alerts"][0]["status"], "ok")
+        self.assertEqual(exceeded["budget_alerts"][0]["status"], "exceeded")
+
+    def test_global_decimal_context_is_not_modified(self) -> None:
+        before = decimal.getcontext().prec
+        with decimal.localcontext() as context:
+            context.prec = 3
+            rates = make_rates(make_rate(hit="0", miss="0", output="2.00"))
+            report = ledger(
+                [make_receipt("c1", usage=full_usage(0, 0, 1234567))], rates
+            )
+        self.assertEqual(report["totals"]["known_cost"], {"CNY": "2.469134"})
+        self.assertEqual(decimal.getcontext().prec, before)
+
+
+class Fix01RobustnessTests(unittest.TestCase):
+    def test_utc_overflow_timestamps_are_reported_and_batch_continues(self) -> None:
+        rates = make_rates(make_rate())
+        lines = [
+            make_receipt(
+                "bad-early",
+                ts="0001-01-01T00:00:00+08:00",
+                usage=full_usage(),
+                prompt="SECRET-PROMPT-SENTINEL",
+            ),
+            make_receipt("good-1", usage=full_usage()),
+            make_receipt("bad-late", ts="9999-12-31T23:00:00-08:00", usage=full_usage()),
+            make_receipt("good-2", usage=full_usage()),
+        ]
+        report = ledger(lines, rates)
+        self.assertEqual(report["totals"]["invalid_lines"], 2)
+        self.assertEqual(report["totals"]["calls_total"], 2)
+        self.assertEqual(report["totals"]["known_cost_calls"], 2)
+        self.assertEqual(report["totals"]["known_cost"], {"CNY": "0.0012"})
+        self.assertEqual(
+            [issue["line"] for issue in report["issues"]],
+            [1, 3],
+        )
+        for issue in report["issues"]:
+            self.assertEqual(issue["kind"], "invalid_receipt")
+            self.assertEqual(issue["reason"], "时间戳转换 UTC 溢出")
+        serialized = json.dumps(report, ensure_ascii=False)
+        self.assertNotIn("0001-01-01", serialized)
+        self.assertNotIn("9999-12-31", serialized)
+        self.assertNotIn("SECRET-PROMPT-SENTINEL", serialized)
+
+    def test_huge_integer_json_line_is_reported_and_batch_continues(self) -> None:
+        rates = make_rates(make_rate())
+        giant = "9" * 4500
+        raw_line = (
+            '{"call_id":"c-big","task_id":"task-a","model":"m-a",'
+            '"timestamp":"2026-03-01T12:00:00Z","status":"success","usage":{'
+            '"cache_hit_input_tokens":'
+            + giant
+            + ',"cache_miss_input_tokens":0,"output_tokens":0}}'
+        )
+        lines = [raw_line, make_receipt("good-1", usage=full_usage())]
+        report = ledger(lines, rates)
+        self.assertEqual(report["totals"]["invalid_lines"], 1)
+        self.assertEqual(report["totals"]["calls_total"], 1)
+        self.assertEqual(report["totals"]["known_cost_calls"], 1)
+        self.assertEqual(report["totals"]["known_cost"], {"CNY": "0.0006"})
+        issue = report["issues"][0]
+        self.assertEqual(issue, {
+            "kind": "invalid_receipt",
+            "line": 1,
+            "reason": "invalid_json: number out of range",
+        })
+        self.assertNotIn(giant, json.dumps(report, ensure_ascii=False))
+
+    def test_huge_integer_rate_and_budget_tables_are_rejected(self) -> None:
+        from experiments.exp02_usage_ledger.usage_ledger import load_budgets
+
+        giant = "9" * 4500
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_rates = Path(tmp) / "rates.json"
+            bad_rates.write_text(
+                '{"rates":[{"model":"m-a","currency":"CNY",'
+                '"effective_from":"2026-03-01T00:00:00Z",'
+                '"cache_hit_input_per_million":"1","cache_miss_input_per_million":"1",'
+                '"output_per_million":' + giant + "}]}",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValidationError):
+                RateTable.load(bad_rates)
+            bad_budgets = Path(tmp) / "budgets.json"
+            bad_budgets.write_text(
+                '{"budgets":[{"task_id":"task-a","currency":"CNY","limit":' + giant + "}]}",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValidationError):
+                load_budgets(bad_budgets)
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = cli.main(["--rates", str(bad_rates)])
+            self.assertEqual(code, 2)
+            self.assertIn("error:", stderr.getvalue())
+
+    def test_rate_table_rejects_utc_overflow_effective_times(self) -> None:
+        with self.assertRaises(ValidationError):
+            make_rates(make_rate(start="0001-01-01T00:00:00+08:00"))
+        with self.assertRaises(ValidationError):
+            make_rates(
+                make_rate(
+                    start="2026-03-01T00:00:00Z",
+                    end="9999-12-31T23:00:00-08:00",
+                )
+            )
+
+    def test_overflow_and_huge_int_lines_do_not_block_later_valid_receipt(self) -> None:
+        rates = make_rates(make_rate())
+        lines = [
+            make_receipt("bad-ts", ts="0001-01-01T00:00:00+08:00", usage=full_usage()),
+            '{"call_id":"bad-json","timestamp":',
+            make_receipt("good-1", usage=full_usage()),
+        ]
+        report = ledger(lines, rates)
+        self.assertEqual(report["totals"]["invalid_lines"], 2)
+        self.assertEqual(report["totals"]["calls_total"], 1)
+        self.assertEqual(report["totals"]["known_cost"], {"CNY": "0.0006"})
+        self.assertEqual([issue["line"] for issue in report["issues"]], [1, 2])
+        self.assertEqual(report["buckets"][0]["date"], "2026-03-01")
 
 
 def parse_utc(value: str) -> Any:
