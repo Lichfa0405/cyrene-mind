@@ -1,49 +1,41 @@
-# Cyrene Mind
+# EXP-08 · 德谬歌管理面板交互原型
 
-> **让 Cyrene 成为一个有连续人生、能成长、也能完成复杂任务的数字人格与智能体。**
-> **公开版说明**
-> 本仓库是原始私有仓库的公开镜像，历史已重置为单个初始提交。
-> 早期提交中含个人身份信息（学号、姓名、住址等），故不随公开版保留；
-> 代码内容与私有仓库 `Cyrene-Mind` 的 main 分支一致，功能不受影响。
+Cyrene Mind 外围独立任务 · 第二版 · 主仓交付 · 可单独交付
 
-Cyrene 能跨会话记得共同经历和关系，在新的对话里说清当时为什么做了一个决定、后来哪里被纠正，以及哪些细节她记不清。她能为复杂任务选择模型和工具、与其他 Agent 协作，并把执行结果归入自己的经历，让积累下来的经验影响下一次的判断。
+请直接完成本单并提交可复核的成果。当前分支仅发布任务书，**禁止基于本分支开发或将此分支合入主线**。
 
-更换模型或交互入口后，Cyrene 仍能延续同一身份、记忆和行为准则。大上下文用于手头的任务，长期经历、关系与状态由可持久化、可追溯的 Core 管理。
+## 目标
 
-## 目标能力
+交付可离线打开的 HTML/CSS/JS 原型，使用合成 JSON 展示作业队列、反思审核、证据对照、模型用量与故障告警。
 
-| 能力 | 想做到的体验 |
-| --- | --- |
-| **身份与关系连续** | 换会话、宿主或模型，仍能延续同一个 Cyrene 和共同历史。重要的人格或关系变化有依据、版本和回滚路径。 |
-| **有证据的长期记忆** | 记得事件、事实、做事方法、情感意义、关系和承诺。能区分当前事实、被纠正的历史与证据不足的细节。 |
-| **跨任务学习与成长** | 一次任务的结果能形成可追溯的经验。之后遇到类似情况，能应用修正后的策略，并说明原因。 |
-| **工具与执行协作** | 能规划复杂工作、使用模型和工具、委派任务并核验结果。外部行动遵守明确的权限边界。 |
+## 实现要求
 
-原始设想中的人格核心管理身份、关系和成长，能力核心管理任务与工具，自我整合把经历和行动连起来。当前工程以纯 Python 模块化 Core 实现数据与决策，通过宿主适配器接入 AstrBot 等入口。Cyrene Memory 承接现有的记忆与注入能力。
+首页优先回答正在做什么、哪里受阻、哪些需要我决定。点击任务展开时间线和证据，支持筛选、待审、拒绝和撤销预览。所有操作只改变页面内存，醒目标出模拟环境。不修改现有页面。
 
-## 当前里程碑
+## 验收
 
-**Stage 3 正在验证 AstrBot 私聊的跨会话可信回忆。** 目前已完成 Core 离线验收、L0 画像快照投影和来源回查测试，也跑通了单账号生产旁路试用并验证回退。试用结束后已回退到旧插件，生产 Shadow 开关已关闭，Core 旁路未启用。首版目标是在明确授权的私聊里延续同一主体，读取更正后的画像，找回有来源的经历，并在证据不足时保守处理。
+提供 1440 和 390 像素视口截图，验证无横向溢出、键盘可操作、长中文与长 ID 换行、空状态、错误、费用未知、暗色对比。禁止外部字体、CDN 和真实接口。无浏览器时注明未测。
 
-| 从哪里开始 | 文档 |
-| --- | --- |
-| 开发、任务和目录 | [项目索引](PROJECT_INDEX.md) · [Agent 协作规则](AGENT_RULES.md) |
-| 架构、阶段计划和决策 | [架构总览](docs/architecture/00-system-overview.md) · [Stage 3 项目书](docs/stages/stage-3/STAGE3_PLAN.md) · [决策记录](docs/decisions/) |
-| 阶段台账和最新验收 | [项目状态台账](PROJECT_STATUS.md) · [交付记录](docs/deliveries/) · [最新试用证据](docs/deliveries/S3-31-data/STAGE3-LIVE-TRIAL-20261206.md) |
-| 如何复跑 | [Core 三绿](#本地开发) · [插件仓库](https://github.com/Lichfa0405/cyrene-memory) |
-| 项目缘起和历史材料 | 见 [项目索引](PROJECT_INDEX.md) 与 `docs/` 下的档案目录（早期私有历史未随公开版保留） |
+## 工作区
 
-本仓库为公开版。真实记忆库留在本机，验收对外使用合成夹具或脱敏结果。首版旁路诊断日志使用脱敏标识（如 SHA-256 摘要）、计数和固定状态代码。
+交付仓库 [Cyrene Mind](https://github.com/Lichfa0405/cyrene-mind)。已按旧版开工时，只移植实验目录，保留作者和来源，勿将 Memory 的提交历史并入 Mind。
 
-## 本地开发
+- [源码基线](https://github.com/Lichfa0405/cyrene-mind/tree/e053e330fcfae5580cab304b16649bc54560533d) 固定为 `e053e330fcfae5580cab304b16649bc54560533d`。开工先读 PROJECT_INDEX.md、PROJECT_STATUS.md 和 AGENT_RULES.md。
+- [Memory 兼容实现](https://github.com/Lichfa0405/cyrene-memory/tree/dc021bad95d6f5da1ff6a46ba5923aaebf1feaf1) 中的 standalone_dashboard.js、Issue #19 仅用于对照。禁止向 Memory 交付本单成果。
+- 以下命令在干净目录执行，external 可以换成执行者代号。如分支已有人领取，请使用个人后缀并告知委托人，不覆盖他人成果。
 
-Core 需要 Python 3.12 或更高版本。以下命令从仓库根目录运行。
-
-```bash
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -e ".[dev]"
-python -m pytest -q
-python -m ruff check .
-python -m mypy src
+```sh
+git clone https://github.com/Lichfa0405/cyrene-mind.git cyrene-dashboard
+cd cyrene-dashboard
+git switch -c agent/external/exp-08-dashboard e053e330fcfae5580cab304b16649bc54560533d
+mkdir -p experiments/exp08_dashboard
 ```
+
+allowed_paths 仅限 `experiments/exp08_dashboard/`，只在其内新增文件。protected_paths 为其余全部目录。独立运行，不依赖其他外围任务的开发分支。不修改根配置、共享依赖、主面板、正式数据库或 CI。仅使用自建合成数据和本地替身，禁止访问真实聊天、凭据、生产服务或付费模型。除公开资料查阅和交付所需 Git 操作外，离线完成。不调用外部 Agent，不安装常驻服务。
+
+## 交付清单
+
+1. 目录内 README 说明输入输出、最小运行命令、边界与移除办法。交付可运行原型、合成样例及可重复的正反例，优先使用标准库。提供一条命令或明确步骤复验。
+2. 附验收记录，列环境、完整命令、预期与实际、失败样本、未验证项和建议接入点。区分实测、模拟与估算。不得用模拟结果宣称生产可用。
+3. 提交前执行 `git diff --check e053e330fcfae5580cab304b16649bc54560533d HEAD` 和 `git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD`，核对变更范围。具备仓库权限时推送独立开发分支并向 `Lichfa0405/cyrene-mind` 的 `main` 开 Draft PR，标题以 [EXP-08] 开头，附本单链接。没有写权限时交付基于固定提交的补丁或仅含本目录的压缩包。
+4. 回复委托人时给出提交 SHA、PR 或补丁、复验方法、实测结果与限制。禁止自行合并、部署、发 Release 或改动任务书分支。
