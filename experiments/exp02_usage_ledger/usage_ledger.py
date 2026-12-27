@@ -14,10 +14,11 @@ SCHEMA_VERSION = "exp02.usage_ledger.v1"
 TOTAL_INPUT_SEMANTICS = (
     "cache_inclusive: total_input_tokens = cache_hit_input_tokens + cache_miss_input_tokens"
 )
-MILLION = Decimal(1_000_000)
+PRICE_SCALE = 1_000_000
+MONEY_SCALE = 1_000_000_000_000
 MAX_TOKENS = 2**60
-MAX_RATE = Decimal("1000000000")
-MAX_BUDGET = Decimal("1000000000000000")
+MAX_RATE_SCALED = 1_000_000_000_000_000
+MAX_BUDGET_SCALED = 1_000_000_000_000_000_000_000
 ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 PRICE_RE = re.compile(r"^[0-9]+(?:\.[0-9]{1,6})?$")
@@ -64,19 +65,30 @@ def parse_timestamp(value: Any, *, allow_date_only: bool = False) -> datetime:
         raise ValidationError("时间戳不是合法 ISO 8601") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValidationError("时间戳必须携带时区偏移")
-    return parsed.astimezone(timezone.utc)
+    try:
+        return parsed.astimezone(timezone.utc)
+    except (OverflowError, ValueError) as exc:
+        raise ValidationError("时间戳转换 UTC 溢出") from exc
 
 
-def _parse_decimal(value: Any, field: str, *, max_value: Decimal) -> Decimal:
+def _parse_price(value: Any, field: str, *, max_scaled: int) -> tuple[Decimal, int]:
     if isinstance(value, bool) or not isinstance(value, (str, int)):
         raise ValidationError(f"{field} 必须是十进制字符串或整数，拒绝浮点数")
     text = value if isinstance(value, str) else str(value)
     if not PRICE_RE.fullmatch(text):
         raise ValidationError(f"{field} 必须是非负数且最多 6 位小数")
-    number = Decimal(text)
-    if not number.is_finite() or number < 0 or number > max_value:
+    whole, _, fraction = text.partition(".")
+    try:
+        scaled = int(whole) * PRICE_SCALE + int((fraction + "000000")[:6])
+    except ValueError as exc:
+        raise ValidationError(f"{field} 超出允许范围") from exc
+    if scaled > max_scaled:
         raise ValidationError(f"{field} 超出允许范围")
-    return number
+    return Decimal(text), scaled
+
+
+def _parse_decimal(value: Any, field: str, *, max_scaled: int) -> Decimal:
+    return _parse_price(value, field, max_scaled=max_scaled)[0]
 
 
 def parse_tokens(value: Any, field: str) -> int:
@@ -95,6 +107,32 @@ def decimal_str(value: Decimal) -> str:
     return rendered
 
 
+def units_to_str(units: int) -> str:
+    """把 10^-12 货币单位的整数累计值渲染为精确十进制字符串。"""
+    if units == 0:
+        return "0"
+    sign = "-" if units < 0 else ""
+    whole, fraction = divmod(abs(units), MONEY_SCALE)
+    if fraction == 0:
+        return f"{sign}{whole}"
+    return f"{sign}{whole}.{fraction:012d}".rstrip("0")
+
+
+def _budget_exceeded(known_units: int, limit: Decimal) -> bool:
+    sign, digits, exponent = limit.as_tuple()
+    if not isinstance(exponent, int):
+        raise ValidationError("预算 limit 非法")
+    numerator = 0
+    for digit in digits:
+        numerator = numerator * 10 + digit
+    if sign:
+        numerator = -numerator
+    shift = exponent + 12
+    if shift >= 0:
+        return known_units > numerator * 10**shift
+    return known_units * 10 ** (-shift) > numerator
+
+
 @dataclass(frozen=True)
 class RateWindow:
     model: str
@@ -104,6 +142,9 @@ class RateWindow:
     cache_hit_input_per_million: Decimal
     cache_miss_input_per_million: Decimal
     output_per_million: Decimal
+    cache_hit_input_scaled: int
+    cache_miss_input_scaled: int
+    output_scaled: int
 
     def covers(self, at: datetime) -> bool:
         if at < self.effective_from:
@@ -152,27 +193,33 @@ class RateTable:
                 effective_to = parse_timestamp(item["effective_to"], allow_date_only=True)
                 if effective_to <= effective_from:
                     raise ValidationError(f"{label}.effective_to 必须晚于 effective_from")
+            hit_rate, hit_scaled = _parse_price(
+                item["cache_hit_input_per_million"],
+                f"{label}.cache_hit_input_per_million",
+                max_scaled=MAX_RATE_SCALED,
+            )
+            miss_rate, miss_scaled = _parse_price(
+                item["cache_miss_input_per_million"],
+                f"{label}.cache_miss_input_per_million",
+                max_scaled=MAX_RATE_SCALED,
+            )
+            output_rate, output_scaled = _parse_price(
+                item["output_per_million"],
+                f"{label}.output_per_million",
+                max_scaled=MAX_RATE_SCALED,
+            )
             windows.append(
                 RateWindow(
                     model=model,
                     currency=currency,
                     effective_from=effective_from,
                     effective_to=effective_to,
-                    cache_hit_input_per_million=_parse_decimal(
-                        item["cache_hit_input_per_million"],
-                        f"{label}.cache_hit_input_per_million",
-                        max_value=MAX_RATE,
-                    ),
-                    cache_miss_input_per_million=_parse_decimal(
-                        item["cache_miss_input_per_million"],
-                        f"{label}.cache_miss_input_per_million",
-                        max_value=MAX_RATE,
-                    ),
-                    output_per_million=_parse_decimal(
-                        item["output_per_million"],
-                        f"{label}.output_per_million",
-                        max_value=MAX_RATE,
-                    ),
+                    cache_hit_input_per_million=hit_rate,
+                    cache_miss_input_per_million=miss_rate,
+                    output_per_million=output_rate,
+                    cache_hit_input_scaled=hit_scaled,
+                    cache_miss_input_scaled=miss_scaled,
+                    output_scaled=output_scaled,
                 )
             )
         return cls(windows)
@@ -187,6 +234,8 @@ class RateTable:
             document = json.loads(raw)
         except json.JSONDecodeError as exc:
             raise ValidationError(f"费率表不是合法 JSON: {exc.msg}") from exc
+        except ValueError as exc:
+            raise ValidationError("费率表不是合法 JSON: 数值超出允许范围") from exc
         return cls.from_document(document)
 
     def lookup(self, model: str, at: datetime) -> Optional[RateWindow]:
@@ -207,6 +256,7 @@ class Receipt:
     cache_hit_input_tokens: Optional[int]
     cache_miss_input_tokens: Optional[int]
     output_tokens: Optional[int]
+    input_tokens: Optional[int]
 
     @property
     def date(self) -> str:
@@ -248,13 +298,16 @@ def parse_receipt(document: Any) -> Receipt:
     for name in USAGE_FIELDS:
         if name in raw_usage:
             values[name] = parse_tokens(raw_usage[name], f"usage.{name}")
+    hit = values["cache_hit_input_tokens"]
+    miss = values["cache_miss_input_tokens"]
+    input_tokens: Optional[int] = None
     if "input_tokens" in raw_usage:
         input_total = parse_tokens(raw_usage["input_tokens"], "usage.input_tokens")
-        hit = values["cache_hit_input_tokens"]
-        miss = values["cache_miss_input_tokens"]
-        if hit is not None and miss is not None and values["output_tokens"] is not None:
+        if hit is not None and miss is not None:
             if input_total != hit + miss:
                 raise ValidationError("usage.input_tokens 与 cache_hit + cache_miss 不一致")
+        else:
+            input_tokens = input_total
     return Receipt(
         call_id=call_id,
         task_id=task_id,
@@ -262,9 +315,10 @@ def parse_receipt(document: Any) -> Receipt:
         timestamp=timestamp,
         status=status,
         usage_present=usage_present,
-        cache_hit_input_tokens=values["cache_hit_input_tokens"],
-        cache_miss_input_tokens=values["cache_miss_input_tokens"],
+        cache_hit_input_tokens=hit,
+        cache_miss_input_tokens=miss,
         output_tokens=values["output_tokens"],
+        input_tokens=input_tokens,
     )
 
 
@@ -288,7 +342,9 @@ def load_budgets_from_document(document: Any) -> list[Budget]:
         currency = item["currency"]
         if not isinstance(currency, str) or not CURRENCY_RE.fullmatch(currency):
             raise ValidationError(f"{label}.currency 必须是 3 位大写字母")
-        limit = _parse_decimal(item["limit"], f"{label}.limit", max_value=MAX_BUDGET)
+        limit = _parse_decimal(
+            item["limit"], f"{label}.limit", max_scaled=MAX_BUDGET_SCALED
+        )
         key = (task_id, currency)
         if key in seen:
             raise ValidationError(f"重复的预算项: {task_id}/{currency}")
@@ -306,6 +362,8 @@ def load_budgets(path: str | Path) -> list[Budget]:
         document = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise ValidationError(f"预算表不是合法 JSON: {exc.msg}") from exc
+    except ValueError as exc:
+        raise ValidationError("预算表不是合法 JSON: 数值超出允许范围") from exc
     return load_budgets_from_document(document)
 
 
@@ -320,7 +378,7 @@ class _BucketAccumulator:
         self.cache_hit = 0
         self.cache_miss = 0
         self.output = 0
-        self.known_cost: dict[str, Decimal] = {}
+        self.known_cost_units: dict[str, int] = {}
         self.unknown_reasons: dict[str, int] = {}
 
 
@@ -336,6 +394,8 @@ def _conflict_fields(first: Receipt, others: Sequence[Receipt]) -> list[str]:
     for name in USAGE_FIELDS:
         if any(getattr(other, name) != getattr(first, name) for other in others):
             fields.append(f"usage.{name}")
+    if any(other.input_tokens != first.input_tokens for other in others):
+        fields.append("usage.input_tokens")
     return fields
 
 
@@ -425,13 +485,16 @@ def _account_receipt(
             model=receipt.model,
         )
         return
-    amount = (
-        Decimal(hit) * rate.cache_hit_input_per_million
-        + Decimal(miss) * rate.cache_miss_input_per_million
-        + Decimal(output) * rate.output_per_million
-    ) / MILLION
+    # 费率已放大 1e6，token × 费率即 10^-12 货币单位的整数金额；全程整数累计不依赖 Decimal 上下文精度。
+    amount_units = (
+        hit * rate.cache_hit_input_scaled
+        + miss * rate.cache_miss_input_scaled
+        + output * rate.output_scaled
+    )
     bucket.known_cost_calls += 1
-    bucket.known_cost[rate.currency] = bucket.known_cost.get(rate.currency, Decimal(0)) + amount
+    bucket.known_cost_units[rate.currency] = (
+        bucket.known_cost_units.get(rate.currency, 0) + amount_units
+    )
 
 
 def _build_budget_alerts(
@@ -440,21 +503,21 @@ def _build_budget_alerts(
 ) -> list[dict[str, Any]]:
     alerts: list[dict[str, Any]] = []
     for budget in sorted(budgets, key=lambda item: (item.task_id, item.currency)):
-        known = Decimal(0)
+        known_units = 0
         unknown_calls = 0
         for (_date, task_id, _model), bucket in accumulators.items():
             if task_id != budget.task_id:
                 continue
-            known += bucket.known_cost.get(budget.currency, Decimal(0))
+            known_units += bucket.known_cost_units.get(budget.currency, 0)
             unknown_calls += bucket.unknown_cost_calls
         alerts.append(
             {
                 "task_id": budget.task_id,
                 "currency": budget.currency,
                 "limit": decimal_str(budget.limit),
-                "known_cost": decimal_str(known),
+                "known_cost": units_to_str(known_units),
                 "unknown_cost_calls": unknown_calls,
-                "status": "exceeded" if known > budget.limit else "ok",
+                "status": "exceeded" if _budget_exceeded(known_units, budget.limit) else "ok",
                 "advisory_only": True,
                 "service_stopped": False,
             }
@@ -482,6 +545,15 @@ def build_ledger(
                     "kind": "invalid_receipt",
                     "line": line_number,
                     "reason": f"invalid_json: {exc.msg}",
+                }
+            )
+            continue
+        except ValueError:
+            issues.append(
+                {
+                    "kind": "invalid_receipt",
+                    "line": line_number,
+                    "reason": "invalid_json: number out of range",
                 }
             )
             continue
@@ -532,7 +604,7 @@ def build_ledger(
     total_hit = 0
     total_miss = 0
     total_output = 0
-    total_known_cost: dict[str, Decimal] = {}
+    total_known_cost_units: dict[str, int] = {}
     total_unknown_reasons: dict[str, int] = {}
 
     for key in sorted(accumulators):
@@ -557,8 +629,8 @@ def build_ledger(
                     "total_input_tokens": total_input,
                 },
                 "known_cost": {
-                    currency: decimal_str(bucket.known_cost[currency])
-                    for currency in sorted(bucket.known_cost)
+                    currency: units_to_str(bucket.known_cost_units[currency])
+                    for currency in sorted(bucket.known_cost_units)
                 },
                 "unknown_reasons": {
                     reason: bucket.unknown_reasons[reason]
@@ -575,8 +647,10 @@ def build_ledger(
         total_hit += bucket.cache_hit
         total_miss += bucket.cache_miss
         total_output += bucket.output
-        for currency, amount in bucket.known_cost.items():
-            total_known_cost[currency] = total_known_cost.get(currency, Decimal(0)) + amount
+        for currency, amount_units in bucket.known_cost_units.items():
+            total_known_cost_units[currency] = (
+                total_known_cost_units.get(currency, 0) + amount_units
+            )
         for reason, count in bucket.unknown_reasons.items():
             total_unknown_reasons[reason] = total_unknown_reasons.get(reason, 0) + count
 
@@ -596,8 +670,8 @@ def build_ledger(
             "total_input_tokens": total_hit + total_miss,
         },
         "known_cost": {
-            currency: decimal_str(total_known_cost[currency])
-            for currency in sorted(total_known_cost)
+            currency: units_to_str(total_known_cost_units[currency])
+            for currency in sorted(total_known_cost_units)
         },
         "unknown_reasons": {
             reason: total_unknown_reasons[reason] for reason in sorted(total_unknown_reasons)
