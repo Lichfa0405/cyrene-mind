@@ -219,3 +219,22 @@ git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD
 4. 人工复核仍只输出清单与原因，无复核 UI/回流；未接入 Core / 生产，也未运行仓库级
    `pytest`/`ruff`/`mypy`；实机为 Python 3.10.11（Windows，离线）。
 5. 未授权且未执行合并、部署、发布或真实记忆读取；PR #16 保持 Draft。
+
+### 9.6 远端提交与全新检出复验
+
+- Fix01 追加提交（基于原远端提交 `d0841c5e6deb0125fde03967627b692207b033a8` 顺序追加，未重写历史）：
+  - `bc1a0c50ef2bb7e1f493e5f9b0203f3348f7ac05`：更新 `memory_eval.py`；
+  - `cc88cbe8bd5798af1e814979ae51409a25f5d8be`：更新 `README.md`、`test_memory_eval.py`；
+  - `bd9c04a2714d9a5d57b96c213bc8ae0d67244ed7`：更新 `ACCEPTANCE.md`。
+- 远端核对：GitHub 分支 `agent/external/exp-07-memory-eval` 与 PR #16 的 `head.sha` 均指向
+  `bd9c04a2714d9a5d57b96c213bc8ae0d67244ed7`；PR 仍为 `draft=true`、`merged=false`。
+  三个代码/测试/README 文件的远端 blob SHA 与本地 `git hash-object` 逐一相等；三个 Fix01
+  提交合计只改 `experiments/exp07_memory_eval/` 下目标文件，未触碰 `samples/`。
+- 全新检出复验：通过 GitHub API 下载该提交完整 tarball，解压到仓库外全新目录
+  `D:\workspace\exp07_fix01_clean_checkout\repo`（非本地工作区复制）；核对
+  `experiments/exp07_memory_eval/` 12 个仓库文件与本地 `diff -rq --exclude=__pycache__`
+  无差异；在该目录执行 `python -X utf8 -m experiments.exp07_memory_eval.verify`，实测
+  `Ran 72 tests`、`OK`、`summary: total=72 failed=0 errors=0 skipped=0`；样例 SHA-256 仍为
+  `44a0594e…`（dataset）与 `cf878e66…`（replies）。
+- 说明：本次追加验收记录后分支远端 `HEAD` 会前进到文档更新提交；代码、测试与样例不再
+  变化，最终远端完整 SHA 以交付回报和 PR #16 为准，并会对最终提交再次执行全新检出复验。
