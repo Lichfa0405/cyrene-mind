@@ -4,6 +4,19 @@ Cyrene Mind 外围独立任务 · 第二版 · 主仓交付 · 可单独交付
 
 请直接完成本单并提交可复核的成果。当前分支仅发布任务书，**禁止基于本分支开发或将此分支合入主线**。
 
+## 交付必须在 GitHub 远端可验
+
+只做本单。交付到 `Lichfa0405/cyrene-mind` 的 `agent/external/exp-06-memory-search`，已占用时按下文规则使用个人后缀。不得只保存在本地。先确认 origin 指向交付仓库，再在开发分支执行以下命令。
+
+```sh
+branch=$(git branch --show-current)
+git push -u origin "HEAD:refs/heads/$branch"
+git rev-parse HEAD
+git ls-remote --exit-code origin "refs/heads/$branch"
+```
+
+核对两个完整 SHA 一致，从远端干净检出该 SHA 重跑验收，确认样例、测试和文档均已跟踪。创建或更新指向 main 的 Draft PR，回读 PR 编号与 head SHA。交付时附仓库、分支、完整 SHA、PR 链接、复跑命令、结果及限制。只有本地提交或表单待提交时不得报已完成。若权限受限，明确报告停在哪一步，保留补丁供接手，不得转做别的任务。
+
 ## 目标
 
 在合成语料上实现项目过滤、关键词与关联边检索，对比纯关键词基线，输出证据编号、来源、有效时间和排序理由。
@@ -37,5 +50,5 @@ allowed_paths 仅限 `experiments/exp06_memory_search/`，只在其内新增文�
 
 1. 目录内 README 说明输入输出、最小运行命令、边界与移除办法。交付可运行原型、合成样例及可重复的正反例，优先使用标准库。提供一条命令或明确步骤复验。
 2. 附验收记录，列环境、完整命令、预期与实际、失败样本、未验证项和建议接入点。区分实测、模拟与估算。不得用模拟结果宣称生产可用。
-3. 提交前执行 `git diff --check e053e330fcfae5580cab304b16649bc54560533d HEAD` 和 `git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD`，核对变更范围。具备仓库权限时推送独立开发分支并向 `Lichfa0405/cyrene-mind` 的 `main` 开 Draft PR，标题以 [EXP-06] 开头，附本单链接。没有写权限时交付基于固定提交的补丁或仅含本目录的压缩包。
-4. 回复委托人时给出提交 SHA、PR 或补丁、复验方法、实测结果与限制。禁止自行合并、部署、发 Release 或改动任务书分支。
+3. 提交前执行 `git diff --check e053e330fcfae5580cab304b16649bc54560533d HEAD` 和 `git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD`，核对变更范围。完成交付须推送独立开发分支并向 `Lichfa0405/cyrene-mind` 的 `main` 开 Draft PR，标题以 [EXP-06] 开头，附本单链接。没有写权限时标记为「远端交付受阻」，提供基于固定提交的补丁或仅含本目录的压缩包。
+4. 回复委托人时给出提交 SHA、PR 链接或受阻说明及补丁、复验方法、实测结果与限制。禁止自行合并、部署、发 Release 或改动任务书分支。
