@@ -2,9 +2,13 @@
 
 统一交付仓库为 [Cyrene Mind](https://github.com/Lichfa0405/cyrene-mind)。Memory 保留兼容实现，旧单停止接新任务。
 
-第一批共 12 单。复制表中任一固定任务单或纯文本链接交给执行者即可。各单独立，允许并行。下方仅记录已复核的交付，未列出的任务请先核对认领情况。
+第一批共 12 单。复制表中任一固定任务单或纯文本链接交给执行者即可。各单独立，允许并行。下方记录交付和复核进度，未列出的任务请先核对认领情况。
 
 **EXP-01 已通过离线原型验收，待集成。** [Draft PR #14](https://github.com/Lichfa0405/cyrene-mind/pull/14) · [验收版本 3e1dca6](https://github.com/Lichfa0405/cyrene-mind/commit/3e1dca6609157a9548ae9652c9b878f0d05686f5) · 36 项自测及 25 组独立检查通过。尚未接入真实模型或生产环境。
+
+**EXP-02 待整改。** [Draft PR #15](https://github.com/Lichfa0405/cyrene-mind/pull/15) · [审计版本 f8f646b](https://github.com/Lichfa0405/cyrene-mind/commit/f8f646b55317df4d4bad08d4dd8289c79359d54e) · 待复验冲突识别、金额精度和异常行隔离。
+
+**EXP-07 已报完成，待核对交付版本。** 暂不重复派单。
 
 | 编号 | 任务分支 | 固定版本 | 供文本客户端读取 | 适合方向 |
 |---|---|---|---|---|
