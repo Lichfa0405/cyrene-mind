@@ -1,0 +1,75 @@
+{
+  "description": "EXP-01 合成模型目录：本地、可信云、普通云三个合成供应方，全部为自建匿名别名，不对应真实厂商或模型。",
+  "providers": [
+    {"provider_id": "prov-local", "tier": "local"},
+    {"provider_id": "prov-trusted", "tier": "trusted_cloud"},
+    {"provider_id": "prov-ordinary", "tier": "ordinary_cloud"}
+  ],
+  "models": [
+    {
+      "alias": "alias-local-strong",
+      "provider_id": "prov-local",
+      "capabilities": ["chat", "summarize", "reason", "code"],
+      "max_data_level": "sensitive",
+      "quality": 86.0,
+      "cost_per_1k": 0.0
+    },
+    {
+      "alias": "alias-local-fast",
+      "provider_id": "prov-local",
+      "capabilities": ["chat", "summarize"],
+      "max_data_level": "sensitive",
+      "quality": 78.0,
+      "cost_per_1k": 0.0
+    },
+    {
+      "alias": "alias-local-lite",
+      "provider_id": "prov-local",
+      "capabilities": ["chat", "summarize"],
+      "max_data_level": "internal",
+      "quality": 72.0,
+      "cost_per_1k": 0.0
+    },
+    {
+      "alias": "alias-local-retired",
+      "provider_id": "prov-local",
+      "capabilities": ["chat"],
+      "max_data_level": "sensitive",
+      "quality": 99.0,
+      "cost_per_1k": 0.0,
+      "enabled": false
+    },
+    {
+      "alias": "alias-trusted-pro",
+      "provider_id": "prov-trusted",
+      "capabilities": ["chat", "summarize", "reason", "code", "vision"],
+      "max_data_level": "sensitive",
+      "quality": 92.0,
+      "cost_per_1k": 1.2
+    },
+    {
+      "alias": "alias-trusted-lite",
+      "provider_id": "prov-trusted",
+      "capabilities": ["chat", "summarize"],
+      "max_data_level": "internal",
+      "quality": 80.0,
+      "cost_per_1k": 0.4
+    },
+    {
+      "alias": "alias-ordinary-max",
+      "provider_id": "prov-ordinary",
+      "capabilities": ["chat", "summarize", "reason", "code", "vision"],
+      "max_data_level": "public",
+      "quality": 97.0,
+      "cost_per_1k": 0.3
+    },
+    {
+      "alias": "alias-ordinary-chat",
+      "provider_id": "prov-ordinary",
+      "capabilities": ["chat", "summarize"],
+      "max_data_level": "public",
+      "quality": 85.0,
+      "cost_per_1k": 0.1
+    }
+  ]
+}
