@@ -43,8 +43,8 @@ INSERT INTO archive_batches VALUES (1,'owner1','committed',2400),(2,'other','com
 CORE_SQL = """
 CREATE TABLE memories(id INTEGER PRIMARY KEY,subject_id TEXT,kind TEXT,created_at TEXT,metadata_json TEXT);
 CREATE TABLE events(id INTEGER PRIMARY KEY,subject_id TEXT,kind TEXT,created_at TEXT);
-INSERT INTO memories VALUES (1,'owner1','episodic','2026-01-01T00:00:00Z','{}'),(2,'owner1','prospective','2026-01-02T00:00:00Z','{"confirmation":"explicit"}'),(3,'other','episodic','2026-01-03T00:00:00Z','{}');
-INSERT INTO events VALUES (1,'owner1','chat','2026-01-04T00:00:00Z'),(2,'other','chat','2026-01-05T00:00:00Z');
+INSERT INTO memories VALUES (1,'owner1','episodic','2026-01-01T00:00:00Z','{}'),(2,'owner1','prospective','2026-01-02T00:00:00Z','{"confirmation":"explicit"}'),(3,'other','episodic','2026-01-03T00:00:00Z','{}'),(4,'local','episodic','2026-01-06T00:00:00Z','{}');
+INSERT INTO events VALUES (1,'owner1','chat','2026-01-04T00:00:00Z'),(2,'other','chat','2026-01-05T00:00:00Z'),(3,'local','chat','2026-01-07T00:00:00Z');
 """
 THINK_SQL = """
 CREATE TABLE thinker_jobs(job_id TEXT PRIMARY KEY,owner TEXT,status TEXT,created_at TEXT);
@@ -77,7 +77,7 @@ class BackendTest(unittest.TestCase):
         make_db(self.db / "thinker.db", THINK_SQL)
         make_db(self.db / "pilot_projects_qq_canary.db", PROJ_SQL)
         self.cfg = root / "prod.json"
-        self.cfg.write_text(json.dumps({"owner_user_id": "owner1"}), encoding="utf-8")
+        self.cfg.write_text(json.dumps({"owner_user_id": "owner1", "subject_id": "owner1"}), encoding="utf-8")
         self.agg = MatrixAggregator(self.db, self.cfg, build_commit="test")
         self.server = make_server(host="127.0.0.1", port=0, static_dir=Path(__file__).resolve().parents[1] / "frontend",
                                   aggregator=self.agg, token="unit-test-token-123456", build_commit="test")
@@ -248,13 +248,67 @@ class BackendTest(unittest.TestCase):
             with self.assertRaises(ValueError): MatrixAggregator(db, cfg)
 
     def test_core_subject_mapping(self):
-        cfg = self.tmp.name and (Path(self.tmp.name) / "prod_subject.json")
-        cfg.write_text(json.dumps({"owner_user_id": "owner1", "subject_id": "other"}), encoding="utf-8")
-        agg = MatrixAggregator(self.db, cfg)
-        core = agg._core_source()
-        self.assertEqual((core["memories"], core["events"]), (1, 1))
-        core_owner = self.agg._core_source()
-        self.assertEqual((core_owner["memories"], core_owner["events"]), (2, 1))
+        cfg = Path(self.tmp.name) / "prod_subject.json"
+        def core_for(settings):
+            cfg.write_text(json.dumps({"owner_user_id": "owner1", **settings}), encoding="utf-8")
+            return MatrixAggregator(self.db, cfg)
+        # Explicit subject_id different from owner; other subjects must be excluded.
+        agg = core_for({"subject_id": "other"})
+        c = agg._core_source()
+        self.assertEqual((c["memories"], c["events"], c["commitments"]["confirmed"]), (1, 1, 0))
+        # Owner and subject differ, owner's rows are not counted.
+        self.assertNotEqual(agg.owner, agg.subject)
+        # Multiple subjects exist; only the selected subject is counted.
+        self.assertEqual((agg._core_source()["memories"], agg._core_source()["events"]), (1, 1))
+        # Owner == subject1 baseline.
+        self.assertEqual((self.agg._core_source()["memories"], self.agg._core_source()["events"]), (2, 1))
+        # Missing key uses the Memory host default "local" (never owner).
+        agg_missing = core_for({})
+        self.assertEqual(agg_missing.subject, "local")
+        c = agg_missing._core_source()
+        self.assertEqual((c["memories"], c["events"]), (1, 1))
+        # Invalid mappings: empty string, null, non-string => Core unavailable.
+        for bad in ("", None, 123, ["owner1"], {"id": "owner1"}):
+            a = core_for({"subject_id": bad})
+            self.assertIsNone(a.subject)
+            with self.assertRaises(DataSourceUnavailable):
+                a._core_source()
+            o = a.overview()
+            self.assertFalse(o["core"]["available"])
+            self.assertIn("core", o["unavailable"])
+
+    def test_token_file_missing_unreadable_invalid_do_not_revoke_and_emergency_file(self):
+        root = Path(self.tmp.name)
+        token_file = root / "token"; token_file.write_text("unit-test-token-123456\n", encoding="utf-8")
+        revoke_file = root / "token.revoke"
+        self.server.token_file = token_file; self.server.revoke_file = revoke_file
+        status, headers, _ = self.login("unit-test-token-123456")
+        self.assertEqual(status, 303); cookie = headers["set-cookie"].split(";", 1)[0]
+        # Deleted token file: existing sessions and in-memory token remain valid.
+        token_file.unlink()
+        self.assertEqual(self.get("/matrix/api/overview", cookie=cookie)[0], 200)
+        self.assertEqual(self.get("/matrix/api/overview", token="unit-test-token-123456")[0], 200)
+        # Short/invalid content: no implicit rotation, no revocation.
+        token_file.write_text("short\n", encoding="utf-8")
+        self.assertEqual(self.get("/matrix/api/overview", cookie=cookie)[0], 200)
+        self.assertEqual(self.login("unit-test-token-123456")[0], 303)
+        # Unreadable token path (directory): still no implicit revocation.
+        token_file.unlink(); token_file.mkdir()
+        self.assertEqual(self.get("/matrix/api/overview", cookie=cookie)[0], 200)
+        self.assertEqual(self.login("unit-test-token-123456")[0], 303)
+        token_file.rmdir()
+        # Explicit emergency revoke sentinel: blocks cookie, Bearer and login.
+        revoke_file.write_text("revoke\n", encoding="utf-8")
+        status, body, _ = self.get("/matrix/api/overview", cookie=cookie)
+        self.assertEqual(status, 403); self.assertIn("auth_revoked", body)
+        self.assertEqual(self.get("/matrix/api/overview", token="unit-test-token-123456")[0], 403)
+        self.assertEqual(self.login("unit-test-token-123456")[0], 403)
+        # Removing sentinel unblocks login, but old sessions stay revoked.
+        revoke_file.unlink()
+        self.assertEqual(self.get("/matrix/api/overview", cookie=cookie)[0], 401)
+        status, headers, _ = self.login("unit-test-token-123456")
+        self.assertEqual(status, 303)
+        self.assertEqual(self.get("/matrix/api/overview", token="unit-test-token-123456")[0], 200)
 
     def test_readonly_no_writes(self):
         files = [self.db / n for n in ("cyrene_memory.db", "core.db", "thinker.db", "pilot_projects_qq_canary.db")]

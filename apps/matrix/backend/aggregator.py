@@ -55,16 +55,21 @@ class MatrixAggregator:
         if not isinstance(settings, dict):
             raise ValueError("production configuration is invalid")
         owner = settings.get("owner_user_id")
-        # Core memories in production are owned by the configured owner subject.
-        # An explicit subject_id overrides it only when present; we never fall
-        # back to a generic namespace or aggregate other subjects.
-        subject = settings.get("subject_id") or owner
         if not isinstance(owner, str) or not owner.strip():
             raise ValueError("owner_user_id is missing")
-        if not isinstance(subject, str) or not subject.strip():
-            raise ValueError("subject_id is invalid")
+        # Match Memory standalone_app.py exactly:
+        #   subject = settings.get("subject_id", "local")
+        # - missing key => "local" (host default, never fall back to owner)
+        # - present but empty / null / non-string => invalid mapping; Core
+        #   must return unavailable rather than guessing another subject.
+        raw_subject = settings.get("subject_id", "local")
+        if isinstance(raw_subject, str) and raw_subject.strip():
+            self.subject = raw_subject
+            self.subject_error = None
+        else:
+            self.subject = None
+            self.subject_error = "subject_mapping_invalid"
         self.owner = owner
-        self.subject = subject
         # Project pilot ownership needs an explicit namespace binding. Without
         # it, account names alone are ambiguous across namespaces and we must
         # return unavailable rather than expose global pilot counts.
@@ -212,6 +217,8 @@ class MatrixAggregator:
             conn.close()
 
     def _core_source(self):
+        if self.subject is None:
+            raise DataSourceUnavailable("core")
         conn = self._connect("core.db", "core")
         try:
             subject = self.subject

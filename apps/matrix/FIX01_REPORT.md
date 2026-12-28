@@ -40,11 +40,11 @@
 - 仅当显式提供 `pilot_owner_namespace`（或 `MATRIX_PILOT_OWNER_NAMESPACE`）且库结构可按 `owner_namespace` + `owner_account`、项目键与 `writer_binding_id` 核实归属时才统计。
 - 缺少 namespace、缺少归属列、缺少绑定表或来源不可用时返回 `available: false`，`projects` / `state_versions` 为 `null`，不展示全局数字。
 - 新增测试覆盖：跨 namespace、跨 account、跨主体 writer binding、缺少 namespace 授权、缺少 owner 配置时拒绝构造聚合器。
-- Core 映射复核：`subject_id` 显式配置优先，未配置时回落到 `owner_user_id`；新增测试验证显式 `subject_id` 覆盖与默认 owner 精确过滤。
+- Core 映射复核（已由 Fix02 修正）：与 Memory 宿主统一为 `settings.get("subject_id", "local")`，缺失默认 `local`，不再回落 `owner_user_id`；无效映射返回 unavailable。
 
 ## 4. 测试结果（本地执行）
 
-- 后端 unittest：9/9 通过（含令牌轮换、退出全部、Secure 显式配置、忽略代理头、项目试点主体隔离、Core 映射）。
+- 后端 unittest：Fix01 时 9/9 通过；Fix02 后 10/10 通过。
 - 前端 smoke：通过（合成夹具；实时视图、静态验收分区、筛选、搜索、弹窗、导出、过期错误态）。
 
 ## 5. 剩余风险

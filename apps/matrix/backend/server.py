@@ -113,12 +113,14 @@ class MatrixServer(ThreadingHTTPServer):
 
     def __init__(self, address, handler, *, static_dir, aggregator, token,
                  allowed_hosts, build_commit="unknown", token_file=None,
-                 secure_cookie=None):
+                 secure_cookie=None, revoke_file=None):
         super().__init__(address, handler)
         self.static_dir = Path(static_dir).resolve()
         self.aggregator = aggregator
         self.token = token
         self.token_file = Path(token_file) if token_file else None
+        self.revoke_file = Path(revoke_file) if revoke_file else None
+        self.auth_revoked = False
         self.allowed_hosts = set(allowed_hosts)
         self.build_commit = build_commit
         self.started_at = time.time()
@@ -128,8 +130,30 @@ class MatrixServer(ThreadingHTTPServer):
             secure_cookie = os.environ.get("MATRIX_COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
         self.secure_cookie = bool(secure_cookie)
 
+    def _check_revoke_file(self):
+        """Explicit emergency revoke sentinel: exists => block all auth + clear sessions."""
+        if not self.revoke_file:
+            return
+        try:
+            revoked = self.revoke_file.exists()
+        except OSError:
+            revoked = False
+        with self.session_lock:
+            if revoked and not self.auth_revoked:
+                self.auth_revoked = True
+                self.sessions.clear()
+                sys.stderr.write("emergency_revoke sessions_revoked auth_blocked\n")
+            elif not revoked and self.auth_revoked:
+                self.auth_revoked = False
+                sys.stderr.write("emergency_revoke_cleared auth_unblocked\n")
+
     def refresh_token(self):
-        """Hot-reload a rotated token file; any token change revokes all sessions."""
+        """Watch rotation + emergency revocation.
+
+        Missing/unreadable/short token files deliberately do NOT revoke
+        existing sessions; use the revoke sentinel for emergency revocation.
+        """
+        self._check_revoke_file()
         if not self.token_file:
             return
         try:
@@ -269,6 +293,8 @@ class MatrixHandler(BaseHTTPRequestHandler):
         sys.stderr.write("forbidden_origin host=%s origin=%s site=%s\n" % (host, origin, site))
 
     def _authenticated(self):
+        if self.server.auth_revoked:
+            return False
         header = self.headers.get("Authorization") or ""
         if header.startswith("Bearer "):
             supplied = header[7:].strip()
@@ -318,6 +344,9 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if not self._origin_ok():
             self._log_origin_rejected()
             self._json(403, {"ok": False, "error": "forbidden_origin"})
+            return
+        if self.server.auth_revoked:
+            self._json(403, {"ok": False, "error": "auth_revoked"})
             return
         values = parse_qs(raw, keep_blank_values=True)
         supplied = (values.get("token") or [""])[0].strip()
@@ -378,6 +407,9 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if not self._origin_ok():
             self._log_origin_rejected()
             self._json(403, {"ok": False, "error": "forbidden_origin"})
+            return
+        if self.server.auth_revoked:
+            self._json(403, {"ok": False, "error": "auth_revoked"})
             return
         if not self._authenticated():
             self._json(401, {"ok": False, "error": "authentication_required"})
@@ -463,14 +495,16 @@ class MatrixHandler(BaseHTTPRequestHandler):
 
 
 def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None,
-                build_commit="unknown", token_file=None, secure_cookie=None):
+                build_commit="unknown", token_file=None, secure_cookie=None,
+                revoke_file=None):
     if allowed_hosts is None:
         actual = port
         allowed_hosts = [f"127.0.0.1:{actual}", f"localhost:{actual}"]
     server = MatrixServer((host, port), MatrixHandler, static_dir=static_dir,
                           aggregator=aggregator, token=token,
                           allowed_hosts=allowed_hosts, build_commit=build_commit,
-                          token_file=token_file, secure_cookie=secure_cookie)
+                          token_file=token_file, secure_cookie=secure_cookie,
+                          revoke_file=revoke_file)
     if port == 0:
         actual = server.server_address[1]
         server.allowed_hosts = {f"127.0.0.1:{actual}", f"localhost:{actual}"}
@@ -487,6 +521,7 @@ def main(argv=None):
     parser.add_argument("--prod-config", default=os.environ.get("MATRIX_PROD_CONFIG", "./cyrene.prod.json"))
     parser.add_argument("--deploy-commit-file", default=os.environ.get("MATRIX_DEPLOY_COMMIT_FILE", ""))
     parser.add_argument("--token-file", default=os.environ.get("MATRIX_TOKEN_FILE", str(Path.home() / ".local/state/cyrene-matrix/token")))
+    parser.add_argument("--revoke-file", default=os.environ.get("MATRIX_REVOKE_FILE", ""))
     parser.add_argument("--allowed-hosts", default=os.environ.get("MATRIX_ALLOWED_HOSTS", ""))
     parser.add_argument("--build-commit", default=os.environ.get("MATRIX_BUILD_COMMIT", "unknown"))
     args = parser.parse_args(argv)
@@ -494,6 +529,7 @@ def main(argv=None):
     token = load_or_create_token(token_path)
     # Env token wins and is fixed; otherwise watch the token file for rotation.
     watch_token_file = None if os.environ.get("MATRIX_ACCESS_TOKEN", "").strip() else token_path
+    revoke_path = Path(args.revoke_file) if args.revoke_file.strip() else token_path.with_name(token_path.name + ".revoke")
     aggregator = MatrixAggregator(
         args.db_dir, args.prod_config,
         deploy_commit_file=args.deploy_commit_file or None,
@@ -505,7 +541,8 @@ def main(argv=None):
         allowed = [x.strip().lower() for x in args.allowed_hosts.split(",") if x.strip()]
     server = make_server(host=args.host, port=args.port, static_dir=args.static_dir,
                          aggregator=aggregator, token=token, allowed_hosts=allowed,
-                         build_commit=args.build_commit, token_file=watch_token_file)
+                         build_commit=args.build_commit, token_file=watch_token_file,
+                         revoke_file=revoke_path)
     if args.port == 0:
         aggregator.listen_port = server.server_address[1]
     print(f"Matrix listening on http://{args.host}:{server.server_address[1]}/", flush=True)

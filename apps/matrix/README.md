@@ -9,7 +9,8 @@
 - 未登录时访问 `/` 只返回独立登录页；`/matrix.js`、`/snapshot.js` 等应用资源和 `/matrix/api/*` 全部拒绝（401），不会下发前端应用或任何数据。
 - 登录成功后由服务端签发随机会话 Cookie：`HttpOnly`、`SameSite=Strict`、默认 30 天；HTTPS 部署需显式设置 `MATRIX_COOKIE_SECURE=1` 才会附加 `Secure`。服务端不信任 `X-Forwarded-Proto` 等未经确认的代理请求头。
 - 访问令牌优先读取 `MATRIX_ACCESS_TOKEN`；否则复用 `MATRIX_TOKEN_FILE` 中已有的令牌（建议权限 0600），仅在文件缺失时生成一次。
-- 支持退出当前会话（`POST /matrix/auth/logout`）、注销全部会话（`POST /matrix/auth/logout-all`，需已认证）。令牌文件支持轮换：原子替换令牌文件后，下一个请求会重新读取新令牌并撤销全部现有会话；使用环境变量令牌时需重启生效。
+- 支持退出当前会话（`POST /matrix/auth/logout`）、注销全部会话（`POST /matrix/auth/logout-all`，需已认证）。令牌文件支持轮换：原子替换为有效令牌文件后，下一个请求会重新读取新令牌并撤销全部现有会话；使用环境变量令牌时需重启生效。
+- 明确边界：删除令牌文件、令牌文件不可读或内容无效（长度不足 16）不会自动撤销已有会话或内存令牌。紧急情况下使用 `MATRIX_REVOKE_FILE` 指定撤销哨兵文件（默认 `<token-file>.revoke`）：文件存在时立即撤销全部会话并禁止 Cookie/Bearer/登录；移除哨兵后恢复，但旧会话不会复活。
 - API 同时接受 `Authorization: Bearer <token>` 供脚本调用。默认仅允许 `127.0.0.1:<port>` 与 `localhost:<port>` 作为 Host；额外域名/地址必须通过 `MATRIX_ALLOWED_HOSTS` 显式配置。
 
 ## 启动 / 停止（示例）
@@ -44,7 +45,7 @@ python3 apps/matrix/backend/server.py \
 
 ### 主体口径
 
-- Memory：`owner_user_id` 精确匹配；Core 使用 `subject_id`，未显式配置时按实际宿主规则回落到 `owner_user_id`，非授权主体事件不计入。
+- Memory：`owner_user_id` 精确匹配；Core 与 Memory 宿主共用同一规则 `subject = settings.get("subject_id", "local")`：缺失键使用 `"local"`，不回落 `owner_user_id`；空字符串、`null`、非字符串视为无效映射，Core 返回 unavailable，不猜测其他主体；多主体并存时只统计解析出的单一 subject。
 - 向量仅统计能通过记录关联到授权主体的行；`layers_total = l0 + l1 + l2`，不叠加事件流/日志/自动事实。
 - 项目试点库：只有显式配置 `pilot_owner_namespace`（或环境变量 `MATRIX_PILOT_OWNER_NAMESPACE`）、且库结构能按 `owner_namespace` + `owner_account` 与 `writer_binding_id` 逐条核实归属时才返回统计；否则返回 `available: false` 与 `projects: null`、`state_versions: null`，不展示全局计数。
 
@@ -61,7 +62,7 @@ python3 -m unittest discover -s apps/matrix/tests -p 'test_*.py'
 cd apps/matrix && node tests/smoke.cjs
 ```
 
-后端测试验证主体隔离、项目试点归属缺失/跨主体隔离、只读无写入、服务端登录页/Cookie/退出与注销全部、令牌轮换、HTTPS Cookie 显式配置、Host/Origin 拒绝、降级和无正文；前端 smoke 使用合成夹具验证实时视图、静态验收分区、异常过期状态、筛选/搜索/弹窗/导出。
+后端测试验证 Core subject 解析边界（显式/缺失/空/null/非字符串/owner≠subject/多主体）、主体隔离、项目试点归属缺失/跨主体隔离、只读无写入、服务端登录页/Cookie/退出与注销全部、令牌轮换、令牌文件删除/不可读/无效不撤销、紧急撤销哨兵、HTTPS Cookie 显式配置、Host/Origin 拒绝、降级和无正文；前端 smoke 使用合成夹具验证实时视图、静态验收分区、异常过期状态、筛选/搜索/弹窗/导出。
 
 ## 回滚
 

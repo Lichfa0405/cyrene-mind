@@ -46,6 +46,8 @@ python3 apps/matrix/backend/server.py \
 ## 令牌轮换与会话失效
 
 - 原子替换 `MATRIX_TOKEN_FILE` 内容（长度至少 16 个字符）；Matrix 在下一次请求时发现令牌变化，自动切换新令牌并清空全部内存会话。
+- 删除令牌文件、文件不可读或内容无效（长度不足 16）不会撤销已有会话或内存令牌；运维不可将其当作紧急撤销手段。
+- 紧急撤销哨兵：在 `MATRIX_REVOKE_FILE`（默认 `<token-file>.revoke`）创建文件即可；存在期间立即清空全部会话并阻断 Cookie、Bearer 与登录，移除后恢复但旧会话不复活。紧急撤销后应同时轮换令牌。
 - 用户主动退出使用 `POST /matrix/auth/logout`；需要撤销所有设备会话时使用已认证的 `POST /matrix/auth/logout-all`。
 - 使用 `MATRIX_ACCESS_TOKEN` 时令牌来自环境，修改后需重启 Matrix；环境变量优先于令牌文件。
 
