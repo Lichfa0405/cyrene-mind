@@ -216,9 +216,9 @@ class CursorHTTP(unittest.TestCase):
                     schema_before=c.execute("SELECT name,sql FROM sqlite_master WHERE type='index' ORDER BY name").fetchall()
                 traces=[]
                 original=sqlite3.connect
-                def traced(*args,**kwargs):
-                    conn=original(*args,**kwargs)
-                    conn.set_trace_callback(traces.append)
+                def traced(*args, _original=original, _traces=traces, **kwargs):
+                    conn=_original(*args,**kwargs)
+                    conn.set_trace_callback(_traces.append)
                     return conn
                 with patch("sqlite3.connect",side_effect=traced):
                     begin=time.monotonic()

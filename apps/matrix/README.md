@@ -1,6 +1,6 @@
 # Cyrene Matrix 02C
 
-独立的只读矩阵宿主：Python 标准库 HTTP 服务同源提供前端页面与 `/matrix/api/*` 聚合接口。它不依赖 AstrBot 页面、不复用生产 bridge token、不将令牌写入前端。02C 新增时间轴、分类浏览、检索、详情和来源追溯的记忆中心，正文入口默认关闭；仍不提供任务执行、编辑、删除、正文批量导出或写回。
+独立的只读矩阵宿主：Python 标准库 HTTP 服务同源提供前端页面与 `/matrix/api/*` 聚合接口。它不依赖 AstrBot 页面、不复用生产 bridge token、不将令牌写入前端。02C 新增时间轴、分类浏览、检索、详情和来源追溯的记忆中心，正文入口默认关闭。浏览器优先使用有界游标续读，旧页号接口仅作兼容；不修改生产数据库或索引。仍不提供任务执行、编辑、删除、正文批量导出或写回。
 
 启用正文必须使用显式授权配置、Secure Cookie 和本机监听，通过可信 HTTPS 入口访问；合成演示、完整接口、隐私边界与回滚见 [Matrix-02C 记忆中心](docs/MATRIX-02C.md)。
 
@@ -47,8 +47,8 @@ python3 apps/matrix/backend/server.py \
 
 ### 主体口径
 
-- Memory：`owner_user_id` 精确匹配；Core 与 Memory 宿主共用同一规则 `subject = settings.get("subject_id", "local")`：缺失键使用 `"local"`，不回落 `owner_user_id`；空字符串、`null`、非字符串视为无效映射，Core 返回 unavailable，不猜测其他主体；多主体并存时只统计解析出的单一 subject。
-- 向量仅统计能通过记录关联到授权主体的行；`layers_total = l0 + l1 + l2`，不叠加事件流/日志/自动事实。
+- Memory：`owner_user_id` 按 TEXT 类型及 BINARY 精确匹配；Core 与 Memory 宿主共用同一规则 `subject = settings.get("subject_id", "local")`：缺失键使用 `"local"`，不回落 `owner_user_id`；空字符串、`null`、非字符串视为无效映射，Core 返回 unavailable，不猜测其他主体；多主体并存时只统计解析出的单一 subject。
+- 向量没有独立主体列，仅统计能通过 event/L0/L1/L2 来源记录关联到授权主体的行；正文接口不返回向量/元数据；`layers_total = l0 + l1 + l2`，不叠加事件流/日志/自动事实。旧自动事实最近时间字段改为安全的 first_seen 最大值（旧库缺字段时为未知），不会使用可跨主体污染的 last_seen；正文事实则使用经证实的来源事件时间。
 - 项目试点库：只有显式配置 `pilot_owner_namespace`（或环境变量 `MATRIX_PILOT_OWNER_NAMESPACE`）、且库结构能按 `owner_namespace` + `owner_account` 与 `writer_binding_id` 逐条核实归属时才返回统计；否则 `projects: null`、`state_versions: null`，不展示全局计数。
 - 模块状态统一为 `ok` / `not_configured` / `unavailable`：未配置可选模块（如未配置 `pilot_owner_namespace` 的项目试点库）返回 `not_configured`，不触发全局降级；已配置但故障返回 `unavailable`，在 `health.degraded` 与 `overview.degraded` 中一致触发降级；模块正常但无业务记录时状态仍为 `ok`，数量为 0。
 

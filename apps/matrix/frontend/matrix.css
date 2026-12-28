@@ -13,3 +13,5 @@
 .mem-top-actions{display:flex;align-items:center;gap:8px}#memory-overview{scroll-margin-top:88px}
 
 .mem-results,.mem-detail{scroll-margin-top:84px}
+
+.mem-paging-note{font-size:12px;color:var(--muted);margin:0 0 10px}

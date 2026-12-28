@@ -330,7 +330,7 @@ const memoryKinds={
 }
 const memoryRoles={user:'用户',assistant:'助手',system:'系统',tool:'工具',other:'其他来源'}
 const memoryRelations={verified_raw_event:'已核验原文/事件',verified_batch_input:'已核验批次原料',stored_fact_event:'已存事实来源事件',source:'来源事件',source_event:'来源事件',raw:'来源原文',raw_event:'来源原文',related:'关联记忆',reflection:'反思关系',archive:'归档关系'}
-const memoryCenter={root:null,generation:0,abort:null,enabled:false,query:null,fields:null,result:null,detail:null,sources:null,status:null,cats:null}
+const memoryCenter={root:null,generation:0,abort:null,enabled:false,query:null,fields:null,result:null,detail:null,sources:null,status:null,cats:null,cursorMode:false,cursorHistory:[],cursorNext:null,cursorPage:1,cursorTotal:null,cursorCategories:null,cursorSources:null}
 function memNode(tag,cls='',value){
  const el=document.createElement(tag)
  if(cls)el.className=cls
@@ -378,7 +378,7 @@ function clearMemoryCenter(){
  // Clear detached form values and result text before discarding the tree.
  if(memoryCenter.fields)for(const field of Object.values(memoryCenter.fields))field.value=''
  memoryCenter.root?.replaceChildren()
- Object.assign(memoryCenter,{root:null,abort:null,enabled:false,query:null,fields:null,result:null,detail:null,sources:null,status:null,cats:null})
+ Object.assign(memoryCenter,{root:null,abort:null,enabled:false,query:null,fields:null,result:null,detail:null,sources:null,status:null,cats:null,cursorMode:false,cursorHistory:[],cursorNext:null,cursorPage:1,cursorTotal:null,cursorCategories:null,cursorSources:null})
 }
 function memStart(){
  memoryCenter.abort?.abort()
@@ -407,7 +407,7 @@ async function memRequest(ticket,path,payload){
   memoryCenter.root=root;memDisabled(root,body?.error==='memory_authorization_unavailable');return null
  }
  if(!res.ok||!body||body.ok!==true){
-  const error=new Error('memory_request_failed');error.status=res.status;throw error
+  const error=new Error('memory_request_failed');error.status=res.status;error.invalidCursor=body?.error==='invalid_cursor';throw error
  }
  return body
 }
@@ -432,6 +432,7 @@ async function mountMemoryCenter(root){
   if(!response||!memCurrent(ticket))return
   if(response.enabled!==true){memDisabled(root);return}
   memoryCenter.enabled=true
+  memoryCenter.cursorMode=response.cursor_pagination===true
   memBuild(root,response)
   await memSearch(1)
  }catch(e){
@@ -446,6 +447,7 @@ function memBuild(root,cap){
  top.append(memNode('h2','','个人记忆浏览'),topActions)
  box.append(top,memNode('p','','时间轴 · 分类 · 关键词搜索 · 来源追溯。日期与记录时间均使用 UTC；仅显示当前授权主体。'))
  const cats=memNode('div','mem-categories');box.append(cats)
+ box.append(memNode('p','mem-paging-note',memoryCenter.cursorMode?'游标翻页 · 按稳定排序续读，首次计数仅供参考。后续数据变化可能影响结果。':'旧版服务 · 当前使用页码翻页。'))
  const form=memNode('form','mem-filters');form.autocomplete='off'
  const q=memNode('input');q.type='search';q.placeholder='搜索记忆内容';q.maxLength=200;q.autocomplete='off';q.spellcheck=false
  const start=memNode('input');start.type='date';start.autocomplete='off'
@@ -498,12 +500,30 @@ function memSources(sources){
 }
 function memQuery(){
  const f=memoryCenter.fields
- return {q:f.q.value.trim(),start:f.start.value||null,end:f.end.value||null,kind:f.kind.value||'all',source:f.source.value||null,page:1,limit:20}
+ return {q:f.q.value.trim(),start:f.start.value||null,end:f.end.value||null,kind:f.kind.value||'all',source:f.source.value||null,limit:20}
 }
 async function memSearch(page,useCurrent=false){
  if(!memoryCenter.enabled)return
  const query=useCurrent?{...memoryCenter.query}:memQuery()
- query.page=page
+ const cursorMode=memoryCenter.cursorMode
+ // All cursor tokens and count metadata are transient, tied to one exact query.
+ // To continue, replay only the server-issued boundary. Never infer a cursor,
+ // never fall back to OFFSET on invalid/expired cursor errors.
+ let history=memoryCenter.cursorHistory.slice()
+ let cursor=null
+ if(!useCurrent){
+  page=1;history=[null]
+  Object.assign(memoryCenter,{cursorHistory:[null],cursorNext:null,cursorPage:1,cursorTotal:null,cursorCategories:null,cursorSources:null})
+ }else if(cursorMode){
+  if(page===memoryCenter.cursorPage+1&&memoryCenter.cursorNext){
+   cursor=memoryCenter.cursorNext
+   history=history.slice(0,memoryCenter.cursorPage)
+   history.push(cursor)
+  }else if(page>0&&page<memoryCenter.cursorPage&&page<=history.length){
+   cursor=history[page-1]
+   history=history.slice(0,page)
+  }else return
+ }
  memoryCenter.query=query
  const ticket=memStart()
  memoryCenter.result.replaceChildren();memoryCenter.result.hidden=false
@@ -511,25 +531,55 @@ async function memSearch(page,useCurrent=false){
  if(query.start&&query.end&&query.start>query.end){memStatus('开始日期不能晚于结束日期。');return}
  memStatus('正在查询…')
  try{
-  const data=await memRequest(ticket,'search',query)
+  const payload=cursorMode?{...query,pagination:'cursor',cursor}:{...query,page}
+  const data=await memRequest(ticket,'search',payload)
   if(!data||!memCurrent(ticket))return
-  memCategories(data.categories);memSources(data.sources)
-  memRenderResults(data,query)
+  if(cursorMode){
+   if(typeof data.has_more!=='boolean'||(data.has_more?(typeof data.next_cursor!=='string'||data.next_cursor.length===0||data.next_cursor===cursor):data.next_cursor!==null))throw new Error('invalid_cursor_response')
+   memoryCenter.cursorPage=page
+   memoryCenter.cursorHistory=history
+   memoryCenter.cursorNext=data.has_more?data.next_cursor:null
+   if(page===1){
+    memoryCenter.cursorTotal=Number.isSafeInteger(data.total)&&data.total>=0?data.total:null
+    memoryCenter.cursorCategories=Array.isArray(data.categories)?data.categories:[]
+    memoryCenter.cursorSources=Array.isArray(data.sources)?data.sources:[]
+   }else if(Array.isArray(data.categories)){
+    // Continuations report availability only. Retain counts from first page,
+    // but do not keep a count for a source that is now unavailable.
+    memoryCenter.cursorCategories=data.categories.map(c=>{
+     const first=memoryCenter.cursorCategories?.find(x=>x?.category===c.category)
+     return c.available===true&&first?.available===true?{...c,count:first.count}:c
+    })
+   }
+   memCategories(memoryCenter.cursorCategories);memSources(memoryCenter.cursorSources)
+  }else{memCategories(data.categories);memSources(data.sources)}
+  memRenderResults(data,query,page)
   if(useCurrent)memoryCenter.result.scrollIntoView({behavior:'auto',block:'start'})
  }catch(e){
   if(!memCurrent(ticket))return
-  memStatus(e.status===400?'筛选条件无效，请检查后重试。':'查询失败或数据源不可用。未展示旧正文。')
+  if(cursorMode&&e.invalidCursor){
+   memoryCenter.cursorHistory=[];memoryCenter.cursorNext=null;memoryCenter.cursorTotal=null
+   memoryCenter.cursorCategories=null;memoryCenter.cursorSources=null;memoryCenter.cursorPage=1
+   memoryCenter.query=null
+   for(const f of Object.values(memoryCenter.fields))f.value=''
+   memoryCenter.fields.kind.value='all'
+   memCategories([]);memSources([])
+   memStatus('游标已失效，已清除筛选和正文。请重新从第一页查询。')
+   memoryCenter.result.append(memButton('重新查询',()=>memSearch(1)))
+  }else memStatus(e.status===400?'筛选条件无效，请检查后重试。':'查询失败或数据源不可用。未展示旧正文。')
  }
 }
-function memRenderResults(data,query){
+function memRenderResults(data,query,requestedPage){
  const results=memoryCenter.result
  const rows=Array.isArray(data.items)?data.items:[]
- const total=Number.isSafeInteger(data.total)&&data.total>=0?data.total:null
- const page=Number.isSafeInteger(data.page)&&data.page>0?data.page:query.page
+ const cursorMode=memoryCenter.cursorMode
+ const total=cursorMode?memoryCenter.cursorTotal:Number.isSafeInteger(data.total)&&data.total>=0?data.total:null
+ const page=cursorMode?requestedPage:Number.isSafeInteger(data.page)&&data.page>0?data.page:requestedPage
  const limit=Number.isSafeInteger(data.limit)&&data.limit>0?data.limit:query.limit
  const last=total===null?null:Math.max(1,Math.ceil(total/limit))
- memStatus(total===null?'当前结果 '+rows.length+' 条':'共 '+fmt(total)+' 条 · 第 '+page+' / '+last+' 页')
- if(!rows.length)results.append(memNode('p','note',total===0?'没有符合条件的记忆。请调整筛选范围。':'当前页没有记录或当前来源不可用。'))
+ if(cursorMode)memStatus((total===null?'当前结果 '+rows.length+' 条':'首次计数 '+fmt(total)+' 条')+' · 第 '+page+' 页')
+ else memStatus(total===null?'当前结果 '+rows.length+' 条':'共 '+fmt(total)+' 条 · 第 '+page+' / '+last+' 页')
+ if(!rows.length)results.append(memNode('p','note',total===0&&page===1?'没有符合条件的记忆。请调整筛选范围。':'当前页没有记录或当前来源不可用。'))
  let lastDate=''
  for(const row of rows){
   const date=memDate(row.created_at||row.updated_at)?.slice(0,10)||'日期未记录'
@@ -546,7 +596,7 @@ function memRenderResults(data,query){
  }
  const nav=memNode('div','mem-pagination')
  const prev=memButton('上一页',()=>memSearch(page-1,true));prev.disabled=page<=1
- const next=memButton('下一页',()=>memSearch(page+1,true));next.disabled=last!==null?page>=last:rows.length<limit
+ const next=memButton('下一页',()=>memSearch(page+1,true));next.disabled=cursorMode?!memoryCenter.cursorNext:last!==null?page>=last:rows.length<limit
  nav.append(prev,memNode('span','muted','第 '+page+' 页'),next);results.append(nav)
 }
 function memDetailClose(){

@@ -112,7 +112,11 @@ def _owned(alias: str, column: str) -> str:
 
 
 def _numeric(expr: str) -> str:
-    return f"CASE WHEN typeof({expr}) IN ('integer','real') THEN {expr} END"
+    # Non-finite REAL values cannot be serialized into a stable cursor,
+    # and were already displayed as unknown. Sort them with other unknowns.
+    return (f"CASE WHEN typeof({expr})='integer' OR "
+            f"(typeof({expr})='real' AND {expr} BETWEEN -1.7976931348623157e308 "
+            f"AND 1.7976931348623157e308) THEN {expr} END")
 
 
 def _text(value, max_chars: int = MAX_DETAIL) -> str:
@@ -153,6 +157,38 @@ def _int(value, minimum, maximum):
     if type(value) is not int or not minimum <= value <= maximum:
         raise ValueError("invalid_pagination")
     return value
+
+
+def _cursor_seek(anchor, kind):
+    """Return a constant SQL seek predicate and validated, bound frontier."""
+    if anchor is None:
+        return None, []
+    if type(anchor) is not dict or set(anchor) != {"time", "category", "id"}:
+        raise ValueError("invalid_cursor")
+    stamp, category, ident = anchor["time"], anchor["category"], anchor["id"]
+    if (stamp is not None and not (
+            type(stamp) is int and -9223372036854775808 <= stamp <= 9223372036854775807
+            or type(stamp) is float and math.isfinite(stamp))):
+        raise ValueError("invalid_cursor")
+    if (type(category) is not str or category not in SOURCES
+            or kind != "all" and category != kind
+            or type(ident) is not str or not 0 < len(ident) <= 200 or "\x00" in ident):
+        raise ValueError("invalid_cursor")
+    try:
+        ident.encode("utf-8")
+    except UnicodeError:
+        raise ValueError("invalid_cursor") from None
+    # Matches ORDER BY timestamp DESC (NULL last), category ASC, id DESC.
+    # The last tuple is a strict boundary, including for the NULL partition.
+    tie = "(category COLLATE BINARY>? COLLATE BINARY OR " \
+          "(category COLLATE BINARY=? COLLATE BINARY AND id COLLATE BINARY<? COLLATE BINARY))"
+    clock = "COALESCE(created,updated)"
+    if stamp is None:
+        return f"({clock} IS NULL AND {tie})", [category, category, ident]
+    return (
+        f"({clock} IS NULL OR {clock}<? OR ({clock}=? AND {tie}))",
+        [stamp, stamp, category, category, ident],
+    )
 
 
 def _positive_id(value):
@@ -220,16 +256,20 @@ class MemoryCenter:
             result["auto_facts"] = False
         return result
 
-    def _metadata(self, conn, available):
+    def _metadata(self, conn, available, *, include_counts=True):
         categories = []
         for kind, src in SOURCES.items():
             count = None
-            if available[kind]:
+            if include_counts and available[kind]:
                 count = conn.execute("SELECT COUNT(*) FROM (" + _source_sql(kind, src) + ")",
                                      (self.owner,)).fetchone()[0]
             categories.append({"category": kind, "available": available[kind], "count": count,
                                "status": "available" if available[kind] else "unavailable",
                                **({"coverage": "verified_event_only"} if kind == "auto_facts" else {})})
+        if not include_counts:
+            # First-page counts and source choices are a snapshot. Continuations
+            # carry only category availability (no repeated expensive scans).
+            return categories, []
         source_values = set(kind for kind in SOURCES if available[kind] and kind != "event_stream")
         if available["event_stream"]:
             source_values.update(
@@ -262,7 +302,15 @@ class MemoryCenter:
             "event_time": _timestamp(row["event_time"]),
         }
 
-    def records(self, *, q="", start=None, end=None, kind="all", source=None, page=1, limit=20):
+    def records(self, *, q="", start=None, end=None, kind="all", source=None, page=1, limit=20,
+                cursor_mode=False, anchor=None):
+        """List bounded records. Cursor mode uses an internal trusted seek anchor.
+
+        The HTTP server owns opaque token issuance/validation. No cursor state
+        is persisted in Memory; each call takes an independent read snapshot.
+        The first page alone computes counts. Existing numbered pages remain
+        compatible for callers that did not opt into cursor mode.
+        """
         if type(kind) is not str or (kind != "all" and kind not in SOURCES):
             raise ValueError("invalid_kind")
         if type(q) is not str or len(q) > MAX_QUERY or "\x00" in q:
@@ -273,6 +321,10 @@ class MemoryCenter:
             raise ValueError("invalid_source")
         page = _int(page, 1, MAX_PAGE)
         limit = _int(limit, 1, MAX_LIMIT)
+        if type(cursor_mode) is not bool or (cursor_mode and page != 1) or (not cursor_mode and anchor is not None):
+            raise ValueError("invalid_pagination")
+        seek, seek_values = _cursor_seek(anchor, kind) if cursor_mode else (None, [])
+        first_page = not cursor_mode or anchor is None
         lower = _date(start)
         upper = _date(end, inclusive_end=True)
         upper_inclusive = type(end) is str and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", end)
@@ -297,25 +349,52 @@ class MemoryCenter:
         where = " WHERE " + " AND ".join(predicates) if predicates else ""
         with self._read() as conn:
             available = self._available(conn)
-            categories, sources = self._metadata(conn, available)
+            categories, sources = self._metadata(conn, available, include_counts=first_page)
             selected = [k for k in SOURCES if available[k] and (kind == "all" or kind == k)]
-            items, total = [], 0
+            items, total = [], 0 if first_page else None
+            next_anchor, has_more = None, False
             if selected:
                 union = " UNION ALL ".join(_source_sql(k, SOURCES[k]) for k in selected)
                 args = [self.owner] * len(selected) + params
-                total = conn.execute("SELECT COUNT(*) FROM (" + union + ")" + where, args).fetchone()[0]
+                if first_page:
+                    total = conn.execute("SELECT COUNT(*) FROM (" + union + ")" + where, args).fetchone()[0]
+                row_where = where
+                if seek is not None:
+                    row_where += (" AND " if where else " WHERE ") + seek
+                    args += seek_values
                 sql = ("SELECT category,id,substr(role,1,64) AS role,substr(source,1,200) AS source,"
                        "substr(record_type,1,200) AS record_type, "
                        + ("substr(COALESCE(body,''),max(1,instr(lower(COALESCE(body,'')),lower(?))-80),?) AS body, " if q else "substr(COALESCE(body,''),1,?) AS body, ") +
                        "length(COALESCE(body,'')) AS body_length,"
-                       " created,updated,event_time FROM (" + union + ")" + where +
+                       " created,updated,event_time,COALESCE(created,updated) AS sort_time FROM (" + union + ")" + row_where +
                        " ORDER BY COALESCE(created,updated) DESC, category COLLATE BINARY ASC,"
-                       " id COLLATE BINARY DESC LIMIT ? OFFSET ?")
+                       " id COLLATE BINARY DESC LIMIT ?" + ("" if cursor_mode else " OFFSET ?"))
                 preview_args = [q, PREVIEW] if q else [PREVIEW]
-                rows = conn.execute(sql, [*preview_args, *args, limit, (page - 1) * limit]).fetchall()
+                page_args = [limit + 1] if cursor_mode else [limit, (page - 1) * limit]
+                rows = conn.execute(sql, [*preview_args, *args, *page_args]).fetchall()
+                if cursor_mode:
+                    # Public source schema keys make (category,id) unique.
+                    # If a malformed table or duplicate join violates that
+                    # contract at the frontier, keyset paging would silently
+                    # lose identical tuples. Inspect the extra row as well.
+                    positions = {(row["sort_time"], row["category"], row["id"]) for row in rows}
+                    if len(positions) != len(rows):
+                        raise DataSourceUnavailable("memory")
+                    has_more = len(rows) > limit
+                    rows = rows[:limit]
+                    if has_more:
+                        frontier = rows[-1]
+                        next_anchor = {"time": frontier["sort_time"], "category": frontier["category"],
+                                       "id": frontier["id"]}
+                        # Fail closed if a malformed source somehow escaped
+                        # the expected schema and cannot form a valid anchor.
+                        _cursor_seek(next_anchor, kind)
                 items = [self._record(row) for row in rows]
-            return {"items": items, "total": total, "page": page, "limit": limit,
-                    "categories": categories, "sources": sources}
+            payload = {"items": items, "total": total, "page": page, "limit": limit,
+                       "categories": categories, "sources": sources}
+            if cursor_mode:
+                payload.update(has_more=has_more, next_anchor=next_anchor)
+            return payload
 
     def _owned_row(self, conn, table, owner_field, id_field, id_value, required, text_limit=None):
         if not {owner_field, id_field, *required} <= _fields(conn, table):

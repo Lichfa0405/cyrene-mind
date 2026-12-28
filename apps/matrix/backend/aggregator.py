@@ -21,6 +21,12 @@ class DataSourceUnavailable(RuntimeError):
         self.source = source
 
 
+def _exact_text(field):
+    # Field names are compile-time identifiers supplied only by fixed queries,
+    # never request data. Prevent legacy NOCASE/numeric-affinity matches.
+    return f"typeof({field})='text' AND {field} COLLATE BINARY=? COLLATE BINARY"
+
+
 def _iso(value):
     if value is None:
         return None
@@ -83,7 +89,7 @@ class MatrixAggregator:
         if not path.is_file():
             raise DataSourceUnavailable(source)
         try:
-            conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2.0)
+            conn = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2.0)
             conn.execute("PRAGMA query_only=ON")
             conn.execute("PRAGMA busy_timeout=3000")
             conn.execute("PRAGMA foreign_keys=ON")
@@ -101,9 +107,9 @@ class MatrixAggregator:
         try:
             owner = self.owner
             def count(table):
-                return int(self._scalar(conn, f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", (owner,)) or 0)
+                return int(self._scalar(conn, f"SELECT COUNT(*) FROM {table} WHERE " + _exact_text("user_id"), (owner,)) or 0)
             def latest(table, col):
-                return _iso(self._scalar(conn, f"SELECT MAX({col}) FROM {table} WHERE user_id = ?", (owner,)))
+                return _iso(self._scalar(conn, f"SELECT MAX({col}) FROM {table} WHERE " + _exact_text("user_id"), (owner,)))
             layers = {
                 "l0": count("l0_profile"),
                 "l1": count("l1_working"),
@@ -112,16 +118,20 @@ class MatrixAggregator:
             }
             # Explicitly scoped: embeddings have no user_id of their own.  Count
             # only rows whose referenced record belongs to the authorized owner.
-            embed_sql = """
+            embed_sql = f"""
                 SELECT COUNT(*) FROM embeddings e
-                WHERE (e.record_type = 'event' AND EXISTS (
-                         SELECT 1 FROM event_stream s WHERE s.id = e.record_id AND s.user_id = ?))
-                   OR (e.record_type = 'l0' AND EXISTS (
-                         SELECT 1 FROM l0_profile s WHERE s.id = e.record_id AND s.user_id = ?))
-                   OR (e.record_type = 'l1' AND EXISTS (
-                         SELECT 1 FROM l1_working s WHERE s.id = e.record_id AND s.user_id = ?))
-                   OR (e.record_type = 'l2' AND EXISTS (
-                         SELECT 1 FROM l2_events s WHERE s.id = e.record_id AND s.user_id = ?))
+                WHERE (typeof(e.record_type)='text' AND e.record_type COLLATE BINARY = 'event' AND EXISTS (
+                         SELECT 1 FROM event_stream s WHERE typeof(e.record_id)='integer'
+                         AND typeof(s.id)='integer' AND s.id = e.record_id AND {_exact_text('s.user_id')}))
+                   OR (typeof(e.record_type)='text' AND e.record_type COLLATE BINARY = 'l0' AND EXISTS (
+                         SELECT 1 FROM l0_profile s WHERE typeof(e.record_id)='integer'
+                         AND typeof(s.id)='integer' AND s.id = e.record_id AND {_exact_text('s.user_id')}))
+                   OR (typeof(e.record_type)='text' AND e.record_type COLLATE BINARY = 'l1' AND EXISTS (
+                         SELECT 1 FROM l1_working s WHERE typeof(e.record_id)='integer'
+                         AND typeof(s.id)='integer' AND s.id = e.record_id AND {_exact_text('s.user_id')}))
+                   OR (typeof(e.record_type)='text' AND e.record_type COLLATE BINARY = 'l2' AND EXISTS (
+                         SELECT 1 FROM l2_events s WHERE typeof(e.record_id)='integer'
+                         AND typeof(s.id)='integer' AND s.id = e.record_id AND {_exact_text('s.user_id')}))
             """
             embeddings = int(self._scalar(conn, embed_sql, (owner, owner, owner, owner)) or 0)
             latest_embedding = _iso(self._scalar(
@@ -135,6 +145,12 @@ class MatrixAggregator:
                 "auto_facts": count("auto_facts"),
                 "embeddings": embeddings,
             }
+            # auto_facts global UNIQUE(kind,value) allows another subject to
+            # update last_seen, hits, surface and event_id without replacing the
+            # original owner. Only the original first_seen is safe to count
+            # as an owner-associated time. Old schemas may omit it.
+            fact_columns = {row[1] for row in conn.execute("PRAGMA table_info(auto_facts)")}
+            latest_fact = latest("auto_facts", "first_seen") if "first_seen" in fact_columns else None
             latest_updates = {
                 "events": latest("event_stream", "created_at"),
                 "l0": latest("l0_profile", "updated_at"),
@@ -143,7 +159,7 @@ class MatrixAggregator:
                 "relationship": latest("relationship_state", "updated_at"),
                 "tasks": latest("tasks", "updated_at"),
                 "raw_logs": latest("raw_logs", "created_at"),
-                "auto_facts": latest("auto_facts", "last_seen"),
+                "auto_facts": latest_fact,
                 "embeddings": latest_embedding,
             }
             # Layers_total intentionally excludes event stream/raw/auto facts so
@@ -164,7 +180,7 @@ class MatrixAggregator:
         conn = self._connect("cyrene_memory.db", "memory")
         try:
             rows = conn.execute(
-                "SELECT status, COUNT(*) FROM tasks WHERE user_id = ? GROUP BY status",
+                "SELECT status, COUNT(*) FROM tasks WHERE " + _exact_text("user_id") + " GROUP BY status",
                 (self.owner,),
             ).fetchall()
             out = {"active": 0, "paused": 0, "done": 0, "other": 0}
@@ -173,7 +189,7 @@ class MatrixAggregator:
                 out[key] += int(amount)
             out["total"] = sum(v for k, v in out.items() if k != "total")
             out["latest_update"] = _iso(self._scalar(
-                conn, "SELECT MAX(updated_at) FROM tasks WHERE user_id = ?", (self.owner,)))
+                conn, "SELECT MAX(updated_at) FROM tasks WHERE " + _exact_text("user_id"), (self.owner,)))
             return out
         except DataSourceUnavailable:
             raise
@@ -187,26 +203,26 @@ class MatrixAggregator:
         try:
             owner = self.owner
             rows = conn.execute(
-                "SELECT state, COUNT(*) FROM reflection_batches WHERE user_id = ? GROUP BY state",
+                "SELECT state, COUNT(*) FROM reflection_batches WHERE " + _exact_text("user_id") + " GROUP BY state",
                 (owner,)).fetchall()
             states = {str(k): int(v) for k, v in rows}
             reflection = {
                 "total": sum(states.values()),
                 "states": states,
-                "mode": self._scalar(conn, "SELECT mode FROM reflection_control WHERE owner = ? LIMIT 1", (owner,)),
-                "active_work": int(self._scalar(conn, "SELECT COUNT(*) FROM reflection_work WHERE owner = ?", (owner,)) or 0),
+                "mode": self._scalar(conn, "SELECT mode FROM reflection_control WHERE " + _exact_text("owner") + " LIMIT 1", (owner,)),
+                "active_work": int(self._scalar(conn, "SELECT COUNT(*) FROM reflection_work WHERE " + _exact_text("owner"), (owner,)) or 0),
                 "latest_update": _iso(self._scalar(
-                    conn, "SELECT MAX(updated_at) FROM reflection_batches WHERE user_id = ?", (owner,))),
+                    conn, "SELECT MAX(updated_at) FROM reflection_batches WHERE " + _exact_text("user_id"), (owner,))),
             }
             arch_rows = conn.execute(
-                "SELECT state, COUNT(*) FROM archive_batches WHERE user_id = ? GROUP BY state",
+                "SELECT state, COUNT(*) FROM archive_batches WHERE " + _exact_text("user_id") + " GROUP BY state",
                 (owner,)).fetchall()
             archive_states = {str(k): int(v) for k, v in arch_rows}
             archives = {
                 "total": sum(archive_states.values()),
                 "states": archive_states,
                 "latest_update": _iso(self._scalar(
-                    conn, "SELECT MAX(created_at) FROM archive_batches WHERE user_id = ?", (owner,))),
+                    conn, "SELECT MAX(created_at) FROM archive_batches WHERE " + _exact_text("user_id"), (owner,))),
             }
             return reflection, archives
         except DataSourceUnavailable:
@@ -224,13 +240,13 @@ class MatrixAggregator:
             subject = self.subject
             def grouped(sql):
                 return {str(k): int(v) for k, v in conn.execute(sql, (subject,)).fetchall()}
-            memory_kinds = grouped("SELECT kind, COUNT(*) FROM memories WHERE subject_id = ? GROUP BY kind")
-            event_kinds = grouped("SELECT kind, COUNT(*) FROM events WHERE subject_id = ? GROUP BY kind")
+            memory_kinds = grouped("SELECT kind, COUNT(*) FROM memories WHERE " + _exact_text("subject_id") + " GROUP BY kind")
+            event_kinds = grouped("SELECT kind, COUNT(*) FROM events WHERE " + _exact_text("subject_id") + " GROUP BY kind")
             memories = sum(memory_kinds.values())
             events = sum(event_kinds.values())
             confirmed = int(self._scalar(
                 conn,
-                "SELECT COUNT(*) FROM memories WHERE subject_id = ? AND kind = 'prospective' "
+                "SELECT COUNT(*) FROM memories WHERE " + _exact_text("subject_id") + " AND kind = 'prospective' "
                 "AND json_extract(COALESCE(metadata_json, '{}'), '$.confirmation') = 'explicit'",
                 (subject,)) or 0)
             return {
@@ -240,9 +256,9 @@ class MatrixAggregator:
                 "events": events,
                 "event_kinds": event_kinds,
                 "latest_memory": _iso(self._scalar(
-                    conn, "SELECT MAX(created_at) FROM memories WHERE subject_id = ?", (subject,))),
+                    conn, "SELECT MAX(created_at) FROM memories WHERE " + _exact_text("subject_id"), (subject,))),
                 "latest_event": _iso(self._scalar(
-                    conn, "SELECT MAX(created_at) FROM events WHERE subject_id = ?", (subject,))),
+                    conn, "SELECT MAX(created_at) FROM events WHERE " + _exact_text("subject_id"), (subject,))),
                 "commitments": {"confirmed": confirmed, "available": True},
             }
         except DataSourceUnavailable:

@@ -8,6 +8,7 @@ import ipaddress
 import json
 import mimetypes
 import os
+import re
 import secrets
 import signal
 import sqlite3
@@ -51,6 +52,15 @@ MEMORY_DETAIL = "/matrix/api/memory-center/detail"
 MEMORY_ROUTES = {MEMORY_CAPABILITIES, MEMORY_SEARCH, MEMORY_DETAIL}
 MEMORY_SEARCH_KEYS = frozenset({"q", "start", "end", "kind", "source", "page", "limit"})
 MEMORY_MAX_BODY = 8192
+CURSOR_TTL_SECONDS = 15 * 60
+CURSOR_CAPACITY = 1024
+CURSOR_PATTERN = re.compile(r"[A-Za-z0-9_-]{32}\.[0-9a-f]{64}")
+CURSOR_FILTER_DEFAULTS = {"q": "", "start": None, "end": None, "kind": "all", "source": None, "limit": 20}
+
+
+class InvalidCursor(ValueError):
+    """A cursor is invalid, expired, evicted, or belongs to another context."""
+
 
 COOKIE_NAME = "matrix_session"
 SESSION_MAX_AGE = 30 * 24 * 3600
@@ -185,6 +195,13 @@ class MatrixServer(ThreadingHTTPServer):
         self.sessions = {}
         self.session_lock = threading.Lock()
         self.secure_cookie = bool(secure_cookie)
+        # Process-local registry only. Tokens contain a random nonce and MAC,
+        # not search text, owner IDs, timestamps or raw record identifiers.
+        self.cursor_secret = secrets.token_bytes(32)
+        self.cursor_entries = {}
+        self.cursor_clock = time.monotonic
+        self.cursor_ttl = CURSOR_TTL_SECONDS
+        self.cursor_capacity = CURSOR_CAPACITY
 
     def _check_revoke_file(self):
         """Explicit emergency revoke sentinel: exists => block all auth + clear sessions."""
@@ -201,6 +218,7 @@ class MatrixServer(ThreadingHTTPServer):
                 self.auth_revoked = True
                 self.auth_generation += 1
                 self.sessions.clear()
+                self.cursor_entries.clear()
                 sys.stderr.write("emergency_revoke sessions_revoked auth_blocked\n")
             elif not revoked and self.auth_revoked:
                 self.auth_revoked = False
@@ -232,12 +250,14 @@ class MatrixServer(ThreadingHTTPServer):
                 self.token = raw
                 self.auth_generation += 1
                 self.sessions.clear()
+                self.cursor_entries.clear()
                 sys.stderr.write("token_rotated sessions_revoked\n")
 
     def revoke_all_sessions(self):
         with self.session_lock:
             self.auth_generation += 1
             self.sessions.clear()
+            self.cursor_entries.clear()
 
     def memory_owner_current(self):
         # The only authorized owner is bound at server startup. Revoking or
@@ -253,7 +273,59 @@ class MatrixServer(ThreadingHTTPServer):
             if not allowed and not self.memory_owner_invalid:
                 self.memory_owner_invalid = True
                 self.auth_generation += 1
+                self.cursor_entries.clear()
             return not self.memory_owner_invalid
+
+    def _cursor_mac(self, value):
+        return hmac.digest(self.cursor_secret, value, "sha256").hex()
+
+    def cursor_principal(self, mechanism, credential):
+        # Different cookie sessions and Bearer credentials are distinct, even
+        # for the same owner. Never retain the raw credential in a cursor entry.
+        return self._cursor_mac(b"principal\0" + mechanism.encode("ascii") + b"\0" + credential.encode("utf-8"))
+
+    def cursor_filter_fingerprint(self, filters):
+        payload = json.dumps({"owner": self.memory_owner, "filters": filters},
+                             sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+        return self._cursor_mac(b"filters\0" + payload)
+
+    def _prune_cursors_locked(self, now):
+        for nonce, entry in tuple(self.cursor_entries.items()):
+            if entry[0] <= now:
+                del self.cursor_entries[nonce]
+
+    def cursor_anchor(self, token, fingerprint, auth):
+        if not isinstance(token, str) or not CURSOR_PATTERN.fullmatch(token):
+            raise InvalidCursor()
+        nonce, signature = token.split(".", 1)
+        correct = self._cursor_mac(b"cursor\0" + nonce.encode("ascii"))
+        if not hmac.compare_digest(signature, correct):
+            raise InvalidCursor()
+        with self.session_lock:
+            self._prune_cursors_locked(self.cursor_clock())
+            entry = self.cursor_entries.get(nonce)
+            if (entry is None or entry[1] != auth or self.auth_generation != auth[0]
+                    or not hmac.compare_digest(entry[2], fingerprint)
+                    or self.auth_revoked or self.memory_owner_invalid):
+                raise InvalidCursor()
+            return dict(entry[3])
+
+    def issue_cursor(self, anchor, fingerprint, auth):
+        with self.session_lock:
+            if self.auth_generation != auth[0] or self.auth_revoked or self.memory_owner_invalid:
+                raise InvalidCursor()
+            now = self.cursor_clock()
+            self._prune_cursors_locked(now)
+            # FIFO bound keeps per-process memory finite even if a client
+            # repeatedly requests first pages. Eviction never falls back to
+            # offset pagination or extends another token's lifetime.
+            while len(self.cursor_entries) >= self.cursor_capacity:
+                del self.cursor_entries[next(iter(self.cursor_entries))]
+            nonce = secrets.token_urlsafe(24)
+            while nonce in self.cursor_entries:
+                nonce = secrets.token_urlsafe(24)
+            self.cursor_entries[nonce] = (now + self.cursor_ttl, auth, fingerprint, dict(anchor))
+            return nonce + "." + self._cursor_mac(b"cursor\0" + nonce.encode("ascii"))
 
     def _create_session_locked(self):
         sid = secrets.token_urlsafe(32)
@@ -553,7 +625,8 @@ class MatrixHandler(BaseHTTPRequestHandler):
             cookie_ok = bool(sid) and server.sessions.get(sid, 0) > int(time.time())
             if not bearer_ok and not cookie_ok:
                 return None, 401, "authentication_required"
-            return server.auth_generation, 200, None
+            principal = server.cursor_principal("bearer", supplied) if bearer_ok else server.cursor_principal("cookie", sid)
+            return (server.auth_generation, principal), 200, None
 
     def _memory_error(self, status, code):
         self._json(status, {"ok": False, "error": code})
@@ -586,6 +659,31 @@ class MatrixHandler(BaseHTTPRequestHandler):
             raise ValueError("object required")
         return result
 
+    def _memory_records(self, center, body, auth):
+        if not body.keys() <= MEMORY_SEARCH_KEYS | {"pagination", "cursor"}:
+            raise ValueError("unknown filter")
+        mode = body.pop("pagination", "offset")
+        if mode == "offset":
+            if "cursor" in body:
+                raise ValueError("cursor requires cursor pagination")
+            return center.records(**body)
+        if mode != "cursor" or "page" in body:
+            raise ValueError("invalid pagination")
+        token = body.pop("cursor", None)
+        filters = {**CURSOR_FILTER_DEFAULTS, **body}
+        fingerprint = self.server.cursor_filter_fingerprint(filters)
+        anchor = None if token is None else self.server.cursor_anchor(token, fingerprint, auth)
+        result = center.records(**filters, cursor_mode=True, anchor=anchor)
+        # The adapter frontier is trusted internal data, never a client field.
+        # Deliberately strip it (and the useless offset page number).
+        next_anchor = result.pop("next_anchor")
+        result.pop("page", None)
+        has_more = result.get("has_more")
+        if type(has_more) is not bool or (has_more and not isinstance(next_anchor, dict)) or (not has_more and next_anchor is not None):
+            raise RuntimeError("invalid internal cursor result")
+        result["next_cursor"] = self.server.issue_cursor(next_anchor, fingerprint, auth) if has_more else None
+        return result
+
     def _handle_memory_center(self, path):
         # Early response must not leave unread bytes on a keep-alive socket.
         self.close_connection = True
@@ -612,17 +710,28 @@ class MatrixHandler(BaseHTTPRequestHandler):
         try:
             center = self.server.memory_center
             if path == MEMORY_CAPABILITIES:
-                result = {**center.capabilities(), "enabled": True}
+                result = {**center.capabilities(), "enabled": True, "cursor_pagination": True}
             else:
                 body = self._memory_json_body()
                 if path == MEMORY_SEARCH:
-                    if not body.keys() <= MEMORY_SEARCH_KEYS:
-                        raise ValueError("unknown filter")
-                    result = center.records(**body)
+                    result = self._memory_records(center, body, generation)
                 else:
                     if set(body) != {"kind", "id"}:
                         raise ValueError("invalid detail")
                     result = {"item": center.detail(body["kind"], body["id"])}
+        except InvalidCursor:
+            # An observed revoke during a slow cursor query is an auth
+            # failure, not merely a pagination error. Otherwise keep malformed,
+            # expired, evicted and mismatched tokens indistinguishable.
+            if not self.server.memory_owner_current():
+                return self._memory_error(403, "memory_authorization_unavailable")
+            self.server.refresh_token()
+            current, status, code = self._memory_auth_generation()
+            if code:
+                return self._memory_error(status, code)
+            if current != generation:
+                return self._memory_error(403, "memory_authorization_unavailable")
+            return self._memory_error(400, "invalid_cursor")
         except (ValueError, UnicodeError, TimeoutError, RecursionError, TypeError):
             return self._memory_error(400, "invalid_request")
         except LookupError:
