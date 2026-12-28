@@ -14,9 +14,10 @@
 ```sh
 cd /root/matrix-02a-20261228/mind
 MATRIX_TOKEN_FILE=/root/matrix-02b-20261228/runtime/matrix.token \
+MATRIX_ALLOWED_HOSTS=127.0.0.1:18766,localhost:18766,192.168.31.79:18766,192.168.31.79,cyrene-mind.ego093.cn \
 MATRIX_BUILD_COMMIT=$(git rev-parse --short HEAD) \
 python3 apps/matrix/backend/server.py \
-  --host 127.0.0.1 --port 18766 \
+  --host 0.0.0.0 --port 18766 \
   --db-dir /root/cyrene-prod/data \
   --prod-config /root/cyrene-prod/app/cyrene.prod.json \
   --deploy-commit-file /root/cyrene-prod/app/DEPLOYED_COMMIT.txt
@@ -43,9 +44,11 @@ python3 apps/matrix/backend/server.py \
 - 验收记录来自 `snapshot.js`（R2.5-03A 静态记录），与实时区域严格区分；生产模式禁用合成数据回退。
 - 接口失败时保留上次成功数据并标记“数据过期”，无数据时显示“数据异常/未登录”；不回退到示例数值。
 
-## 局域网 / 反代子域（待确认后应用）
+## 局域网 / 反代子域（已配置）
 
-现有子域均走 Caddy 80 端口反代。`cyrene-mind.ego093.cn` 当前尚无 DNS 记录；添加 `cyrene-mind` 的 AAAA 记录（与 `astrbot.ego093.cn` 相同）后，在 `/etc/caddy/Caddyfile` 追加：
+Matrix 已监听 `0.0.0.0:18766`（仅 IPv4），并允许 Host `192.168.31.79` / `192.168.31.79:18766` 与 `cyrene-mind.ego093.cn`。局域网可直接访问 `http://192.168.31.79/`（Caddy 80）或 `http://192.168.31.79:18766/`。
+
+Caddy 已添加 `cyrene-mind.ego093.cn`（80 端口）和 `192.168.31.79`（80 端口）两个反代 site，配置已校验并 reload，原 Caddyfile 备份为 `/etc/caddy/Caddyfile.bak-matrix02b-*`。`cyrene-mind.ego093.cn` 目前仍缺少 DNS 记录；添加 `cyrene-mind` 的 AAAA 记录（与 `astrbot.ego093.cn` 相同）后域名即可解析。已写入的配置段为：
 
 ```caddy
 http://cyrene-mind.ego093.cn {
@@ -58,7 +61,7 @@ http://cyrene-mind.ego093.cn {
 }
 ```
 
-本次未修改生产 Caddy/防火墙/自启；得到确认并补 DNS 后再应用。若不接子域，可临时用 SSH 端口转发 `ssh -L 18766:127.0.0.1:18766 <host>`。
+本次仅修改 Caddy 配置并 reload；未修改防火墙或自启。DNS 记录需在域名解析服务商处补上。
 
 ## 检查
 

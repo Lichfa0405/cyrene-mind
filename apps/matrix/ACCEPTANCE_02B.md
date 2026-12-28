@@ -24,7 +24,7 @@
 
 ## 生产影响
 - Memory standalone 8765 与 AstrBot 进程保持 up；未修改生产配置、未启用 R2.4、未改 thinker_review。
-- 本次未修改 Caddy、防火墙或自启；`cyrene-mind.ego093.cn` 目前 DNS 未解析，已在 README 给出与现有子域一致的 Caddy 反代段，待补 AAAA 记录并确认后应用。
+- Caddy 已添加 `cyrene-mind.ego093.cn` 与局域网 IP `192.168.31.79` 的 80 端口反代并 reload，原配置已备份；Matrix 改为监听 `0.0.0.0:18766`，局域网 `http://192.168.31.79/`、`http://192.168.31.79:18766/` 均已实测返回登录页并可完成 Cookie 登录/API 访问。未修改防火墙或自启；域名仍需补 DNS AAAA 记录。
 
 ## 页面截图与限制
 - 已生成 `screenshots/matrix02b_home.png`、`screenshots/matrix02b_memory.png`（实时数据，桌面 1440px）及 `screenshots/matrix02b_login.png`（不透明登录页）。
