@@ -1,0 +1,14 @@
+{
+  "schema_version": "exp03.agent_catalog.task.v1",
+  "task_id": "task-synth-044",
+  "project_id": "proj-synth-atlas",
+  "data_level": "internal",
+  "required_model_capabilities": ["text", "image_understanding"],
+  "required_tool_capabilities": ["code_execution"],
+  "concurrency_needed": 1,
+  "deadline": "2026-04-10T09:00:00Z",
+  "estimated_duration_seconds": 600,
+  "cost_currency": "CNY",
+  "priority": "urgent",
+  "requested_by": "synth-operator"
+}

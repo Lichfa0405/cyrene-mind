@@ -1,0 +1,96 @@
+{
+  "schema_version": "exp03.agent_catalog.selection.v1",
+  "mode": "advisory_only",
+  "dispatch_executed": false,
+  "task_id": "task-synth-044",
+  "project_id": "proj-synth-atlas",
+  "evaluated_at": "2026-04-10T08:00:00Z",
+  "task": {
+    "data_level": "internal",
+    "required_model_capabilities": [
+      "image_understanding",
+      "text"
+    ],
+    "required_tool_capabilities": [
+      "code_execution"
+    ],
+    "concurrency_needed": 1,
+    "deadline": "2026-04-10T09:00:00Z",
+    "estimated_duration_seconds": 600,
+    "cost_currency": "CNY"
+  },
+  "manual_urgency": {
+    "requested": true,
+    "requested_by": "synth-operator",
+    "bypasses_authorization": false,
+    "bypasses_filters": false,
+    "note": "manual urgency never relaxes license, authorization, data-level, capability, health, concurrency, deadline or quota checks"
+  },
+  "outcome": "no_eligible_candidate",
+  "selected": null,
+  "ranked_candidates": [],
+  "rejected": [
+    {
+      "executor_id": "ex-urgent-license-mismatch",
+      "platform": {
+        "id": "agg-ivory",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "license_not_allowed"
+      ],
+      "details": {
+        "license_not_allowed": {
+          "license_id": "lic-synth-borealis-only",
+          "project_id": "proj-synth-atlas"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-urgent-not-granted",
+      "platform": {
+        "id": "direct-nova",
+        "kind": "direct"
+      },
+      "model": {
+        "id": "synth-vision-1"
+      },
+      "reasons": [
+        "authorization_missing"
+      ],
+      "details": {
+        "authorization_missing": {
+          "project_id": "proj-synth-atlas",
+          "status": "active"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-urgent-revoked",
+      "platform": {
+        "id": "agg-velvet",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-1"
+      },
+      "reasons": [
+        "authorization_revoked"
+      ],
+      "details": {
+        "authorization_revoked": {
+          "status": "revoked",
+          "revoked_at": "2026-04-09T12:00:00Z"
+        }
+      }
+    }
+  ],
+  "counts": {
+    "total_executors": 3,
+    "eligible": 0,
+    "rejected": 3
+  }
+}

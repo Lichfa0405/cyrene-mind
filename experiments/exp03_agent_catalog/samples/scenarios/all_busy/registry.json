@@ -1,0 +1,40 @@
+{
+  "schema_version": "exp03.agent_catalog.registry.v1",
+  "as_of": "2026-04-10T08:00:00Z",
+  "freshness_policy": {
+    "health_max_age_seconds": 900,
+    "quota_max_age_seconds": 3600
+  },
+  "executors": [
+    {
+      "executor_id": "ex-busy-orbit-vision",
+      "platform": {"id": "agg-orbit", "kind": "aggregator"},
+      "model": {"id": "synth-vision-1", "capabilities": ["text", "image_understanding"]},
+      "tools": {"capabilities": ["code_execution"]},
+      "license": {"id": "lic-synth-open", "allowed_projects": ["proj-synth-atlas"]},
+      "max_data_level": "internal",
+      "health": {"status": "healthy", "checked_at": "2026-04-10T07:55:00Z"},
+      "concurrency": {"limit": 2, "in_use": 2},
+      "availability": {"next_available_at": null},
+      "quota": {"kind": "credits", "balance": "100", "expires_at": "2026-04-10T08:40:00Z", "checked_at": "2026-04-10T07:50:00Z"},
+      "cost": {"estimated": "1.00", "currency": "CNY"},
+      "history": {"success_rate": "0.95", "sample_size": 50},
+      "authorization": {"status": "active", "granted_projects": ["proj-synth-atlas"], "revoked_at": null}
+    },
+    {
+      "executor_id": "ex-busy-nova-vision",
+      "platform": {"id": "direct-nova", "kind": "direct"},
+      "model": {"id": "synth-vision-1", "capabilities": ["text", "image_understanding"]},
+      "tools": {"capabilities": ["code_execution"]},
+      "license": {"id": "lic-synth-open", "allowed_projects": ["proj-synth-atlas"]},
+      "max_data_level": "confidential",
+      "health": {"status": "healthy", "checked_at": "2026-04-10T07:58:00Z"},
+      "concurrency": {"limit": 1, "in_use": 1},
+      "availability": {"next_available_at": null},
+      "quota": {"kind": "balance", "balance": "60", "expires_at": "2026-04-10T10:00:00Z", "checked_at": "2026-04-10T07:55:00Z"},
+      "cost": {"estimated": "1.20", "currency": "CNY"},
+      "history": {"success_rate": "0.96", "sample_size": 80},
+      "authorization": {"status": "active", "granted_projects": ["proj-synth-atlas"], "revoked_at": null}
+    }
+  ]
+}
