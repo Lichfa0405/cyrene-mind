@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 import json
+import os
 import socket
 import sqlite3
 import time
@@ -64,6 +65,13 @@ class MatrixAggregator:
             raise ValueError("subject_id is invalid")
         self.owner = owner
         self.subject = subject
+        # Project pilot ownership needs an explicit namespace binding. Without
+        # it, account names alone are ambiguous across namespaces and we must
+        # return unavailable rather than expose global pilot counts.
+        pilot_ns = os.environ.get("MATRIX_PILOT_OWNER_NAMESPACE") or settings.get("pilot_owner_namespace")
+        if pilot_ns is not None and (not isinstance(pilot_ns, str) or not pilot_ns.strip()):
+            raise ValueError("pilot_owner_namespace is invalid")
+        self.pilot_owner_namespace = pilot_ns.strip() if isinstance(pilot_ns, str) else None
 
     def _connect(self, filename, source):
         path = (self.db_dir / filename).resolve()
@@ -270,17 +278,65 @@ class MatrixAggregator:
         finally:
             conn.close()
 
+    @staticmethod
+    def _project_unavailable(reason):
+        return {
+            "available": False,
+            "source": "pilot_canary",
+            "projects": None,
+            "state_versions": None,
+            "reason": reason,
+        }
+
     def _projects_source(self):
+        # The pilot database stores projects under (owner_namespace,
+        # owner_account) and state versions under writer_binding_id. Counts are
+        # only exposed when the owner namespace is explicitly authorized and
+        # every counted version can be tied to an owner binding in the same
+        # project. Missing/ambiguous ownership => unavailable, never global totals.
+        namespace = self.pilot_owner_namespace
+        if not namespace:
+            return self._project_unavailable("ownership_unconfirmed")
         try:
             conn = self._connect("pilot_projects_qq_canary.db", "projects")
             try:
-                projects = int(self._scalar(conn, "SELECT COUNT(*) FROM projects") or 0)
-                versions = int(self._scalar(conn, "SELECT COUNT(*) FROM state_versions") or 0)
-                return {"available": True, "source": "pilot_canary", "projects": projects, "state_versions": versions}
+                tables = {row[0] for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()}
+                if not {"projects", "state_versions", "binding_events"}.issubset(tables):
+                    return self._project_unavailable("schema_unconfirmed")
+                pcols = {row[1] for row in conn.execute("PRAGMA table_info(projects)").fetchall()}
+                svcols = {row[1] for row in conn.execute("PRAGMA table_info(state_versions)").fetchall()}
+                bcols = {row[1] for row in conn.execute("PRAGMA table_info(binding_events)").fetchall()}
+                if not {"project_key", "owner_namespace", "owner_account"}.issubset(pcols):
+                    return self._project_unavailable("schema_unconfirmed")
+                if not {"project_key", "writer_binding_id"}.issubset(svcols):
+                    return self._project_unavailable("schema_unconfirmed")
+                if not {"binding_id", "namespace", "account", "project_key"}.issubset(bcols):
+                    return self._project_unavailable("schema_unconfirmed")
+                projects = int(self._scalar(
+                    conn,
+                    "SELECT COUNT(*) FROM projects WHERE owner_namespace = ? AND owner_account = ?",
+                    (namespace, self.owner),
+                ) or 0)
+                versions = int(self._scalar(
+                    conn,
+                    """SELECT COUNT(*) FROM state_versions sv
+                       JOIN projects p ON p.project_key = sv.project_key
+                       JOIN binding_events b ON b.binding_id = sv.writer_binding_id
+                       WHERE p.owner_namespace = ? AND p.owner_account = ?
+                         AND b.namespace = ? AND b.account = ?
+                         AND b.project_key = sv.project_key""",
+                    (namespace, self.owner, namespace, self.owner),
+                ) or 0)
+                return {"available": True, "source": "pilot_canary",
+                        "projects": projects, "state_versions": versions}
             finally:
                 conn.close()
         except DataSourceUnavailable:
-            return {"available": False, "source": "pilot_canary", "projects": 0, "state_versions": 0}
+            return self._project_unavailable("source_unavailable")
+        except Exception:
+            return self._project_unavailable("source_unavailable")
 
     def _tcp_up(self, host, port):
         try:

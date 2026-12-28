@@ -58,6 +58,14 @@ PROJ_SQL = """
 CREATE TABLE projects(id INTEGER PRIMARY KEY); CREATE TABLE state_versions(id INTEGER PRIMARY KEY);
 INSERT INTO projects VALUES (1); INSERT INTO state_versions VALUES (1),(2);
 """
+PROJ_SCOPED_SQL = """
+CREATE TABLE projects(project_key TEXT PRIMARY KEY,owner_namespace TEXT,owner_account TEXT,project_id TEXT,label TEXT);
+CREATE TABLE binding_events(binding_id TEXT PRIMARY KEY,namespace TEXT,account TEXT,session_id TEXT,project_key TEXT,created_at REAL);
+CREATE TABLE state_versions(project_key TEXT,revision INTEGER,writer_binding_id TEXT,progress TEXT,created_at REAL);
+INSERT INTO projects VALUES ('p1','ns1','owner1','pid1','owner project'),('p2','ns1','other','pid2','other project'),('p3','ns2','owner1','pid3','other namespace');
+INSERT INTO binding_events VALUES ('b1','ns1','owner1','s1','p1',1),('b2','ns1','other','s2','p2',1),('b3','ns2','owner1','s3','p3',1),('b4','ns1','other','s4','p1',1);
+INSERT INTO state_versions VALUES ('p1',1,'b1','secret-progress',1),('p1',2,'b4','other-progress',2),('p2',1,'b2','other-progress',1),('p3',1,'b3','other-progress',1);
+"""
 
 class BackendTest(unittest.TestCase):
     def setUp(self):
@@ -73,6 +81,7 @@ class BackendTest(unittest.TestCase):
         self.agg = MatrixAggregator(self.db, self.cfg, build_commit="test")
         self.server = make_server(host="127.0.0.1", port=0, static_dir=Path(__file__).resolve().parents[1] / "frontend",
                                   aggregator=self.agg, token="unit-test-token-123456", build_commit="test")
+        self.server.secure_cookie = False
         self.port = self.server.server_address[1]
         self.agg.listen_port = self.port
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -94,7 +103,10 @@ class BackendTest(unittest.TestCase):
 
     def test_aggregate_owner_only(self):
         o = self.agg.overview()
-        self.assertTrue(o["ok"]); self.assertFalse(o["degraded"])
+        self.assertTrue(o["ok"]); self.assertIn("projects", o["unavailable"])
+        self.assertFalse(o["projects"]["available"])
+        self.assertIsNone(o["projects"]["projects"]); self.assertIsNone(o["projects"]["state_versions"])
+        self.assertEqual(o["projects"]["reason"], "ownership_unconfirmed")
         self.assertEqual(o["memory"]["layers"]["l0"], 1)
         self.assertEqual(o["memory"]["streams"]["events"], 2)
         self.assertEqual(o["memory"]["streams"]["embeddings"], 3)  # only linked owner rows
@@ -108,7 +120,7 @@ class BackendTest(unittest.TestCase):
         for forbidden in ("content", "metadata_json", "other-secret", "unit-test-token"):
             self.assertNotIn(forbidden, dumped)
 
-    def login(self, token, *, browser_origin=False):
+    def login(self, token, *, browser_origin=False, extra_headers=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
         body = urllib.parse.urlencode({"token": token})
         headers = {"Content-Type": "application/x-www-form-urlencoded", "Host": f"127.0.0.1:{self.port}"}
@@ -116,6 +128,7 @@ class BackendTest(unittest.TestCase):
             headers["Origin"] = "null"
             if browser_origin != "no-site":
                 headers["Sec-Fetch-Site"] = "same-origin"
+        headers.update(extra_headers or {})
         c.request("POST", "/matrix/auth/login", body, headers)
         r = c.getresponse(); out_headers = {k.lower(): v for k, v in r.getheaders()}; data = r.read().decode(); c.close()
         # A mis-framed keep-alive response would leave the body as a second
@@ -170,8 +183,81 @@ class BackendTest(unittest.TestCase):
         status, _, _ = self.get("/matrix/api/overview", cookie=cookie)
         self.assertEqual(status, 401)
 
+    def test_secure_cookie_ignores_unverified_proxy_header(self):
+        status, headers, _ = self.login("unit-test-token-123456",
+                                        extra_headers={"X-Forwarded-Proto": "https"})
+        self.assertEqual(status, 303)
+        self.assertIn("HttpOnly", headers["set-cookie"])
+        self.assertIn("SameSite=Strict", headers["set-cookie"])
+        self.assertNotIn("; Secure", headers["set-cookie"])
+        self.server.secure_cookie = True
+        status, headers, _ = self.login("unit-test-token-123456")
+        self.assertEqual(status, 303)
+        self.assertIn("; Secure", headers["set-cookie"])
+        self.server.secure_cookie = False
+
+    def test_token_rotation_revokes_sessions(self):
+        token_file = self.tmp.name and (Path(self.tmp.name) / "token")
+        token_file.write_text("unit-test-token-123456\n", encoding="utf-8")
+        self.server.token_file = token_file
+        status, headers, _ = self.login("unit-test-token-123456")
+        self.assertEqual(status, 303); cookie = headers["set-cookie"].split(";", 1)[0]
+        self.assertEqual(self.get("/matrix/api/overview", cookie=cookie)[0], 200)
+        token_file.write_text("rotated-token-abcdef123456\n", encoding="utf-8")
+        self.assertEqual(self.get("/matrix/api/overview", cookie=cookie)[0], 401)
+        self.assertEqual(self.get("/matrix/api/overview", token="unit-test-token-123456")[0], 401)
+        self.assertEqual(self.get("/matrix/api/overview", token="rotated-token-abcdef123456")[0], 200)
+        self.assertEqual(self.login("unit-test-token-123456")[0], 401)
+        status, headers, _ = self.login("rotated-token-abcdef123456")
+        self.assertEqual(status, 303)
+
+    def test_logout_all_and_logout_requires_auth(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        c.request("POST", "/matrix/auth/logout-all", "", {"Host": f"127.0.0.1:{self.port}"})
+        r = c.getresponse(); self.assertEqual(r.status, 401); r.read(); c.close()
+        cookies = []
+        for _ in range(2):
+            status, headers, _ = self.login("unit-test-token-123456")
+            self.assertEqual(status, 303); cookies.append(headers["set-cookie"].split(";", 1)[0])
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        c.request("POST", "/matrix/auth/logout-all", "", {"Cookie": cookies[0], "Host": f"127.0.0.1:{self.port}"})
+        r = c.getresponse(); self.assertEqual(r.status, 303); r.read(); c.close()
+        for cookie in cookies:
+            self.assertEqual(self.get("/matrix/api/overview", cookie=cookie)[0], 401)
+
+    def test_projects_ownership_isolation_and_missing_authorization(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); db = root / "data"; db.mkdir()
+            make_db(db / "pilot_projects_qq_canary.db", PROJ_SCOPED_SQL)
+            cfg = root / "prod.json"
+            cfg.write_text(json.dumps({"owner_user_id": "owner1", "pilot_owner_namespace": "ns1"}), encoding="utf-8")
+            agg = MatrixAggregator(db, cfg)
+            p = agg._projects_source()
+            self.assertTrue(p["available"])
+            self.assertEqual((p["projects"], p["state_versions"]), (1, 1))
+            self.assertNotIn("secret-progress", json.dumps(p))
+            # Missing namespace authorization -> unavailable, never global counts.
+            cfg.write_text(json.dumps({"owner_user_id": "owner1"}), encoding="utf-8")
+            agg2 = MatrixAggregator(db, cfg)
+            p2 = agg2._projects_source()
+            self.assertFalse(p2["available"])
+            self.assertIsNone(p2["projects"]); self.assertIsNone(p2["state_versions"])
+            self.assertEqual(p2["reason"], "ownership_unconfirmed")
+            # Missing owner authorization cannot construct an aggregator.
+            cfg.write_text(json.dumps({"pilot_owner_namespace": "ns1"}), encoding="utf-8")
+            with self.assertRaises(ValueError): MatrixAggregator(db, cfg)
+
+    def test_core_subject_mapping(self):
+        cfg = self.tmp.name and (Path(self.tmp.name) / "prod_subject.json")
+        cfg.write_text(json.dumps({"owner_user_id": "owner1", "subject_id": "other"}), encoding="utf-8")
+        agg = MatrixAggregator(self.db, cfg)
+        core = agg._core_source()
+        self.assertEqual((core["memories"], core["events"]), (1, 1))
+        core_owner = self.agg._core_source()
+        self.assertEqual((core_owner["memories"], core_owner["events"]), (2, 1))
+
     def test_readonly_no_writes(self):
-        files = [self.db / n for n in ("cyrene_memory.db", "core.db", "thinker.db")]
+        files = [self.db / n for n in ("cyrene_memory.db", "core.db", "thinker.db", "pilot_projects_qq_canary.db")]
         before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in files]
         for _ in range(4):
             self.assertEqual(self.get("/matrix/api/overview", token="unit-test-token-123456")[0], 200)

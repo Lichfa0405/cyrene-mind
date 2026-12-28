@@ -1,21 +1,21 @@
-// Static acceptance record (R2.5-03A). This is NOT live production data.
+// Synthetic placeholder acceptance record. NOT real evaluation data and NOT live data.
 const acceptance = {
-  label: "R2.5-03A 验收记录（静态）",
-  date: "2026-12-28",
-  valid: 54,
-  absent: 5,
-  lenientOutcome: 42.6,
-  strictOutcome: 5.6,
-  lenientCitation: 42.6,
-  strictCitation: 5.6,
-  lenientConclusion: 64.8,
-  strictConclusion: 46.3,
-  multiAll: 8.3,
-  multiAny: 33.3,
-  multiTotal: 12,
-  first: { completed: 48, failed: 9, insufficient: 1, interrupted: 1 },
-  retry: 10,
-  fabrication: 100,
-  note: "静态验收记录，不是实时数据；完整原始评分不在本页展示。"
+  label: "示例验收记录（合成数据）",
+  date: "2026-01-01",
+  valid: 12,
+  absent: 3,
+  lenientOutcome: 25.0,
+  strictOutcome: 5.0,
+  lenientCitation: 25.0,
+  strictCitation: 5.0,
+  lenientConclusion: 50.0,
+  strictConclusion: 25.0,
+  multiAll: 10.0,
+  multiAny: 30.0,
+  multiTotal: 4,
+  first: { completed: 8, failed: 2, insufficient: 1, interrupted: 1 },
+  retry: 2,
+  fabrication: 50,
+  note: "合成占位数据，仅用于界面演示；不是真实评测记录。"
 };
 window.MATRIX_ACCEPTANCE = acceptance;

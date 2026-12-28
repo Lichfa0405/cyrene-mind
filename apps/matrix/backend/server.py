@@ -112,17 +112,41 @@ class MatrixServer(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, address, handler, *, static_dir, aggregator, token,
-                 allowed_hosts, build_commit="unknown"):
+                 allowed_hosts, build_commit="unknown", token_file=None,
+                 secure_cookie=None):
         super().__init__(address, handler)
         self.static_dir = Path(static_dir).resolve()
         self.aggregator = aggregator
         self.token = token
+        self.token_file = Path(token_file) if token_file else None
         self.allowed_hosts = set(allowed_hosts)
         self.build_commit = build_commit
         self.started_at = time.time()
         self.sessions = {}
         self.session_lock = threading.Lock()
-        self.secure_cookie = os.environ.get("MATRIX_COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
+        if secure_cookie is None:
+            secure_cookie = os.environ.get("MATRIX_COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
+        self.secure_cookie = bool(secure_cookie)
+
+    def refresh_token(self):
+        """Hot-reload a rotated token file; any token change revokes all sessions."""
+        if not self.token_file:
+            return
+        try:
+            raw = self.token_file.read_text(encoding="utf-8").strip()
+        except OSError:
+            return
+        if len(raw) < 16:
+            return
+        with self.session_lock:
+            if not hmac.compare_digest(raw, self.token):
+                self.token = raw
+                self.sessions.clear()
+                sys.stderr.write("token_rotated sessions_revoked\n")
+
+    def revoke_all_sessions(self):
+        with self.session_lock:
+            self.sessions.clear()
 
     def create_session(self):
         sid = secrets.token_urlsafe(32)
@@ -227,10 +251,9 @@ class MatrixHandler(BaseHTTPRequestHandler):
         return self.server.session_valid(self._cookie_sid())
 
     def _cookie_secure(self):
-        if self.server.secure_cookie:
-            return True
-        proto = (self.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip().lower()
-        return proto == "https"
+        # Never derive Secure from unverified proxy headers. HTTPS deployments
+        # must explicitly set MATRIX_COOKIE_SECURE=1 after the TLS entry works.
+        return bool(self.server.secure_cookie)
 
     def _cookie_header(self, sid, max_age):
         parts = [f"{COOKIE_NAME}={sid}", f"Max-Age={max_age}", "Path=/", "HttpOnly", "SameSite=Strict"]
@@ -304,14 +327,24 @@ class MatrixHandler(BaseHTTPRequestHandler):
         sid = self.server.create_session()
         self._redirect("/", {"Set-Cookie": self._cookie_header(sid, SESSION_MAX_AGE)})
 
-    def _handle_logout(self):
-        if not self._host_ok() or not self._origin_ok():
+    def _handle_logout(self, all_sessions=False):
+        if not self._host_ok():
             self._json(403, {"ok": False, "error": "forbidden_host"})
+            return
+        if not self._origin_ok():
+            self._log_origin_rejected()
+            self._json(403, {"ok": False, "error": "forbidden_origin"})
             return
         if self.command != "POST":
             self._json(405, {"ok": False, "error": "method_not_allowed"})
             return
-        self.server.revoke_session(self._cookie_sid())
+        if all_sessions:
+            if not self._authenticated():
+                self._json(401, {"ok": False, "error": "authentication_required"})
+                return
+            self.server.revoke_all_sessions()
+        else:
+            self.server.revoke_session(self._cookie_sid())
         self._redirect("/", {"Set-Cookie": self._cookie_header("", 0)})
 
     def _static(self, path, head=False):
@@ -368,12 +401,16 @@ class MatrixHandler(BaseHTTPRequestHandler):
         self._json(status, payload)
 
     def _dispatch(self, head=False):
+        self.server.refresh_token()
         path = urlsplit(self.path).path
         if path == "/matrix/auth/login":
             self._handle_login()
             return
         if path == "/matrix/auth/logout":
             self._handle_logout()
+            return
+        if path == "/matrix/auth/logout-all":
+            self._handle_logout(all_sessions=True)
             return
         if path.startswith("/matrix/api/"):
             if self.command not in ("GET", "HEAD"):
@@ -403,11 +440,14 @@ class MatrixHandler(BaseHTTPRequestHandler):
         self._dispatch(head=True)
 
     def do_POST(self):
+        self.server.refresh_token()
         path = urlsplit(self.path).path
         if path == "/matrix/auth/login":
             self._handle_login()
         elif path == "/matrix/auth/logout":
             self._handle_logout()
+        elif path == "/matrix/auth/logout-all":
+            self._handle_logout(all_sessions=True)
         else:
             self.close_connection = True
             self._json(405, {"ok": False, "error": "method_not_allowed"})
@@ -423,22 +463,17 @@ class MatrixHandler(BaseHTTPRequestHandler):
 
 
 def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None,
-                build_commit="unknown"):
+                build_commit="unknown", token_file=None, secure_cookie=None):
     if allowed_hosts is None:
         actual = port
-        allowed_hosts = [
-            f"127.0.0.1:{actual}", f"localhost:{actual}",
-            "cyrene-mind.ego093.cn", "cyrene-mind.ego093.cn:80", "cyrene-mind.ego093.cn:443",
-        ]
+        allowed_hosts = [f"127.0.0.1:{actual}", f"localhost:{actual}"]
     server = MatrixServer((host, port), MatrixHandler, static_dir=static_dir,
                           aggregator=aggregator, token=token,
-                          allowed_hosts=allowed_hosts, build_commit=build_commit)
+                          allowed_hosts=allowed_hosts, build_commit=build_commit,
+                          token_file=token_file, secure_cookie=secure_cookie)
     if port == 0:
         actual = server.server_address[1]
-        server.allowed_hosts = {
-            f"127.0.0.1:{actual}", f"localhost:{actual}",
-            "cyrene-mind.ego093.cn", "cyrene-mind.ego093.cn:80", "cyrene-mind.ego093.cn:443",
-        }
+        server.allowed_hosts = {f"127.0.0.1:{actual}", f"localhost:{actual}"}
     return server
 
 
@@ -448,14 +483,17 @@ def main(argv=None):
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18766)
     parser.add_argument("--static-dir", default=str(here.parent / "frontend"))
-    parser.add_argument("--db-dir", default=os.environ.get("MATRIX_DB_DIR", "/root/cyrene-prod/data"))
-    parser.add_argument("--prod-config", default=os.environ.get("MATRIX_PROD_CONFIG", "/root/cyrene-prod/app/cyrene.prod.json"))
-    parser.add_argument("--deploy-commit-file", default=os.environ.get("MATRIX_DEPLOY_COMMIT_FILE", "/root/cyrene-prod/app/DEPLOYED_COMMIT.txt"))
+    parser.add_argument("--db-dir", default=os.environ.get("MATRIX_DB_DIR", "./data"))
+    parser.add_argument("--prod-config", default=os.environ.get("MATRIX_PROD_CONFIG", "./cyrene.prod.json"))
+    parser.add_argument("--deploy-commit-file", default=os.environ.get("MATRIX_DEPLOY_COMMIT_FILE", ""))
     parser.add_argument("--token-file", default=os.environ.get("MATRIX_TOKEN_FILE", str(Path.home() / ".local/state/cyrene-matrix/token")))
     parser.add_argument("--allowed-hosts", default=os.environ.get("MATRIX_ALLOWED_HOSTS", ""))
     parser.add_argument("--build-commit", default=os.environ.get("MATRIX_BUILD_COMMIT", "unknown"))
     args = parser.parse_args(argv)
-    token = load_or_create_token(Path(args.token_file))
+    token_path = Path(args.token_file)
+    token = load_or_create_token(token_path)
+    # Env token wins and is fixed; otherwise watch the token file for rotation.
+    watch_token_file = None if os.environ.get("MATRIX_ACCESS_TOKEN", "").strip() else token_path
     aggregator = MatrixAggregator(
         args.db_dir, args.prod_config,
         deploy_commit_file=args.deploy_commit_file or None,
@@ -467,7 +505,7 @@ def main(argv=None):
         allowed = [x.strip().lower() for x in args.allowed_hosts.split(",") if x.strip()]
     server = make_server(host=args.host, port=args.port, static_dir=args.static_dir,
                          aggregator=aggregator, token=token, allowed_hosts=allowed,
-                         build_commit=args.build_commit)
+                         build_commit=args.build_commit, token_file=watch_token_file)
     if args.port == 0:
         aggregator.listen_port = server.server_address[1]
     print(f"Matrix listening on http://{args.host}:{server.server_address[1]}/", flush=True)
