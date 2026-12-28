@@ -1,9 +1,15 @@
 # EXP-03 · 多 Agent 能力与额度目录（合成原型）
 
 任务书：[`brief/exp-03-agent-catalog`](https://github.com/Lichfa0405/cyrene-mind/tree/brief/exp-03-agent-catalog)
-基线提交：`e053e330fcfae5580cab304b16649bc54560533d`
+任务书固定基线：`e053e330fcfae5580cab304b16649bc54560533d`
 开发分支：`agent/external/exp-03-agent-catalog`
 变更范围：仅本目录 `experiments/exp03_agent_catalog/`。主仓源码、根配置、共享依赖、CI、任务书分支均未改动。
+
+**实际开发基线与当前 main 的关系**
+
+- 任务书固定基线 `e053e33` 是当前 `main` 的祖先（无分叉）：本次交付时 `main` 为 `22c6c22e629b8749a9f0d692b48d3ca90fc1a0d9`，比 `e053e33` 多 11 个提交（含 PR #13 仓库归属重构及 docs 变更，均为本单未触碰的主仓文件）。
+- 本地开发提交 `24fa572db9198afe4a4c5a73015df1d7690a1314` 直接基于 `e053e33`，仅新增本目录 17 个文件。
+- 因本机 Git 推送凭据不可用，远端分支由 GitHub 连接器从当时的 `main`（`22c6c22`）创建并追加提交；`main` 相对 `e053e33` 的 11 个提交已包含在远端分支历史中，但本单未改动其中任何文件。PR 相对 `main` 的 diff 仅包含 `experiments/exp03_agent_catalog/`。
 
 > 这是**离线合成原型**：执行器注册清单、平台、模型、额度、健康状态、授权与任务需求全部为自建匿名数据，仅使用 Python 标准库，不联网、不调用真实模型/平台、不接触真实凭据、聊天或生产服务。只产出**建议**，不派单、不占额、不占并发、不写数据库。结果**不能**当作生产可用结论；真实接入状态为「待验收」。
 
@@ -65,7 +71,7 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。退出码：`0` �
 | `agent_catalog.py` | 核心原型：schema 校验、硬过滤、排序、淘汰原因、选择表与 JSON 渲染 |
 | `cli.py` | 命令行入口：默认读取 `samples/`，支持 `--format both\|json\|table`、`--output-json`、`--output-table` |
 | `verify.py` | 一条命令验收入口，打印环境与逐项结果 |
-| `test_agent_catalog.py` | 81 个正向/反向验收测试（`unittest`，仅标准库） |
+| `test_agent_catalog.py` | 90 个正向/反向验收测试（`unittest`，仅标准库） |
 | `samples/registry.json` | 主场景合成注册清单：16 个执行器，覆盖全部验收负例与跨平台同模型 |
 | `samples/task.json` | 主场景合成任务：`priority=urgent`、需图像理解 + 代码执行工具、工作日 09:00 截止 |
 | `samples/expected_selection.json` | 主场景调度器 JSON 快照，测试逐字段比对 |
@@ -121,9 +127,9 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。退出码：`0` �
 | `quota` | `{kind, balance, expires_at, checked_at}`；`kind` 为 `credits`/`balance`/`free_tier`；`balance` 为非负十进制字符串/整数或字面量 `"unknown"`；`expires_at` 为 `null`（无到期）或 UTC 时间；`checked_at` 不得晚于 `as_of` |
 | `cost` | `{estimated, currency}`；`estimated` 为非负十进制字符串/整数（**拒绝 JSON 浮点数**），`currency` 为 3 位大写字母；必须与任务 `cost_currency` 一致才能参与排序 |
 | `history` | `{success_rate, sample_size}`；`success_rate` 为 `[0,1]` 十进制字符串，`sample_size ≥ 1` |
-| `authorization` | `{status, granted_projects, revoked_at?}`；`status` 为 `active`/`revoked`/`pending`；`revoked_at` 可选 |
+| `authorization` | `{status, granted_projects, revoked_at?}`；`status` 为 `active`/`revoked`/`pending`；`revoked_at` 可选，但仅允许在 `status="revoked"` 时出现（`active`/`pending` 同时带 `revoked_at` 视为矛盾授权状态，整份输入拒绝） |
 
-校验策略：字段白名单（未知字段报错）、时间必须带时区且为整秒、金额/余额/成功率仅接受十进制字符串或整数、不支持科学计数法/符号/前导零、`NaN/Infinity` 直接拒绝。任何校验失败整份输入拒绝（退出码 2），不产出建议。
+校验策略：字段白名单（未知字段报错）、时间必须带时区且为整秒、金额/余额/成功率仅接受十进制字符串或整数、不支持科学计数法/符号/前导零、`NaN/Infinity` 直接拒绝、**JSON 对象重复键（含嵌套对象）直接拒绝**（防止后一个 `authorization.status` 等字段覆盖前一个）、时区转换溢出（如 `0001-01-01T00:00:00+14:00` / `9999-12-31T23:59:59-14:00`）直接拒绝。任何校验失败整份输入拒绝（退出码 2），不产出建议。
 
 ### 4.2 任务需求 `task.json`
 
@@ -162,7 +168,7 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。退出码：`0` �
 | 4 | 模型能力与工具能力 | `missing_model_capabilities`（`missing` 升序）；`missing_tool_capabilities`（`missing` 升序） |
 | 5 | 健康状态：必须 `healthy`，且 `as_of - checked_at ≤ health_max_age_seconds` | `health_unhealthy`（`status`）；`health_status_stale`（`checked_at`, `age_seconds`, `max_age_seconds`） |
 | 6 | 剩余并发：`limit - in_use ≥ concurrency_needed` | `concurrency_full`（`remaining=0`）；`concurrency_insufficient`（`remaining`, `needed`, `limit`, `in_use`） |
-| 7 | 截止时间：`expected_finish = max(as_of, next_available_at) + estimated_duration_seconds`，要求 `expected_finish ≤ deadline`（相等允许） | `deadline_missed`（`earliest_start_at`, `expected_finish_at`, `deadline`） |
+| 7 | 截止时间：`expected_finish = max(as_of, next_available_at) + estimated_duration_seconds`，要求 `expected_finish ≤ deadline`（相等允许）；若日期加法溢出（超出 `datetime.max`），不允许抛出未处理异常，直接淘汰为 `deadline_missed`，`expected_finish_at=null` 且 `expected_finish_overflow=true` | `deadline_missed`（`earliest_start_at`, `expected_finish_at`, `deadline`，溢出时附加 `expected_finish_overflow`） |
 | 8 | 额度：余额必须已知且 > 0；快照未过期；有到期时间时不得已过期，且到期时间 ≥ `expected_finish` | `quota_balance_unknown`（`kind`）；`quota_exhausted`（`kind`, `balance`）；`quota_status_stale`（`checked_at`, `age_seconds`, `max_age_seconds`）；`quota_expired`（`expires_at`）；`quota_expires_before_completion`（`expires_at`, `expected_finish_at`） |
 | 9 | 成本币种：必须与任务 `cost_currency` 一致（不做汇率换算，也不猜测） | `cost_currency_mismatch`（`executor_currency`, `task_currency`） |
 
@@ -176,7 +182,7 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。退出码：`0` �
 
 1. **额度到期最早优先**（`quota.expires_at` 升序；`expires_at=null` 表示无到期，排在所有有到期时间的候选之后）——优先消耗临期额度，避免浪费；
 2. **预估成本更低优先**（`Decimal` 精确比较，非浮点）；
-3. **历史成功率更高优先**（`success_rate` 降序）；
+3. **历史成功率更高优先**（`success_rate` 降序；使用精确十进制比较，不依赖 `decimal` 上下文精度，最大允许 32 字符十进制输入同样精确）；
 4. **`executor_id` 字典序升序**（最终平局键，保证唯一稳定顺序）。
 
 排序只使用以上键；余额数值大小、并发余量、成功率样本量不参与排序（仅用于准入）。
@@ -184,7 +190,7 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。退出码：`0` �
 ### 5.3 稳定性
 
 - 不读取系统时间、随机数或环境变量；评估时刻固定来自 `registry.as_of`。
-- 不接受 JSON 浮点金额；`Decimal` 比较精确。
+- 不接受 JSON 浮点金额；`Decimal` 比较精确且与外部 `decimal` 上下文精度无关（`precision=2` 与 `28` 排名一致，测试覆盖）。
 - 候选、淘汰清单、原因码、`missing` 列表均规范化排序；反转 `executors` 输入顺序输出逐字节一致（测试覆盖）。
 - 输出不含输入顺序相关字段；同一输入重复执行 JSON 逐字节一致。
 
@@ -307,8 +313,9 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。退出码：`0` �
 - 人工加急只透传标注，未定义审批流或授权覆盖机制；任何过滤器不因 urgent 放松。
 - 状态新鲜度只比较 `as_of` 与 `checked_at`；不处理未来时间（校验拒绝晚于 `as_of` 的 `checked_at`）、不做多次采样融合。
 - 未做高并发/大清单性能优化/UI/常驻服务；样例为小规模离线验证。
-- 本机实测 Python 3.10.11；仓库目标 Python 3.12 与根测试套件（pytest/mypy/ruff）未在本机运行（见 `ACCEPTANCE.md`）。
-- 真实验收状态：**待验收**。
+- 本机实测 Python 3.10.11；仓库目标 Python 3.12 与根测试套件（pytest/mypy）未在本机运行；本目录已用本地缓存的 Ruff 0.17.6 按根 `pyproject.toml` 配置检查通过（见 `ACCEPTANCE.md`）。
+- 结论：真实接入状态为**待验收**；本记录仅证明合成数据上的离线原型行为。
+- Fix01（2026-12-28）：拒绝矛盾授权状态（`active`/`pending` + `revoked_at`）、拒绝重复 JSON 键（含嵌套）、成功率排序与 `decimal` 上下文精度解耦并覆盖 32 字符上限输入、处理时区转换与日期加法溢出（不向用户输出未处理异常）、修复 Ruff 全部 5 项问题；详见 `ACCEPTANCE.md` 第 8 节。
 
 ## 9. 移除办法
 
