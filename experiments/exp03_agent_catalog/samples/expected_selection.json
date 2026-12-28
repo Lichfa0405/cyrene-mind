@@ -1,0 +1,484 @@
+{
+  "schema_version": "exp03.agent_catalog.selection.v1",
+  "mode": "advisory_only",
+  "dispatch_executed": false,
+  "task_id": "task-synth-042",
+  "project_id": "proj-synth-atlas",
+  "evaluated_at": "2026-04-10T08:00:00Z",
+  "task": {
+    "data_level": "internal",
+    "required_model_capabilities": [
+      "image_understanding",
+      "text"
+    ],
+    "required_tool_capabilities": [
+      "code_execution"
+    ],
+    "concurrency_needed": 1,
+    "deadline": "2026-04-10T09:00:00Z",
+    "estimated_duration_seconds": 600,
+    "cost_currency": "CNY"
+  },
+  "manual_urgency": {
+    "requested": true,
+    "requested_by": "synth-operator",
+    "bypasses_authorization": false,
+    "bypasses_filters": false,
+    "note": "manual urgency never relaxes license, authorization, data-level, capability, health, concurrency, deadline or quota checks"
+  },
+  "outcome": "selected",
+  "selected": {
+    "rank": 1,
+    "executor_id": "ex-agg-orbit-vision",
+    "platform": {
+      "id": "agg-orbit",
+      "kind": "aggregator"
+    },
+    "model": {
+      "id": "synth-vision-1"
+    },
+    "capability_sources": {
+      "model": [
+        "image_understanding",
+        "text"
+      ],
+      "tool": [
+        "code_execution",
+        "web_search"
+      ]
+    },
+    "license": {
+      "id": "lic-synth-open"
+    },
+    "max_data_level": "internal",
+    "health": {
+      "status": "healthy",
+      "checked_at": "2026-04-10T07:50:00Z"
+    },
+    "concurrency": {
+      "limit": 4,
+      "in_use": 2,
+      "remaining": 2
+    },
+    "availability": {
+      "next_available_at": null,
+      "expected_finish_at": "2026-04-10T08:10:00Z"
+    },
+    "quota": {
+      "kind": "credits",
+      "balance": "150",
+      "expires_at": "2026-04-10T08:40:00Z",
+      "expires_in_seconds": 2400,
+      "checked_at": "2026-04-10T07:45:00Z"
+    },
+    "estimated_cost": {
+      "amount": "2.4",
+      "currency": "CNY"
+    },
+    "history": {
+      "success_rate": "0.93",
+      "sample_size": 60
+    },
+    "sort_key": {
+      "quota_expires_at": "2026-04-10T08:40:00Z",
+      "estimated_cost": "2.4",
+      "success_rate": "0.93"
+    }
+  },
+  "ranked_candidates": [
+    {
+      "rank": 1,
+      "executor_id": "ex-agg-orbit-vision",
+      "platform": {
+        "id": "agg-orbit",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-1"
+      },
+      "capability_sources": {
+        "model": [
+          "image_understanding",
+          "text"
+        ],
+        "tool": [
+          "code_execution",
+          "web_search"
+        ]
+      },
+      "license": {
+        "id": "lic-synth-open"
+      },
+      "max_data_level": "internal",
+      "health": {
+        "status": "healthy",
+        "checked_at": "2026-04-10T07:50:00Z"
+      },
+      "concurrency": {
+        "limit": 4,
+        "in_use": 2,
+        "remaining": 2
+      },
+      "availability": {
+        "next_available_at": null,
+        "expected_finish_at": "2026-04-10T08:10:00Z"
+      },
+      "quota": {
+        "kind": "credits",
+        "balance": "150",
+        "expires_at": "2026-04-10T08:40:00Z",
+        "expires_in_seconds": 2400,
+        "checked_at": "2026-04-10T07:45:00Z"
+      },
+      "estimated_cost": {
+        "amount": "2.4",
+        "currency": "CNY"
+      },
+      "history": {
+        "success_rate": "0.93",
+        "sample_size": 60
+      },
+      "sort_key": {
+        "quota_expires_at": "2026-04-10T08:40:00Z",
+        "estimated_cost": "2.4",
+        "success_rate": "0.93"
+      }
+    },
+    {
+      "rank": 2,
+      "executor_id": "ex-direct-nova-vision",
+      "platform": {
+        "id": "direct-nova",
+        "kind": "direct"
+      },
+      "model": {
+        "id": "synth-vision-1"
+      },
+      "capability_sources": {
+        "model": [
+          "image_understanding",
+          "text"
+        ],
+        "tool": [
+          "code_execution"
+        ]
+      },
+      "license": {
+        "id": "lic-synth-open"
+      },
+      "max_data_level": "confidential",
+      "health": {
+        "status": "healthy",
+        "checked_at": "2026-04-10T07:58:00Z"
+      },
+      "concurrency": {
+        "limit": 2,
+        "in_use": 0,
+        "remaining": 2
+      },
+      "availability": {
+        "next_available_at": null,
+        "expected_finish_at": "2026-04-10T08:10:00Z"
+      },
+      "quota": {
+        "kind": "balance",
+        "balance": "80",
+        "expires_at": "2026-04-12T00:00:00Z",
+        "expires_in_seconds": 144000,
+        "checked_at": "2026-04-10T07:30:00Z"
+      },
+      "estimated_cost": {
+        "amount": "1.6",
+        "currency": "CNY"
+      },
+      "history": {
+        "success_rate": "0.97",
+        "sample_size": 120
+      },
+      "sort_key": {
+        "quota_expires_at": "2026-04-12T00:00:00Z",
+        "estimated_cost": "1.6",
+        "success_rate": "0.97"
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "executor_id": "ex-agg-orbit-text",
+      "platform": {
+        "id": "agg-orbit",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-text-1"
+      },
+      "reasons": [
+        "missing_model_capabilities"
+      ],
+      "details": {
+        "missing_model_capabilities": {
+          "missing": [
+            "image_understanding"
+          ]
+        }
+      }
+    },
+    {
+      "executor_id": "ex-all-busy",
+      "platform": {
+        "id": "agg-iron",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-3"
+      },
+      "reasons": [
+        "concurrency_full"
+      ],
+      "details": {
+        "concurrency_full": {
+          "remaining": 0,
+          "needed": 1,
+          "limit": 2,
+          "in_use": 2
+        }
+      }
+    },
+    {
+      "executor_id": "ex-auth-revoked",
+      "platform": {
+        "id": "agg-velvet",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-1"
+      },
+      "reasons": [
+        "authorization_revoked"
+      ],
+      "details": {
+        "authorization_revoked": {
+          "status": "revoked",
+          "revoked_at": "2026-04-09T12:00:00Z"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-cost-other-currency",
+      "platform": {
+        "id": "agg-global",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "cost_currency_mismatch"
+      ],
+      "details": {
+        "cost_currency_mismatch": {
+          "executor_currency": "USD",
+          "task_currency": "CNY"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-data-level-insufficient",
+      "platform": {
+        "id": "agg-public",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "data_level_insufficient"
+      ],
+      "details": {
+        "data_level_insufficient": {
+          "required": "internal",
+          "max_supported": "public"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-deadline-missed",
+      "platform": {
+        "id": "agg-slow",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "deadline_missed"
+      ],
+      "details": {
+        "deadline_missed": {
+          "earliest_start_at": "2026-04-10T08:55:00Z",
+          "expected_finish_at": "2026-04-10T09:05:00Z",
+          "deadline": "2026-04-10T09:00:00Z"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-direct-basic-vision",
+      "platform": {
+        "id": "direct-basic",
+        "kind": "direct"
+      },
+      "model": {
+        "id": "synth-vision-1"
+      },
+      "reasons": [
+        "missing_tool_capabilities"
+      ],
+      "details": {
+        "missing_tool_capabilities": {
+          "missing": [
+            "code_execution"
+          ]
+        }
+      }
+    },
+    {
+      "executor_id": "ex-free-hobby-vision",
+      "platform": {
+        "id": "free-hobby",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-hobby-1"
+      },
+      "reasons": [
+        "missing_model_capabilities"
+      ],
+      "details": {
+        "missing_model_capabilities": {
+          "missing": [
+            "image_understanding"
+          ]
+        }
+      }
+    },
+    {
+      "executor_id": "ex-health-down",
+      "platform": {
+        "id": "direct-nova",
+        "kind": "direct"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "health_unhealthy"
+      ],
+      "details": {
+        "health_unhealthy": {
+          "status": "down"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-health-stale",
+      "platform": {
+        "id": "agg-static",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "health_status_stale"
+      ],
+      "details": {
+        "health_status_stale": {
+          "checked_at": "2026-04-10T07:30:00Z",
+          "age_seconds": 1800,
+          "max_age_seconds": 900
+        }
+      }
+    },
+    {
+      "executor_id": "ex-license-not-allowed",
+      "platform": {
+        "id": "agg-ivory",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "license_not_allowed"
+      ],
+      "details": {
+        "license_not_allowed": {
+          "license_id": "lic-synth-borealis-only",
+          "project_id": "proj-synth-atlas"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-quota-expiring-too-soon",
+      "platform": {
+        "id": "agg-ember",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "quota_expires_before_completion"
+      ],
+      "details": {
+        "quota_expires_before_completion": {
+          "expires_at": "2026-04-10T08:05:00Z",
+          "expected_finish_at": "2026-04-10T08:10:00Z"
+        }
+      }
+    },
+    {
+      "executor_id": "ex-quota-stale",
+      "platform": {
+        "id": "agg-frozen",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "quota_status_stale"
+      ],
+      "details": {
+        "quota_status_stale": {
+          "checked_at": "2026-04-10T06:00:00Z",
+          "age_seconds": 7200,
+          "max_age_seconds": 3600
+        }
+      }
+    },
+    {
+      "executor_id": "ex-quota-unknown",
+      "platform": {
+        "id": "agg-mist",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-2"
+      },
+      "reasons": [
+        "quota_balance_unknown"
+      ],
+      "details": {
+        "quota_balance_unknown": {
+          "kind": "credits"
+        }
+      }
+    }
+  ],
+  "counts": {
+    "total_executors": 16,
+    "eligible": 2,
+    "rejected": 14
+  }
+}
