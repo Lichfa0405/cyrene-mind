@@ -23,13 +23,13 @@ _SCOPE_KEYS = {"event_ids", "task_ids", "since", "until"}
 _EVENT = """
     SELECT created_at, substr(role, 1, 65), substr(content, 1, ?)
     FROM event_stream
-    WHERE id = ? AND user_id = ? AND created_at BETWEEN ? AND ?
+    WHERE id = ? AND typeof(user_id) = 'text' AND user_id COLLATE BINARY = ? AND created_at BETWEEN ? AND ?
 """
 _TASK = """
     SELECT updated_at, substr(title, 1, ?), substr(status, 1, 65),
            substr(coalesce(summary, ''), 1, ?)
     FROM tasks
-    WHERE id = ? AND user_id = ? AND updated_at BETWEEN ? AND ?
+    WHERE id = ? AND typeof(user_id) = 'text' AND user_id COLLATE BINARY = ? AND updated_at BETWEEN ? AND ?
 """
 
 

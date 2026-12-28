@@ -206,7 +206,7 @@ def _test_exists(db, owner, ref, since, until):
     kind = _ref_kind(ref)
     table, id_col, time_col, _ = _TABLES[kind]
     params = [owner, since, until]
-    where = f"user_id = ? AND ({time_col}) BETWEEN ? AND ?"
+    where = f"typeof(user_id) = 'text' AND user_id COLLATE BINARY = ? AND ({time_col}) BETWEEN ? AND ?"
     if kind != "relationship":
         where += f" AND {id_col} = ?"
         params.append(int(ref.split(":", 1)[1]))
@@ -228,7 +228,7 @@ def _select_sql(kind, refs, owner, since, until, keyword, max_quote):
     # Reject NUL before substr/length: SQLite masks text after NUL. Filter
     # individually oversized records before LIMIT, preserving smaller eligible
     # older rows without pulling unbounded amounts of text into Python.
-    where = (f"user_id = ? AND ({time_col}) BETWEEN ? AND ? "
+    where = (f"typeof(user_id) = 'text' AND user_id COLLATE BINARY = ? AND ({time_col}) BETWEEN ? AND ? "
              f"AND instr({text_col}, char(0)) = 0 AND trim({text_col}) <> '' "
              f"AND length({quote_expr}) <= ?")
     args = [kind, max_quote, owner, since, until, max_quote]
