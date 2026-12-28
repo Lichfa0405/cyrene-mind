@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import decimal
 import json
 import subprocess
 import sys
@@ -491,6 +492,20 @@ class ValidationTests(unittest.TestCase):
             "authorization.status",
         )
 
+    def test_registry_rejects_contradictory_authorization_revoked_at(self) -> None:
+        self.assert_bad_registry(
+            lambda r: r["executors"][0]["authorization"].update(
+                status="active", revoked_at="2026-04-09T12:00:00Z"
+            ),
+            "revoked_at",
+        )
+        self.assert_bad_registry(
+            lambda r: r["executors"][0]["authorization"].update(
+                status="pending", revoked_at="2026-04-09T12:00:00Z"
+            ),
+            "revoked_at",
+        )
+
     def test_registry_rejects_bad_concurrency(self) -> None:
         self.assert_bad_registry(
             lambda r: r["executors"][0]["concurrency"].update(limit=2, in_use=3),
@@ -590,6 +605,48 @@ class ValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError) as ctx:
                 ac.load_json(nan, "test")
             self.assertIn("invalid JSON", str(ctx.exception))
+
+    def test_load_json_rejects_duplicate_keys_including_nested(self) -> None:
+        payloads = {
+            "top.json": '{"a": 1, "a": 2}',
+            "nested.json": '{"outer": {"k": 1, "k": 2}}',
+            "authorization.json": (
+                '{"executors": [{"authorization": '
+                '{"status": "revoked", "status": "active"}}]}'
+            ),
+            "nested_array.json": '{"items": [{"x": 1, "x": 2}]}',
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            for name, content in payloads.items():
+                with self.subTest(name=name):
+                    path = tmp_path / name
+                    path.write_text(content, encoding="utf-8")
+                    with self.assertRaises(ValueError) as ctx:
+                        ac.load_json(path, "test")
+                    message = str(ctx.exception)
+                    self.assertIn("invalid JSON", message)
+                    self.assertIn("duplicate JSON object key", message)
+            registry_path = tmp_path / "duplicate_registry.json"
+            registry_path.write_text(
+                '{"schema_version": "exp03.agent_catalog.registry.v1", '
+                '"schema_version": "exp03.agent_catalog.registry.v1"}',
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError) as ctx:
+                ac.load_registry(registry_path)
+            self.assertIn("duplicate JSON object key 'schema_version'", str(ctx.exception))
+
+    def test_parse_utc_rejects_timezone_conversion_overflow(self) -> None:
+        for raw in ("0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-14:00"):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError) as ctx:
+                    ac.parse_utc(raw, "test.field")
+                self.assertIn("supported UTC range", str(ctx.exception))
+        self.assert_bad_registry(
+            lambda r: r.update(as_of="9999-12-31T23:59:59-14:00"),
+            "supported UTC range",
+        )
 
 
 class BoundaryAndRankingTests(unittest.TestCase):
@@ -765,6 +822,64 @@ class BoundaryAndRankingTests(unittest.TestCase):
         result = _run(_registry_with([first, second]), _base_task_raw())
         self.assertEqual([c["executor_id"] for c in result["ranked_candidates"]], ["ex-b", "ex-a"])
 
+    def test_success_rate_sort_independent_of_decimal_precision(self) -> None:
+        high = _valid_executor_raw("ex-z")
+        low = _valid_executor_raw("ex-a")
+        high["cost"]["estimated"] = "2.40"
+        low["cost"]["estimated"] = "2.40"
+        high["history"]["success_rate"] = "0.934"
+        low["history"]["success_rate"] = "0.931"
+        outputs = []
+        for precision in (2, 28):
+            with decimal.localcontext() as context:
+                context.prec = precision
+                result = _run(_registry_with([high, low]), _base_task_raw())
+            ordered = [c["executor_id"] for c in result["ranked_candidates"]]
+            outputs.append(ac.render_json(result))
+            with self.subTest(precision=precision):
+                self.assertEqual(ordered, ["ex-z", "ex-a"])
+        self.assertEqual(outputs[0], outputs[1])
+
+    def test_max_length_decimal_inputs_sort_exactly(self) -> None:
+        higher_rate = "0." + "9" * 30
+        lower_rate = "0." + "9" * 29 + "8"
+        cheaper_cost = "0." + "0" * 29 + "1"
+        dearer_cost = "0." + "0" * 29 + "2"
+        self.assertEqual(len(higher_rate), ac._MAX_DECIMAL_LENGTH)
+        self.assertEqual(len(lower_rate), ac._MAX_DECIMAL_LENGTH)
+        self.assertEqual(len(cheaper_cost), ac._MAX_DECIMAL_LENGTH)
+        self.assertEqual(len(dearer_cost), ac._MAX_DECIMAL_LENGTH)
+        for precision in (2, 28):
+            with self.subTest(precision=precision):
+                with decimal.localcontext() as context:
+                    context.prec = precision
+                    high = _valid_executor_raw("ex-z")
+                    low = _valid_executor_raw("ex-a")
+                    high["cost"]["estimated"] = "2.40"
+                    low["cost"]["estimated"] = "2.40"
+                    high["history"]["success_rate"] = higher_rate
+                    low["history"]["success_rate"] = lower_rate
+                    by_rate = _run(_registry_with([high, low]), _base_task_raw())
+                    cheaper = _valid_executor_raw("ex-y")
+                    dearer = _valid_executor_raw("ex-b")
+                    cheaper["cost"]["estimated"] = cheaper_cost
+                    dearer["cost"]["estimated"] = dearer_cost
+                    cheaper["history"]["success_rate"] = "0.5"
+                    dearer["history"]["success_rate"] = "0.5"
+                    by_cost = _run(_registry_with([dearer, cheaper]), _base_task_raw())
+                rate_order = [c["executor_id"] for c in by_rate["ranked_candidates"]]
+                self.assertEqual(rate_order, ["ex-z", "ex-a"])
+                self.assertEqual(
+                    [c["history"]["success_rate"] for c in by_rate["ranked_candidates"]],
+                    [higher_rate, lower_rate],
+                )
+                cost_order = [c["executor_id"] for c in by_cost["ranked_candidates"]]
+                self.assertEqual(cost_order, ["ex-y", "ex-b"])
+                self.assertEqual(
+                    [c["estimated_cost"]["amount"] for c in by_cost["ranked_candidates"]],
+                    [cheaper_cost, dearer_cost],
+                )
+
     def test_executor_id_breaks_full_tie(self) -> None:
         first = _valid_executor_raw("ex-z")
         second = _valid_executor_raw("ex-a")
@@ -794,6 +909,29 @@ class BoundaryAndRankingTests(unittest.TestCase):
         table = ac.render_table(result)
         self.assertIn("无可选候选", table)
         self.assertIn("（无）", table)
+
+    def test_deadline_addition_overflow_is_rejected_gracefully(self) -> None:
+        registry_raw, task_raw = _main_raw()
+        as_of = "9999-12-31T23:59:59Z"
+        executor = copy.deepcopy(_find_executor(registry_raw, "ex-agg-orbit-vision"))
+        executor["health"]["checked_at"] = as_of
+        executor["quota"]["checked_at"] = as_of
+        executor["quota"]["expires_at"] = None
+        executor["availability"]["next_available_at"] = None
+        task_raw["deadline"] = as_of
+        task_raw["estimated_duration_seconds"] = 600
+        result = _run(_registry_with([executor], as_of=as_of), task_raw)
+        self.assertEqual(result["outcome"], "no_eligible_candidate")
+        self.assertIsNone(result["selected"])
+        self.assertEqual(
+            _reason_map(result), {"ex-agg-orbit-vision": ["deadline_missed"]}
+        )
+        detail = result["rejected"][0]["details"]["deadline_missed"]
+        self.assertEqual(detail["earliest_start_at"], as_of)
+        self.assertIsNone(detail["expected_finish_at"])
+        self.assertIs(detail["expected_finish_overflow"], True)
+        self.assertEqual(detail["deadline"], as_of)
+        self.assertIn("deadline_missed", ac.render_table(result))
 
 
 class CliTests(unittest.TestCase):
@@ -887,6 +1025,77 @@ class CliTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 2)
             self.assertIn("error:", completed.stderr)
             self.assertEqual(completed.stdout, "")
+
+    def test_cli_rejects_duplicate_json_keys(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            duplicate_registry = tmp_path / "registry.json"
+            source = (SAMPLES / "registry.json").read_text(encoding="utf-8")
+            marker = '"authorization": {'
+            index = source.index(marker) + len(marker)
+            injected = source[:index] + '"status": "revoked", ' + source[index:]
+            duplicate_registry.write_text(injected, encoding="utf-8")
+            completed = self._run_cli(
+                "--registry", str(duplicate_registry),
+                "--task", str(SAMPLES / "task.json"),
+                "--format", "json",
+            )
+            self.assertEqual(completed.returncode, 2)
+            self.assertIn("duplicate JSON object key 'status'", completed.stderr)
+            self.assertNotIn("Traceback", completed.stderr)
+            self.assertEqual(completed.stdout, "")
+
+    def test_cli_timezone_conversion_overflow_returns_exit_two(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            task_path = Path(tmp) / "task.json"
+            task_raw = _read_json(SAMPLES / "task.json")
+            assert isinstance(task_raw, dict)
+            task_raw["deadline"] = "9999-12-31T23:59:59-14:00"
+            task_path.write_text(json.dumps(task_raw, ensure_ascii=False), encoding="utf-8")
+            completed = self._run_cli("--task", str(task_path), "--format", "json")
+            self.assertEqual(completed.returncode, 2)
+            self.assertIn("error:", completed.stderr)
+            self.assertIn("supported UTC range", completed.stderr)
+            self.assertNotIn("Traceback", completed.stderr)
+            self.assertEqual(completed.stdout, "")
+
+    def test_cli_deadline_addition_overflow_is_graceful(self) -> None:
+        registry_raw, task_raw = _main_raw()
+        as_of = "9999-12-31T23:59:59Z"
+        executor = copy.deepcopy(_find_executor(registry_raw, "ex-agg-orbit-vision"))
+        executor["health"]["checked_at"] = as_of
+        executor["quota"]["checked_at"] = as_of
+        executor["quota"]["expires_at"] = None
+        executor["availability"]["next_available_at"] = None
+        registry_raw = _registry_with([executor], as_of=as_of)
+        task_raw["deadline"] = as_of
+        task_raw["estimated_duration_seconds"] = 600
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            registry_path = tmp_path / "registry.json"
+            task_path = tmp_path / "task.json"
+            registry_path.write_text(
+                json.dumps(registry_raw, ensure_ascii=False), encoding="utf-8"
+            )
+            task_path.write_text(json.dumps(task_raw, ensure_ascii=False), encoding="utf-8")
+            completed = self._run_cli(
+                "--registry", str(registry_path),
+                "--task", str(task_path),
+                "--format", "json",
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertNotIn("Traceback", completed.stderr)
+            payload = json.loads(completed.stdout)
+            self.assertEqual(payload["outcome"], "no_eligible_candidate")
+            self.assertEqual(
+                payload["rejected"][0]["reasons"], ["deadline_missed"]
+            )
+            self.assertIs(
+                payload["rejected"][0]["details"]["deadline_missed"][
+                    "expected_finish_overflow"
+                ],
+                True,
+            )
 
 
 if __name__ == "__main__":
