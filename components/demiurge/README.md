@@ -19,3 +19,7 @@
 初始源与组件用例来自 [Cyrene Memory dc021ba](https://github.com/Lichfa0405/cyrene-memory/tree/dc021bad95d6f5da1ff6a46ba5923aaebf1feaf1)，保留原 [MIT 许可](LICENSE)。整理了导入、UTC 写法、异常链和测试闭包。检索模块保留旧名称再导出。执行测试中的 LocalChat 宿主场景留在 Memory。两边分别验收应用逻辑与宿主集成。
 
 本目录不随根目录 Core wheel 安装。当前 Memory 仍使用本身携带的固定副本。不要把两个 thinker 同时加进进程搜索路径。后续同步须固定 Mind 提交，在一次性 Memory 检出中对照 17 个源文件、复跑宿主测试、更新来源清单，单独评审后才可升级。当前读取适配仍认识 Memory 的 SQLite 表，尚未实现任意后端互换。
+
+## R2.4-01 隔离进程入口
+
+[独立 worker 与命令行](runtime/README.md) 可用合成数据验证脱离宿主的作业生命周期。只在显式启动时运行，不改变现有 Memory 部署。
