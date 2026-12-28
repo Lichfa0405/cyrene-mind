@@ -95,6 +95,8 @@ class _Client:
     endpoint = ENDPOINT
     local = False
     diagnostics = True
+    _supports_job_send_guard = True
+    _job_send_guard = None
 
     def __init__(self, profile, token):
         self.model = profile.model
@@ -105,6 +107,7 @@ class _Client:
     def _send(self, payload, deadline, stopped):
         conn = None
         submitted = False
+        checking_guard = False
         try:
             remaining = deadline - time.monotonic()
             if remaining <= 0 or stopped.is_set():
@@ -118,6 +121,14 @@ class _Client:
             # Socket setup may have yielded to a cancellation or deadline.
             if stopped.is_set() or time.monotonic() >= deadline:
                 raise ModelFailure("expired_before_send")
+            if self._job_send_guard is not None:
+                checking_guard = True
+                allowed = self._job_send_guard()
+                checking_guard = False
+                if allowed is not True:
+                    raise ModelFailure("job_send_denied")
+                if stopped.is_set() or time.monotonic() >= deadline:
+                    raise ModelFailure("expired_before_send")
             submitted = True
             conn.request("POST", "/v1/chat/completions", body=payload, headers={
                 "Content-Type": "application/json", "Authorization": "Bearer " + self.token,
@@ -137,7 +148,9 @@ class _Client:
         except ModelFailure:
             raise
         except Exception:
-            pass
+            if checking_guard:
+                # The scheduler must see durable store failures directly.
+                raise
         finally:
             if conn is not None:
                 try:
