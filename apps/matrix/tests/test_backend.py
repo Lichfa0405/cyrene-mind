@@ -1,4 +1,4 @@
-import hashlib, http.client, json, os, sqlite3, sys, tempfile, threading, unittest, urllib.parse
+import hashlib, http.client, json, os, shutil, sqlite3, sys, tempfile, threading, unittest, urllib.parse
 from pathlib import Path
 from urllib import request, error
 
@@ -103,10 +103,16 @@ class BackendTest(unittest.TestCase):
 
     def test_aggregate_owner_only(self):
         o = self.agg.overview()
-        self.assertTrue(o["ok"]); self.assertIn("projects", o["unavailable"])
+        self.assertTrue(o["ok"]); self.assertNotIn("projects", o["unavailable"])
+        self.assertFalse(o["degraded"])
         self.assertFalse(o["projects"]["available"])
+        self.assertEqual(o["projects"]["status"], "not_configured")
         self.assertIsNone(o["projects"]["projects"]); self.assertIsNone(o["projects"]["state_versions"])
-        self.assertEqual(o["projects"]["reason"], "ownership_unconfirmed")
+        self.assertEqual(o["projects"]["reason"], "not_configured")
+        h = self.agg.health()
+        self.assertFalse(h["degraded"])
+        self.assertEqual(h["sources"]["projects"], "not_configured")
+        self.assertEqual(h["sources"]["core"], "ok"); self.assertEqual(h["sources"]["thinker"], "ok")
         self.assertEqual(o["memory"]["layers"]["l0"], 1)
         self.assertEqual(o["memory"]["streams"]["events"], 2)
         self.assertEqual(o["memory"]["streams"]["embeddings"], 3)  # only linked owner rows
@@ -237,15 +243,53 @@ class BackendTest(unittest.TestCase):
             self.assertEqual((p["projects"], p["state_versions"]), (1, 1))
             self.assertNotIn("secret-progress", json.dumps(p))
             # Missing namespace authorization -> unavailable, never global counts.
-            cfg.write_text(json.dumps({"owner_user_id": "owner1"}), encoding="utf-8")
+            cfg.write_text(json.dumps({"owner_user_id": "owner1", "subject_id": "owner1"}), encoding="utf-8")
             agg2 = MatrixAggregator(db, cfg)
             p2 = agg2._projects_source()
             self.assertFalse(p2["available"])
+            self.assertEqual(p2["status"], "not_configured")
             self.assertIsNone(p2["projects"]); self.assertIsNone(p2["state_versions"])
-            self.assertEqual(p2["reason"], "ownership_unconfirmed")
+            self.assertEqual(p2["reason"], "not_configured")
             # Missing owner authorization cannot construct an aggregator.
             cfg.write_text(json.dumps({"pilot_owner_namespace": "ns1"}), encoding="utf-8")
             with self.assertRaises(ValueError): MatrixAggregator(db, cfg)
+
+    def test_health_overview_status_consistency(self):
+        def check(agg, project_status, degraded, counts=None):
+            h = agg.health(); o = agg.overview()
+            self.assertEqual(h["sources"]["projects"], project_status)
+            self.assertEqual(h["degraded"], degraded)
+            self.assertEqual(o["degraded"], degraded)
+            self.assertEqual(o["projects"]["status"], project_status)
+            self.assertEqual("projects" in o["unavailable"], project_status == "unavailable")
+            if counts is not None:
+                self.assertEqual((o["projects"]["projects"], o["projects"]["state_versions"]), counts)
+        # 1) unconfigured optional module: not_configured, no global degradation
+        check(self.agg, "not_configured", False, (None, None))
+        # helper: copy base DBs to independent temp dir
+        def configured_agg(pilot_sql):
+            td = tempfile.TemporaryDirectory(); root = Path(td.name); db = root / "data"; db.mkdir()
+            for fn in ("cyrene_memory.db", "core.db", "thinker.db"):
+                shutil.copy2(self.db / fn, db / fn)
+            make_db(db / "pilot_projects_qq_canary.db", pilot_sql)
+            cfg = root / "prod.json"
+            cfg.write_text(json.dumps({"owner_user_id": "owner1", "subject_id": "owner1", "pilot_owner_namespace": "ns1"}), encoding="utf-8")
+            agg = MatrixAggregator(db, cfg)
+            return td, agg
+        # 2) configured and healthy, zero business records is normal (counts 0)
+        empty_sql = PROJ_SCOPED_SQL.split("INSERT INTO projects")[0]
+        td, agg0 = configured_agg(empty_sql)
+        try:
+            check(agg0, "ok", False, (0, 0))
+            self.assertFalse(agg0.health()["degraded"]); self.assertFalse(agg0.overview()["degraded"])
+        finally: td.cleanup()
+        # 3) configured but unavailable -> both health and overview degrade
+        td, aggb = configured_agg(PROJ_SQL)
+        try:
+            check(aggb, "unavailable", True, (None, None))
+            self.assertIn("projects", aggb.overview()["unavailable"])
+            self.assertTrue(aggb.health()["degraded"])
+        finally: td.cleanup()
 
     def test_core_subject_mapping(self):
         cfg = Path(self.tmp.name) / "prod_subject.json"
@@ -322,6 +366,9 @@ class BackendTest(unittest.TestCase):
         (self.db / "core.db").unlink()
         o = self.agg.overview()
         self.assertTrue(o["degraded"]); self.assertIn("core", o["unavailable"])
+        h = self.agg.health()
+        self.assertTrue(h["degraded"]); self.assertEqual(h["sources"]["core"], "unavailable")
+        self.assertEqual(h["sources"]["projects"], "not_configured")
         self.assertEqual(o["core"], {"available":False,"memories":None,"memory_kinds":{},"events":None,"event_kinds":{},"latest_memory":None,"latest_event":None})
         self.assertFalse(o["commitments"]["available"])
         bad = self.tmp.name + "/missing"; bad_agg = MatrixAggregator(bad, self.cfg)

@@ -47,7 +47,8 @@ python3 apps/matrix/backend/server.py \
 
 - Memory：`owner_user_id` 精确匹配；Core 与 Memory 宿主共用同一规则 `subject = settings.get("subject_id", "local")`：缺失键使用 `"local"`，不回落 `owner_user_id`；空字符串、`null`、非字符串视为无效映射，Core 返回 unavailable，不猜测其他主体；多主体并存时只统计解析出的单一 subject。
 - 向量仅统计能通过记录关联到授权主体的行；`layers_total = l0 + l1 + l2`，不叠加事件流/日志/自动事实。
-- 项目试点库：只有显式配置 `pilot_owner_namespace`（或环境变量 `MATRIX_PILOT_OWNER_NAMESPACE`）、且库结构能按 `owner_namespace` + `owner_account` 与 `writer_binding_id` 逐条核实归属时才返回统计；否则返回 `available: false` 与 `projects: null`、`state_versions: null`，不展示全局计数。
+- 项目试点库：只有显式配置 `pilot_owner_namespace`（或环境变量 `MATRIX_PILOT_OWNER_NAMESPACE`）、且库结构能按 `owner_namespace` + `owner_account` 与 `writer_binding_id` 逐条核实归属时才返回统计；否则 `projects: null`、`state_versions: null`，不展示全局计数。
+- 模块状态统一为 `ok` / `not_configured` / `unavailable`：未配置可选模块（如未配置 `pilot_owner_namespace` 的项目试点库）返回 `not_configured`，不触发全局降级；已配置但故障返回 `unavailable`，在 `health.degraded` 与 `overview.degraded` 中一致触发降级；模块正常但无业务记录时状态仍为 `ok`，数量为 0。
 
 ## 前端数据状态
 
@@ -62,7 +63,7 @@ python3 -m unittest discover -s apps/matrix/tests -p 'test_*.py'
 cd apps/matrix && node tests/smoke.cjs
 ```
 
-后端测试验证 Core subject 解析边界（显式/缺失/空/null/非字符串/owner≠subject/多主体）、主体隔离、项目试点归属缺失/跨主体隔离、只读无写入、服务端登录页/Cookie/退出与注销全部、令牌轮换、令牌文件删除/不可读/无效不撤销、紧急撤销哨兵、HTTPS Cookie 显式配置、Host/Origin 拒绝、降级和无正文；前端 smoke 使用合成夹具验证实时视图、静态验收分区、异常过期状态、筛选/搜索/弹窗/导出。
+后端测试验证 Core subject 解析边界（显式/缺失/空/null/非字符串/owner≠subject/多主体）、主体隔离、项目试点归属缺失/跨主体隔离、health/overview 状态一致性、只读无写入、服务端登录页/Cookie/退出与注销全部、令牌轮换、令牌文件删除/不可读/无效不撤销、紧急撤销哨兵、HTTPS Cookie 显式配置、Host/Origin 拒绝、降级和无正文；前端 smoke 使用合成夹具验证实时视图、静态验收分区、异常过期状态、筛选/搜索/弹窗/导出。
 
 ## 回滚
 

@@ -13,7 +13,7 @@
 - 登录成功后设置 `HttpOnly; SameSite=Strict` 会话 Cookie，30 天有效；支持退出当前会话、退出全部会话、有效令牌轮换与紧急撤销哨兵（存在即撤销全部会话并阻断认证）。删除/不可读/无效令牌文件不会自动撤销既有会话，已在文档与测试中明确。
 - HTTPS 下通过显式配置 `MATRIX_COOKIE_SECURE=1` 强制 `Secure`；不信任未经确认的代理请求头。
 - 前端 JS 不含令牌；API 响应不含正文、密钥、令牌或路径；数据库使用只读连接，重复刷新无写入。
-- 项目试点库在缺少明确主体授权映射时返回 unavailable，不展示全局统计；Core 与 Memory 宿主同规则：`subject = settings.get("subject_id", "local")`，缺失键默认 `local`，不回落 owner；空/null/非字符串时 Core 返回 unavailable。
+- 模块状态统一为 ok / not_configured / unavailable：未配置的可选模块不触发全局降级，已配置故障才触发降级，无业务记录时状态仍为 ok 且数量为 0；health 与 overview 状态一致；Core 与 Memory 宿主同规则：`subject = settings.get("subject_id", "local")`，缺失键默认 `local`，不回落 owner；空/null/非字符串时 Core 返回 unavailable。
 
 ## 合成统计示例（非生产数据）
 - 事件流：120；L0 / L1 / L2：4 / 3 / 8（合计 15）；关系状态 1
@@ -30,7 +30,7 @@
 - 未修改生产数据库、未重启 AstrBot、未自行开放公网或修改防火墙。
 
 ## 检查结果
-- 后端 unittest：10 项通过（本地执行）。
+- 后端 unittest：11 项通过（本地执行）。
 - 前端 smoke：通过（使用合成夹具）。
 - 真实局域网/HTTPS 联调结果与截图保存在宿主本地验收记录中。
 

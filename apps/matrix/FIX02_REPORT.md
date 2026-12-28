@@ -22,10 +22,18 @@
 
 ## 3. 测试结果
 
-- 后端 unittest：10/10 通过。
+- 后端 unittest：11/11 通过（补充 health/overview 状态一致性测试）。
 - 前端 smoke：通过。
 
-## 4. 边界
+## 4. health / overview 状态一致性补充
+
+- 统一可选模块状态：`ok`（正常；无业务记录时数量为 0 仍为 ok）、`not_configured`（未配置可选模块）、`unavailable`（已配置但不可用）。
+- `health.sources.projects` 与 `overview.projects.status` 使用同一状态：未配置 `pilot_owner_namespace` 时为 `not_configured`，不计入 `overview.unavailable`，`health.degraded` 与 `overview.degraded` 均为 false。
+- 已配置项目试点但库结构/来源不可用时为 `unavailable`，两边均触发 `degraded=true` 且计入 `overview.unavailable`。
+- 前端“项目试点库”卡片同步显示：未配置（灰）、不可用（红）、只读接入（绿）；无记录时正常显示 0。
+- 新增一致性测试与前端 smoke 断言，覆盖未配置、已配置无记录、已配置不可用三种状态及 core 故障时的 health/overview 对齐。
+
+## 5. 边界
 
 - 仅修改 `apps/matrix/` 下相关文件。
 - 未重写历史、未合并、未修改生产数据库或 AstrBot、未修改网络入口。

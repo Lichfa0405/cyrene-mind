@@ -201,7 +201,7 @@ function moduleEntries(){
   {to:'grid',k:'book',name:'Agent 能力目录',desc:'EXP-03 仅离线原型，未接入执行器',status:'尚未接入',cls:'grey'},
   {to:'book',k:'home',name:'Cyrene Matrix',desc:rt?('提交 '+esc(rt.matrix.commit)+' · '+rt.matrix.listen):'独立只读服务',status:rt?'运行中':'未获取',cls:rt?'green':'grey'},
   {to:'grid',k:'grid',name:'AstrBot 入口',desc:'仅探测进程状态，不读取聊天或正文',status:botStatus,cls:botStatus==='在线'?'green':(rt?'red':'grey')},
-  {to:'db',k:'cloud',name:'项目试点库',desc:live?('项目 '+fmt(live.projects?.projects)+' · 状态版本 '+fmt(live.projects?.state_versions)):'等待实时数据',status:live?.projects?.available?'只读接入':'未接入',cls:live?.projects?.available?'green':'grey'}
+  {to:'db',k:'cloud',name:'项目试点库',desc:live?(live.projects?.status==='not_configured'?'未配置项目试点授权映射':live.projects?.status==='unavailable'?'已配置但数据源不可用':'项目 '+fmt(live.projects?.projects)+' · 状态版本 '+fmt(live.projects?.state_versions)):'等待实时数据',status:!live?.projects?'未获取':(live.projects.status==='not_configured'?'未配置':(live.projects.status==='unavailable'?'不可用':'只读接入')),cls:live?.projects?.status==='ok'?'green':(live?.projects?.status==='unavailable'?'red':'grey')}
  ]
 }
 function grid(){

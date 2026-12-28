@@ -286,9 +286,10 @@ class MatrixAggregator:
             conn.close()
 
     @staticmethod
-    def _project_unavailable(reason):
+    def _project_state(status, reason=None):
         return {
-            "available": False,
+            "available": status == "ok",
+            "status": status,
             "source": "pilot_canary",
             "projects": None,
             "state_versions": None,
@@ -303,7 +304,7 @@ class MatrixAggregator:
         # project. Missing/ambiguous ownership => unavailable, never global totals.
         namespace = self.pilot_owner_namespace
         if not namespace:
-            return self._project_unavailable("ownership_unconfirmed")
+            return self._project_state("not_configured", "not_configured")
         try:
             conn = self._connect("pilot_projects_qq_canary.db", "projects")
             try:
@@ -311,16 +312,16 @@ class MatrixAggregator:
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 ).fetchall()}
                 if not {"projects", "state_versions", "binding_events"}.issubset(tables):
-                    return self._project_unavailable("schema_unconfirmed")
+                    return self._project_state("unavailable", "schema_unconfirmed")
                 pcols = {row[1] for row in conn.execute("PRAGMA table_info(projects)").fetchall()}
                 svcols = {row[1] for row in conn.execute("PRAGMA table_info(state_versions)").fetchall()}
                 bcols = {row[1] for row in conn.execute("PRAGMA table_info(binding_events)").fetchall()}
                 if not {"project_key", "owner_namespace", "owner_account"}.issubset(pcols):
-                    return self._project_unavailable("schema_unconfirmed")
+                    return self._project_state("unavailable", "schema_unconfirmed")
                 if not {"project_key", "writer_binding_id"}.issubset(svcols):
-                    return self._project_unavailable("schema_unconfirmed")
+                    return self._project_state("unavailable", "schema_unconfirmed")
                 if not {"binding_id", "namespace", "account", "project_key"}.issubset(bcols):
-                    return self._project_unavailable("schema_unconfirmed")
+                    return self._project_state("unavailable", "schema_unconfirmed")
                 projects = int(self._scalar(
                     conn,
                     "SELECT COUNT(*) FROM projects WHERE owner_namespace = ? AND owner_account = ?",
@@ -336,14 +337,14 @@ class MatrixAggregator:
                          AND b.project_key = sv.project_key""",
                     (namespace, self.owner, namespace, self.owner),
                 ) or 0)
-                return {"available": True, "source": "pilot_canary",
+                return {"available": True, "status": "ok", "source": "pilot_canary",
                         "projects": projects, "state_versions": versions}
             finally:
                 conn.close()
         except DataSourceUnavailable:
-            return self._project_unavailable("source_unavailable")
+            return self._project_state("unavailable", "source_unavailable")
         except Exception:
-            return self._project_unavailable("source_unavailable")
+            return self._project_state("unavailable", "source_unavailable")
 
     def _tcp_up(self, host, port):
         try:
@@ -407,17 +408,20 @@ class MatrixAggregator:
         except DataSourceUnavailable:
             memory_ok = False
         optional = {}
-        for name, fn in (("core", self._core_source), ("thinker", self._thinker_source), ("projects", self._projects_source)):
+        for name, fn in (("core", self._core_source), ("thinker", self._thinker_source)):
             try:
                 fn()
                 optional[name] = "ok"
             except DataSourceUnavailable:
                 optional[name] = "unavailable"
+        # Status vocabulary: ok | not_configured | unavailable.
+        # Unconfigured optional modules do not degrade the deployment.
+        optional["projects"] = self._projects_source().get("status", "unavailable")
         sources = {"memory": "ok" if memory_ok else "unavailable", **optional}
         return {
             "ok": memory_ok,
             "demo": False,
-            "degraded": memory_ok and any(v != "ok" for k, v in optional.items() if k != "projects"),
+            "degraded": any(v == "unavailable" for v in sources.values()),
             "generated_at": _iso(time.time()),
             "read_only": True,
             "sources": sources,
@@ -473,7 +477,7 @@ class MatrixAggregator:
             thinker = {"jobs": None, "archive_count": None, "attempts": None, "job_states": {}, "latest_update": None, "available": False}
             unavailable.append("thinker")
         projects = self._projects_source()
-        if not projects.get("available"):
+        if projects.get("status") == "unavailable":
             unavailable.append("projects")
         runtime = self._runtime_source()
         return {
