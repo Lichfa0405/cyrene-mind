@@ -46,11 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         registry = load_registry(args.registry)
         task = load_task(args.task)
-    except ValueError as exc:
+        result = select_candidates(registry, task)
+    except (ValueError, OverflowError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    result = select_candidates(registry, task)
     json_text = render_json(result)
     table_text = render_table(result)
 
