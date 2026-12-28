@@ -27,7 +27,7 @@ const run=c=>vm.runInContext(c,ctx);
  run("state.live.projects={available:false,status:'unavailable',source:'pilot_canary',projects:null,state_versions:null,reason:'source_unavailable'};render()");assert.match(node("main").innerHTML,/不可用/);assert.doesNotMatch(node("main").innerHTML,/NaN|undefined/);
  run("state.live.projects={available:false,status:'not_configured',source:'pilot_canary',projects:null,state_versions:null,reason:'not_configured'};render()");
  location.hash="#book";run("render()");assert.match(node("main").innerHTML,/HttpOnly/);assert.doesNotMatch(node("main").innerHTML,/NaN|undefined/);
- run("search()");node("input").value="03A";node("input").oninput();assert.match(node("#matches").innerHTML,/复查/);
+ run("search()");node("#popup input").value="03A";node("#popup input").oninput();assert.match(node("#matches").innerHTML,/复查/);
  run("detail('s5');detail('i1')");assert.ok(node("#popup").innerHTML.length>20);
  handlers.click({target:{closest:()=>({dataset:{},id:"download",matches:()=>false})}});assert.match(handlers.download,/matrix-live-/);
  mode="fail";await run("loadData()");location.hash="#home";run("render()");const err=node("main").innerHTML;

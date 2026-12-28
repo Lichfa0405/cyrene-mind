@@ -4,17 +4,20 @@ from __future__ import annotations
 import argparse
 import hmac
 import html
+import ipaddress
 import json
 import mimetypes
 import os
-from pathlib import Path
+import re
 import secrets
 import signal
+import sqlite3
 import sys
 import threading
 import time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 try:
@@ -41,8 +44,52 @@ API_ROUTES = {
     "/matrix/api/health": "health",
 }
 
+# Keep body-bearing reads separate from aggregate endpoints. POST is a
+# read-only RPC here: search text and detail keys never need to enter a URL.
+MEMORY_CAPABILITIES = "/matrix/api/memory-center/capabilities"
+MEMORY_SEARCH = "/matrix/api/memory-center/search"
+MEMORY_DETAIL = "/matrix/api/memory-center/detail"
+MEMORY_ROUTES = {MEMORY_CAPABILITIES, MEMORY_SEARCH, MEMORY_DETAIL}
+MEMORY_SEARCH_KEYS = frozenset({"q", "start", "end", "kind", "source", "page", "limit"})
+MEMORY_MAX_BODY = 8192
+CURSOR_TTL_SECONDS = 15 * 60
+CURSOR_CAPACITY = 1024
+CURSOR_PATTERN = re.compile(r"[A-Za-z0-9_-]{32}\.[0-9a-f]{64}")
+CURSOR_FILTER_DEFAULTS = {"q": "", "start": None, "end": None, "kind": "all", "source": None, "limit": 20}
+
+
+class InvalidCursor(ValueError):
+    """A cursor is invalid, expired, evicted, or belongs to another context."""
+
+
 COOKIE_NAME = "matrix_session"
 SESSION_MAX_AGE = 30 * 24 * 3600
+
+
+def _secure_cookie_setting():
+    return os.environ.get("MATRIX_COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
+
+
+def _loopback_bind(host):
+    # Bind a literal loopback address, not a host name whose resolution could
+    # change. The current HTTPServer is IPv4 (127.0.0.0/8) only.
+    try:
+        return ipaddress.IPv4Address(host).is_loopback
+    except ipaddress.AddressValueError:
+        return False
+
+
+def _unique_keys(items):
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise ValueError("duplicate key")
+        result[key] = value
+    return result
+
+
+def _invalid_json_constant(_):
+    raise ValueError("invalid constant")
 
 
 def _now():
@@ -113,7 +160,27 @@ class MatrixServer(ThreadingHTTPServer):
 
     def __init__(self, address, handler, *, static_dir, aggregator, token,
                  allowed_hosts, build_commit="unknown", token_file=None,
-                 secure_cookie=None, revoke_file=None):
+                 secure_cookie=None, revoke_file=None, memory_body_enabled=False):
+        if not isinstance(memory_body_enabled, bool):
+            raise ValueError("memory_body_enabled must be boolean")
+        if secure_cookie is None:
+            secure_cookie = _secure_cookie_setting()
+        if memory_body_enabled and (secure_cookie is not True or not _loopback_bind(address[0])):
+            raise ValueError("Memory body requires Secure cookies and a literal IPv4 loopback bind; use a trusted HTTPS reverse proxy.")
+        self.memory_body_enabled = memory_body_enabled
+        self.memory_center = None
+        if memory_body_enabled:
+            try:
+                from .memory_center import MemoryCenter
+            except ImportError:  # direct execution
+                from memory_center import MemoryCenter
+            owner = aggregator.owner
+            if not isinstance(owner, str) or not owner.strip():
+                raise ValueError("Memory owner authorization is required")
+            self.memory_owner = owner
+            self.memory_owner_config = Path(aggregator.prod_config).absolute()
+            self.memory_owner_invalid = False
+            self.memory_center = MemoryCenter(Path(aggregator.db_dir).resolve(), owner)
         super().__init__(address, handler)
         self.static_dir = Path(static_dir).resolve()
         self.aggregator = aggregator
@@ -121,27 +188,37 @@ class MatrixServer(ThreadingHTTPServer):
         self.token_file = Path(token_file) if token_file else None
         self.revoke_file = Path(revoke_file) if revoke_file else None
         self.auth_revoked = False
+        self.auth_generation = 0
         self.allowed_hosts = set(allowed_hosts)
         self.build_commit = build_commit
         self.started_at = time.time()
         self.sessions = {}
         self.session_lock = threading.Lock()
-        if secure_cookie is None:
-            secure_cookie = os.environ.get("MATRIX_COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
         self.secure_cookie = bool(secure_cookie)
+        # Process-local registry only. Tokens contain a random nonce and MAC,
+        # not search text, owner IDs, timestamps or raw record identifiers.
+        self.cursor_secret = secrets.token_bytes(32)
+        self.cursor_entries = {}
+        self.cursor_clock = time.monotonic
+        self.cursor_ttl = CURSOR_TTL_SECONDS
+        self.cursor_capacity = CURSOR_CAPACITY
 
     def _check_revoke_file(self):
         """Explicit emergency revoke sentinel: exists => block all auth + clear sessions."""
         if not self.revoke_file:
             return
-        try:
-            revoked = self.revoke_file.exists()
-        except OSError:
-            revoked = False
         with self.session_lock:
+            # Observe the filesystem inside the auth lock so a delayed
+            # earlier stat cannot undo a newer revocation observation.
+            try:
+                revoked = self.revoke_file.exists()
+            except OSError:
+                revoked = False
             if revoked and not self.auth_revoked:
                 self.auth_revoked = True
+                self.auth_generation += 1
                 self.sessions.clear()
+                self.cursor_entries.clear()
                 sys.stderr.write("emergency_revoke sessions_revoked auth_blocked\n")
             elif not revoked and self.auth_revoked:
                 self.auth_revoked = False
@@ -156,30 +233,124 @@ class MatrixServer(ThreadingHTTPServer):
         self._check_revoke_file()
         if not self.token_file:
             return
-        try:
-            raw = self.token_file.read_text(encoding="utf-8").strip()
-        except OSError:
-            return
-        if len(raw) < 16:
-            return
         with self.session_lock:
-            if not hmac.compare_digest(raw, self.token):
+            # Serialize file observation and state update; reading outside
+            # this lock allows a late old read to restore a rotated token.
+            try:
+                raw = self.token_file.read_text(encoding="utf-8").strip()
+            except (OSError, UnicodeError):
+                return
+            if len(raw) < 16:
+                return
+            try:
+                same = hmac.compare_digest(raw, self.token)
+            except TypeError:
+                return
+            if not same:
                 self.token = raw
+                self.auth_generation += 1
                 self.sessions.clear()
+                self.cursor_entries.clear()
                 sys.stderr.write("token_rotated sessions_revoked\n")
 
     def revoke_all_sessions(self):
         with self.session_lock:
+            self.auth_generation += 1
             self.sessions.clear()
+            self.cursor_entries.clear()
+
+    def memory_owner_current(self):
+        # The only authorized owner is bound at server startup. Revoking or
+        # changing this config refuses body access until a deliberate restart;
+        # silently adopting another owner would change the authority of all
+        # existing sessions. No body data or path is logged on errors.
+        try:
+            config = json.loads(self.memory_owner_config.read_text(encoding="utf-8"))
+            allowed = isinstance(config, dict) and config.get("owner_user_id") == self.memory_owner
+        except (OSError, ValueError, UnicodeError):
+            allowed = False
+        with self.session_lock:
+            if not allowed and not self.memory_owner_invalid:
+                self.memory_owner_invalid = True
+                self.auth_generation += 1
+                self.cursor_entries.clear()
+            return not self.memory_owner_invalid
+
+    def _cursor_mac(self, value):
+        return hmac.digest(self.cursor_secret, value, "sha256").hex()
+
+    def cursor_principal(self, mechanism, credential):
+        # Different cookie sessions and Bearer credentials are distinct, even
+        # for the same owner. Never retain the raw credential in a cursor entry.
+        return self._cursor_mac(b"principal\0" + mechanism.encode("ascii") + b"\0" + credential.encode("utf-8"))
+
+    def cursor_filter_fingerprint(self, filters):
+        payload = json.dumps({"owner": self.memory_owner, "filters": filters},
+                             sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+        return self._cursor_mac(b"filters\0" + payload)
+
+    def _prune_cursors_locked(self, now):
+        for nonce, entry in tuple(self.cursor_entries.items()):
+            if entry[0] <= now:
+                del self.cursor_entries[nonce]
+
+    def cursor_anchor(self, token, fingerprint, auth):
+        if not isinstance(token, str) or not CURSOR_PATTERN.fullmatch(token):
+            raise InvalidCursor()
+        nonce, signature = token.split(".", 1)
+        correct = self._cursor_mac(b"cursor\0" + nonce.encode("ascii"))
+        if not hmac.compare_digest(signature, correct):
+            raise InvalidCursor()
+        with self.session_lock:
+            self._prune_cursors_locked(self.cursor_clock())
+            entry = self.cursor_entries.get(nonce)
+            if (entry is None or entry[1] != auth or self.auth_generation != auth[0]
+                    or not hmac.compare_digest(entry[2], fingerprint)
+                    or self.auth_revoked or self.memory_owner_invalid):
+                raise InvalidCursor()
+            return dict(entry[3])
+
+    def issue_cursor(self, anchor, fingerprint, auth):
+        with self.session_lock:
+            if self.auth_generation != auth[0] or self.auth_revoked or self.memory_owner_invalid:
+                raise InvalidCursor()
+            now = self.cursor_clock()
+            self._prune_cursors_locked(now)
+            # FIFO bound keeps per-process memory finite even if a client
+            # repeatedly requests first pages. Eviction never falls back to
+            # offset pagination or extends another token's lifetime.
+            while len(self.cursor_entries) >= self.cursor_capacity:
+                del self.cursor_entries[next(iter(self.cursor_entries))]
+            nonce = secrets.token_urlsafe(24)
+            while nonce in self.cursor_entries:
+                nonce = secrets.token_urlsafe(24)
+            self.cursor_entries[nonce] = (now + self.cursor_ttl, auth, fingerprint, dict(anchor))
+            return nonce + "." + self._cursor_mac(b"cursor\0" + nonce.encode("ascii"))
+
+    def _create_session_locked(self):
+        sid = secrets.token_urlsafe(32)
+        now = int(time.time())
+        self.sessions = {k: v for k, v in self.sessions.items() if v > now}
+        self.sessions[sid] = now + SESSION_MAX_AGE
+        return sid
 
     def create_session(self):
-        sid = secrets.token_urlsafe(32)
-        expires = int(time.time()) + SESSION_MAX_AGE
         with self.session_lock:
-            now = int(time.time())
-            self.sessions = {k: v for k, v in self.sessions.items() if v > now}
-            self.sessions[sid] = expires
-        return sid
+            return self._create_session_locked()
+
+    def login_session(self, supplied):
+        # Login authorization and session creation cannot straddle token
+        # rotation or emergency revocation and create a fresh old-token session.
+        with self.session_lock:
+            if self.auth_revoked:
+                return 403, None
+            try:
+                valid = bool(supplied) and hmac.compare_digest(supplied, self.token)
+            except TypeError:
+                valid = False
+            if not valid:
+                return 401, None
+            return 303, self._create_session_locked()
 
     def session_valid(self, sid):
         if not sid:
@@ -204,9 +375,19 @@ class MatrixHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):
-        # Deliberately avoid logging query strings or credentials.
-        path = urlsplit(self.path).path if getattr(self, "path", None) else "-"
-        sys.stderr.write("%s %s\n" % (self.command, path))
+        # Only fixed, registered route names. Never log a caller-controlled
+        # path, query, malformed request line, credential, or body.
+        try:
+            path = urlsplit(getattr(self, "path", "") or "").path
+        except ValueError:
+            path = ""
+        if path not in (*STATIC_FILES, *API_ROUTES, *MEMORY_ROUTES,
+                        "/matrix/auth/login", "/matrix/auth/logout", "/matrix/auth/logout-all"):
+            path = "unregistered"
+        method = getattr(self, "command", "")
+        if method not in ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"):
+            method = "other"
+        sys.stderr.write(f"{method} {path}\n")
 
     def _headers(self, status, ctype, length, extra=None):
         self.send_response(status)
@@ -286,11 +467,8 @@ class MatrixHandler(BaseHTTPRequestHandler):
         return "; ".join(parts)
 
     def _log_origin_rejected(self):
-        # Never log tokens or bodies; only the origin decision inputs.
-        origin = (self.headers.get("Origin") or "").replace("\n", " ").replace("\r", " ")[:200]
-        site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()[:40]
-        host = (self.headers.get("Host") or "").strip().lower()[:120]
-        sys.stderr.write("forbidden_origin host=%s origin=%s site=%s\n" % (host, origin, site))
+        # Header values are untrusted and can themselves carry private text.
+        sys.stderr.write("forbidden_origin\n")
 
     def _authenticated(self):
         if self.server.auth_revoked:
@@ -313,7 +491,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
 
     def _handle_login(self):
         if not self._host_ok():
-            sys.stderr.write("forbidden_host host=%s\n" % (self.headers.get("Host") or ""))
+            sys.stderr.write("forbidden_host\n")
             self._json(403, {"ok": False, "error": "forbidden_host"})
             return
         if self.command in ("GET", "HEAD"):
@@ -345,15 +523,16 @@ class MatrixHandler(BaseHTTPRequestHandler):
             self._log_origin_rejected()
             self._json(403, {"ok": False, "error": "forbidden_origin"})
             return
-        if self.server.auth_revoked:
-            self._json(403, {"ok": False, "error": "auth_revoked"})
-            return
         values = parse_qs(raw, keep_blank_values=True)
         supplied = (values.get("token") or [""])[0].strip()
-        if not supplied or not hmac.compare_digest(supplied, self.server.token):
+        self.server.refresh_token()
+        status, sid = self.server.login_session(supplied)
+        if status == 403:
+            self._json(403, {"ok": False, "error": "auth_revoked"})
+            return
+        if status == 401:
             self._send_login(401, "令牌不正确，请再试一次。")
             return
-        sid = self.server.create_session()
         self._redirect("/", {"Set-Cookie": self._cookie_header(sid, SESSION_MAX_AGE)})
 
     def _handle_logout(self, all_sessions=False):
@@ -400,6 +579,185 @@ class MatrixHandler(BaseHTTPRequestHandler):
             self.wfile.write(data)
         return True
 
+    def _memory_origin_ok(self):
+        # Bodies are more sensitive than the historical aggregate endpoint.
+        # Browser cross-origin/same-site requests cannot use a different
+        # allowed host or port. A no-Origin authenticated API client is valid.
+        site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if site and site not in {"same-origin", "none"}:
+            return False
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return True
+        if origin == "null":
+            return site == "same-origin"
+        try:
+            parsed = urlsplit(origin)
+            expected = urlsplit("//" + (self.headers.get("Host") or ""))
+            if parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
+                return False
+            # The actual backend is loopback-only HTTP. Permit local test
+            # browsers, but a named remote HTTPS entry may not use HTTP.
+            local_host = expected.hostname == "localhost" or _loopback_bind(expected.hostname or "")
+            if parsed.scheme != "https" and not (parsed.scheme == "http" and local_host):
+                return False
+            default_port = 443 if parsed.scheme == "https" else 80
+            return (parsed.hostname == expected.hostname and
+                    (parsed.port or default_port) == (expected.port or default_port))
+        except ValueError:
+            return False
+
+    def _memory_auth_generation(self):
+        # Validate a credential and capture its authorization generation in
+        # one critical section. Recheck after SQLite and before response.
+        server = self.server
+        header = self.headers.get("Authorization") or ""
+        sid = self._cookie_sid()
+        with server.session_lock:
+            if server.auth_revoked:
+                return None, 403, "auth_revoked"
+            supplied = header[7:].strip() if header.startswith("Bearer ") else ""
+            bearer_ok = False
+            try:
+                bearer_ok = bool(supplied) and hmac.compare_digest(supplied, server.token)
+            except TypeError:
+                pass
+            cookie_ok = bool(sid) and server.sessions.get(sid, 0) > int(time.time())
+            if not bearer_ok and not cookie_ok:
+                return None, 401, "authentication_required"
+            principal = server.cursor_principal("bearer", supplied) if bearer_ok else server.cursor_principal("cookie", sid)
+            return (server.auth_generation, principal), 200, None
+
+    def _memory_error(self, status, code):
+        self._json(status, {"ok": False, "error": code})
+
+    def _memory_json_body(self):
+        lengths = self.headers.get_all("Content-Length", [])
+        types = self.headers.get_all("Content-Type", [])
+        if len(lengths) != 1 or len(types) != 1 or self.headers.get("Transfer-Encoding"):
+            raise ValueError("invalid framing")
+        if not lengths[0].isascii() or not lengths[0].isdigit():
+            raise ValueError("invalid length")
+        length = int(lengths[0])
+        if not 0 < length <= MEMORY_MAX_BODY:
+            raise ValueError("invalid length")
+        if types[0].strip().lower() not in {"application/json", "application/json; charset=utf-8", "application/json;charset=utf-8"}:
+            raise ValueError("invalid content type")
+        # Limit stalled local proxy/body requests. Always close memory RPC
+        # connections, including early failures with unread input.
+        old_timeout = self.connection.gettimeout()
+        self.connection.settimeout(3.0)
+        try:
+            raw = self.rfile.read(length)
+        finally:
+            self.connection.settimeout(old_timeout)
+        if len(raw) != length:
+            raise ValueError("incomplete body")
+        result = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys,
+                            parse_constant=_invalid_json_constant)
+        if not isinstance(result, dict):
+            raise ValueError("object required")
+        return result
+
+    def _memory_records(self, center, body, auth):
+        if not body.keys() <= MEMORY_SEARCH_KEYS | {"pagination", "cursor"}:
+            raise ValueError("unknown filter")
+        mode = body.pop("pagination", "offset")
+        if mode == "offset":
+            if "cursor" in body:
+                raise ValueError("cursor requires cursor pagination")
+            return center.records(**body)
+        if mode != "cursor" or "page" in body:
+            raise ValueError("invalid pagination")
+        token = body.pop("cursor", None)
+        filters = {**CURSOR_FILTER_DEFAULTS, **body}
+        fingerprint = self.server.cursor_filter_fingerprint(filters)
+        anchor = None if token is None else self.server.cursor_anchor(token, fingerprint, auth)
+        result = center.records(**filters, cursor_mode=True, anchor=anchor)
+        # The adapter frontier is trusted internal data, never a client field.
+        # Deliberately strip it (and the useless offset page number).
+        next_anchor = result.pop("next_anchor")
+        result.pop("page", None)
+        has_more = result.get("has_more")
+        if type(has_more) is not bool or (has_more and not isinstance(next_anchor, dict)) or (not has_more and next_anchor is not None):
+            raise RuntimeError("invalid internal cursor result")
+        result["next_cursor"] = self.server.issue_cursor(next_anchor, fingerprint, auth) if has_more else None
+        return result
+
+    def _handle_memory_center(self, path):
+        # Early response must not leave unread bytes on a keep-alive socket.
+        self.close_connection = True
+        if not self._host_ok():
+            return self._memory_error(403, "forbidden_host")
+        if not self._memory_origin_ok():
+            self._log_origin_rejected()
+            return self._memory_error(403, "forbidden_origin")
+        generation, status, code = self._memory_auth_generation()
+        if code:
+            return self._memory_error(status, code)
+        # No subject/filter text or identifiers belong in URLs, even for GET.
+        if "?" in self.path or "#" in self.path:
+            return self._memory_error(400, "invalid_request")
+        expected_method = "GET" if path == MEMORY_CAPABILITIES else "POST"
+        if self.command != expected_method:
+            return self._memory_error(405, "method_not_allowed")
+        if not self.server.memory_body_enabled:
+            if path == MEMORY_CAPABILITIES:
+                return self._json(200, {"ok": True, "enabled": False, "kinds": [], "categories": [], "sources": []})
+            return self._memory_error(403, "memory_body_disabled")
+        if not self.server.secure_cookie or not self.server.memory_owner_current():
+            return self._memory_error(403, "memory_authorization_unavailable")
+        try:
+            center = self.server.memory_center
+            if path == MEMORY_CAPABILITIES:
+                result = {**center.capabilities(), "enabled": True, "cursor_pagination": True}
+            else:
+                body = self._memory_json_body()
+                if path == MEMORY_SEARCH:
+                    result = self._memory_records(center, body, generation)
+                else:
+                    if set(body) != {"kind", "id"}:
+                        raise ValueError("invalid detail")
+                    result = {"item": center.detail(body["kind"], body["id"])}
+        except InvalidCursor:
+            # An observed revoke during a slow cursor query is an auth
+            # failure, not merely a pagination error. Otherwise keep malformed,
+            # expired, evicted and mismatched tokens indistinguishable.
+            if not self.server.memory_owner_current():
+                return self._memory_error(403, "memory_authorization_unavailable")
+            self.server.refresh_token()
+            current, status, code = self._memory_auth_generation()
+            if code:
+                return self._memory_error(status, code)
+            if current != generation:
+                return self._memory_error(403, "memory_authorization_unavailable")
+            return self._memory_error(400, "invalid_cursor")
+        except (ValueError, UnicodeError, TimeoutError, RecursionError, TypeError):
+            return self._memory_error(400, "invalid_request")
+        except LookupError:
+            return self._memory_error(404, "not_found")
+        except (DataSourceUnavailable, sqlite3.Error):
+            return self._memory_error(503, "data_source_unavailable")
+        except Exception:
+            return self._memory_error(500, "internal_error")
+        # Serialize first, then check the fixed owner, revocation and token
+        # generation immediately before the response delivery boundary.
+        try:
+            encoded = json.dumps({**result, "ok": True}, ensure_ascii=False,
+                                 separators=(",", ":")).encode("utf-8")
+        except (ValueError, TypeError, UnicodeError):
+            return self._memory_error(500, "internal_error")
+        if not self.server.memory_owner_current():
+            return self._memory_error(403, "memory_authorization_unavailable")
+        self.server.refresh_token()
+        current_generation, status, code = self._memory_auth_generation()
+        if code:
+            return self._memory_error(status, code)
+        if generation != current_generation:
+            return self._memory_error(403, "memory_authorization_unavailable")
+        self._headers(200, "application/json; charset=utf-8", len(encoded))
+        self.wfile.write(encoded)
+
     def _handle_api(self, path):
         if not self._host_ok():
             self._json(403, {"ok": False, "error": "forbidden_host"})
@@ -444,6 +802,9 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if path == "/matrix/auth/logout-all":
             self._handle_logout(all_sessions=True)
             return
+        if path in MEMORY_ROUTES:
+            self._handle_memory_center(path)
+            return
         if path.startswith("/matrix/api/"):
             if self.command not in ("GET", "HEAD"):
                 self._json(405, {"ok": False, "error": "method_not_allowed"})
@@ -480,23 +841,28 @@ class MatrixHandler(BaseHTTPRequestHandler):
             self._handle_logout()
         elif path == "/matrix/auth/logout-all":
             self._handle_logout(all_sessions=True)
+        elif path in MEMORY_ROUTES:
+            self._handle_memory_center(path)
         else:
             self.close_connection = True
             self._json(405, {"ok": False, "error": "method_not_allowed"})
 
     def do_PUT(self):
+        self.close_connection = True
         self._json(405, {"ok": False, "error": "method_not_allowed"})
 
     def do_DELETE(self):
+        self.close_connection = True
         self._json(405, {"ok": False, "error": "method_not_allowed"})
 
     def do_PATCH(self):
+        self.close_connection = True
         self._json(405, {"ok": False, "error": "method_not_allowed"})
 
 
 def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None,
                 build_commit="unknown", token_file=None, secure_cookie=None,
-                revoke_file=None):
+                revoke_file=None, memory_body_enabled=False):
     if allowed_hosts is None:
         actual = port
         allowed_hosts = [f"127.0.0.1:{actual}", f"localhost:{actual}"]
@@ -504,7 +870,7 @@ def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None
                           aggregator=aggregator, token=token,
                           allowed_hosts=allowed_hosts, build_commit=build_commit,
                           token_file=token_file, secure_cookie=secure_cookie,
-                          revoke_file=revoke_file)
+                          revoke_file=revoke_file, memory_body_enabled=memory_body_enabled)
     if port == 0:
         actual = server.server_address[1]
         server.allowed_hosts = {f"127.0.0.1:{actual}", f"localhost:{actual}"}
@@ -524,7 +890,14 @@ def main(argv=None):
     parser.add_argument("--revoke-file", default=os.environ.get("MATRIX_REVOKE_FILE", ""))
     parser.add_argument("--allowed-hosts", default=os.environ.get("MATRIX_ALLOWED_HOSTS", ""))
     parser.add_argument("--build-commit", default=os.environ.get("MATRIX_BUILD_COMMIT", "unknown"))
+    body_setting = os.environ.get("MATRIX_MEMORY_BODY_ENABLED", "0")
+    if body_setting not in {"0", "1"}:
+        parser.error("MATRIX_MEMORY_BODY_ENABLED must be 0 or 1")
+    parser.add_argument("--memory-body-enabled", action="store_true", default=body_setting == "1",
+                        help="Explicitly enable read-only memory text via trusted HTTPS proxy")
     args = parser.parse_args(argv)
+    if args.memory_body_enabled and (not _secure_cookie_setting() or not _loopback_bind(args.host)):
+        parser.error("Memory body requires MATRIX_COOKIE_SECURE=1 and literal IPv4 loopback bind")
     token_path = Path(args.token_file)
     token = load_or_create_token(token_path)
     # Env token wins and is fixed; otherwise watch the token file for rotation.
@@ -542,7 +915,7 @@ def main(argv=None):
     server = make_server(host=args.host, port=args.port, static_dir=args.static_dir,
                          aggregator=aggregator, token=token, allowed_hosts=allowed,
                          build_commit=args.build_commit, token_file=watch_token_file,
-                         revoke_file=revoke_path)
+                         revoke_file=revoke_path, memory_body_enabled=args.memory_body_enabled)
     if args.port == 0:
         aggregator.listen_port = server.server_address[1]
     print(f"Matrix listening on http://{args.host}:{server.server_address[1]}/", flush=True)
