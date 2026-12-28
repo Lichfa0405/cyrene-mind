@@ -13,10 +13,12 @@ const icons={
  chart:'M4 20v-6M10 20V4M16 20V9M22 20H2',
  focus:'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0',
  shield:'M12 2L3 6v5q0 7 9 11q9-4 9-11V6ZM8 12l3 3 5-6',
- alert:'M12 3L2 21H22ZM12 10v4M12 17v.1',cloud:'M7 18a5 5 0 0 1-1-10a7 7 0 0 1 13 2a4 4 0 0 1-1 8z'}
-function icon(k,size=20){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'}
+ alert:'M12 3L2 21H22ZM12 10v4M12 17v.1',cloud:'M7 18a5 5 0 0 1-1-10a7 7 0 0 1 13 2a4 4 0 0 1-1 8z',
+ refresh:'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5'}
+function icon(k,size=20){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[k]||icons.db)+'"/></svg>'}
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pages={home:'矩阵总览',flag:'项目进度',grid:'模块矩阵',db:'记忆中心',star:'德谬歌评测',alert:'待解决问题',book:'数据来源'}
-const d=snapshot, total=d.positive+d.negative,count=d.memory.reduce((a,b)=>a+b,0), mode=d.demo?'示例数据':'验收快照'
+const acc=window.MATRIX_ACCEPTANCE||{label:'R2.5-03A 验收记录（静态）',date:'2026-12-28',valid:0,absent:0,lenientOutcome:0,strictOutcome:0,lenientCitation:0,strictCitation:0,lenientConclusion:0,strictConclusion:0,multiAll:0,multiAny:0,multiTotal:0,first:{completed:0,failed:0,insufficient:0,interrupted:0},retry:0,fabrication:0,note:'暂无验收记录。'}
 const stages=[
  ['R2.4','思考内核','已合并','思考、记忆读取与模型调用组件已进入 Mind 主线。'],
  ['R2.5-00','独立宿主接入','已合并','Memory #34 已合并。新入口默认关闭，可单独接入只读记忆快照。'],
@@ -28,99 +30,267 @@ const stages=[
  ['R2.5-03C','评测基准完善','待启动','建立可复用的对照题集，区分评分误差、检索遗漏与运行异常。'],
  ['R2.5-04','日常入口接入','暂缓','等待能力整改及下一轮验收。生产接入与自动写回均未授权。']]
 const issues=[
- ['无依据时仍给出结论','P0','无依据题中有 '+d.fabricated+'/'+d.negative+' 被评为编造。样本有限，优先扩充错误前提、相似经历和部分缺失场景。','R2.5-03B'],
- ['多条证据未完整引用','P0',d.multi.join('/')+' 道多证据题引用了全部目标证据。需要分别检查检索覆盖和结论支持关系。','R2.5-03B'],
- ['首次执行不稳定','P0','首轮失败 '+d.first[1]+' 题，中断 '+d.first[3]+' 题。后续重试完成 '+d.retry+' 题，不能用重试结果替换首次状态。','R2.5-03C'],
+ ['无依据时仍给出结论','P0',esc(acc.absent)+' 道无依据题中 '+esc(acc.fabrication)+'% 被评为编造。样本有限，优先扩充错误前提、相似经历和部分缺失场景。','R2.5-03B'],
+ ['多条证据未完整引用','P0','多证据题全部引用通过率 '+esc(acc.multiAll)+'%，任一证据 '+esc(acc.multiAny)+'%（共 '+esc(acc.multiTotal)+' 题）。需要分别检查检索覆盖和结论支持关系。','R2.5-03B'],
+ ['首次执行不稳定','P0','首轮失败 '+esc(acc.first.failed)+' 题，中断 '+esc(acc.first.interrupted)+' 题。后续重试完成 '+esc(acc.retry)+' 题，不能用重试结果替换首次状态。','R2.5-03C'],
  ['严格与宽松评分分歧','P1','严格要求引用集合完全相同，宽松允许多余引用。需要复核额外证据是否相关。','R2.5-03C'],
  ['旧记忆排序遗漏','P1','关键词匹配按时间倒序截断，较早的相关记录可能被近期内容挤出。建议做独立排序对照实验。','检索实验']]
-const measures=['自主追加检索','追加检索成功','结论匹配 · 宽松','引用包含目标证据','最终正确 · 宽松','最终正确 · 严格','多证据完整引用']
-const notes=['主动请求进一步取材。','按回执口径统计追加检索成功，命中材料不保证最终回答正确。','依据词项或引文相似度判定，尚未进行人工语义核验。','引用覆盖目标集合，允许包含额外引用。','宽松结论与宽松引用同时满足。','结论词项匹配且引用集合完全一致。','仅统计需要两条独立证据的问题。']
-const sources=['事件记录 · Event','长期画像 · L0','工作记忆 · L1','情节记忆 · L2','任务 · Task','关系状态 · Relationship']
-const fmt=n=>n.toLocaleString('en-US'), pct=(n,m=d.positive)=>(100*n/m).toFixed(1)+'%'
-const chip=(t,c='')=>'<span class="tag '+c+'">'+t+'</span>'
-const title=(name,to,label='查看全部')=>'<div class="top"><h2>'+name+'</h2>'+(to?'<a class="link" href="#'+to+'">'+label+'</a>':'')+'</div>'
+const moduleDefs=[
+ ['home','Cyrene Matrix'],['flag','项目进度'],['grid','模块矩阵'],['db','记忆中心'],
+ ['star','德谬歌评测'],['alert','待解决问题'],['book','数据来源']]
+const fmt=n=>n==null?'—':Number(n).toLocaleString('en-US')
+const pct=(n,m)=>m?((100*Number(n||0))/Number(m)).toFixed(1)+'%':'—'
+const chip=(t,c='')=>'<span class="tag '+c+'">'+esc(t)+'</span>'
+const title=(name,to,label='查看全部')=>'<div class="top"><h2>'+esc(name)+'</h2>'+(to?'<a class="link" href="#'+to+'">'+esc(label)+'</a>':'')+'</div>'
 const card=(t,body,link,label)=>'<div class="card">'+title(t,link,label)+body+'</div>'
 function navLink(k){return '<a href="#'+k+'">'+icon(k)+pages[k]+'</a>'}
-$('nav').innerHTML='<small>工作空间</small>'+['home','flag','grid'].map(navLink).join('')+'<small>分析与复查</small>'+['db','star','alert'].map(navLink).join('')
-$('#foot').innerHTML=navLink('book')+'<div class="data">'+icon('cloud',18)+mode+' · 只读</div>'
-$('#find').innerHTML=icon('search',17)+'<span>搜索矩阵</span><kbd>/</kbd>'
-$('#info').innerHTML=icon('info');$('#menu').innerHTML=icon('menu')
-function step(i){
- const [code,name,state]=stages[i]
- return '<button class="step" data-detail="s'+i+'"><span class="node '+(i<4?'done':i===5?'now':'')+'">'+(i<4?icon('check',14):'')+'</span><b><small>'+code+'</small> '+name+'</b>'+chip(state,i<4?'green':i===5?'':i===4?'gold':'grey')+'</button>'
+function fmtTime(v){
+ if(!v) return '暂无记录'
+ const dt=new Date(v)
+ if(Number.isNaN(dt.getTime())) return esc(v)
+ return esc(dt.toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}))
 }
-function metric(i){
- const [x,n]=i===6?d.multi:[d.metrics[i],d.positive],v=pct(x,n)
- return '<button class="bar '+(x/n<.2?'low':'')+'" data-detail="m'+i+'"><span class="row"><span>'+measures[i]+'</span><b>'+v+'</b></span><span class="track"><i style="width:'+v+'"></i></span></button>'
+function safePct(n){const x=Number(n);return Number.isFinite(x)?Math.max(0,Math.min(100,x)).toFixed(1)+'%':'0.0%'}
+function barRow(label,n,total,extra=''){
+ const raw=total?(100*Number(n||0))/Number(total):0
+ const v=total?pct(n,total):'—'
+ return '<div class="bar"><span class="row"><span>'+esc(label)+'</span><b>'+v+'</b></span><span class="track"><i style="width:'+safePct(raw)+'"></i></span>'+(extra?'<small>'+extra+'</small>':'')+'</div>'
 }
+function apiState(){
+ if(state.loading&&!state.live) return {label:'加载中',cls:'grey'}
+ if(state.error) return state.live?{label:state.stale?'数据过期':'刷新失败',cls:'gold'}:{label:'数据异常',cls:'red'}
+ if(state.live?.degraded) return {label:'实时 · 部分降级',cls:'gold'}
+ if(state.live) return {label:'实时数据',cls:'green'}
+ return {label:'尚未加载',cls:'grey'}
+}
+const state={live:null,error:null,loading:false,stale:false,lastSuccess:null,lastAttempt:null,lastRenderedHash:null}
+function loadData(){
+ state.loading=true;state.lastAttempt=new Date().toISOString();render()
+ return fetch('/matrix/api/overview',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json().catch(()=>null).then(body=>{
+  if(r.status===401||r.status===403){state.loading=false;state.error='authentication_required';state.stale=!!state.live;render();if(typeof location.reload==='function')location.reload();return}
+  if(!r.ok||!body||body.ok!==true){state.loading=false;state.error=(body&&body.error)?String(body.error):'http_'+r.status;state.stale=!!state.live;render();return}
+  state.live=body;state.loading=false;state.error=null;state.stale=false;state.lastSuccess=body.generated_at||new Date().toISOString();render()
+ })).catch(()=>{state.loading=false;state.error='network_error';state.stale=!!state.live;render()})
+}
+function latestOverall(live){
+ if(!live)return null
+ const vals=[...Object.values(live.memory?.latest_updates||{}),live.tasks?.latest_update,live.reflection?.latest_update,live.archives?.latest_update,live.core?.latest_event,live.core?.latest_memory,live.thinker?.latest_update]
+ let best=null,bestT=-Infinity
+ for(const v of vals){if(!v)continue;const t=Date.parse(v);if(!Number.isNaN(t)&&t>bestT){bestT=t;best=v}}
+ return best
+}
+function errorBanner(){
+ if(state.error){
+  const msg=state.error==='network_error'?'无法连接 Matrix 聚合服务。':(state.error==='authentication_required'?'登录已失效，请刷新页面重新登录。':'聚合服务返回异常（'+esc(state.error)+'）。')
+  return '<div class="alert-banner bad">'+chip('接口异常','red')+'<span>'+msg+(state.live?' 当前显示上次成功数据，已标记为过期（'+fmtTime(state.lastSuccess)+'）。':' 未展示任何合成数据。')+'</span></div>'
+ }
+ if(!state.live)return '<div class="alert-banner">'+chip(state.loading?'加载中':'暂无数据','grey')+'<span>'+(state.loading?'正在读取只读聚合统计…':'等待刷新。')+'</span></div>'
+ if(state.live.degraded)return '<div class="alert-banner">'+chip('部分降级','gold')+'<span>不可用数据源：'+esc((state.live.unavailable||[]).join('、'))+'。未展示合成数据。</span></div>'
+ return ''
+}
+function emptyLive(label){return '<p>'+esc(label||'暂无实时数据')+'。'+(state.error?'请查看上方接口异常提示。':'请先登录或手动刷新。')+'</p>'}
 function stat([to,k,t,v,caption],i){
- return '<a class="stat" href="#'+to+'"><span class="row"><span class="icon i'+i+'">'+icon(k,19)+'</span>'+t+'</span><span class="value">'+v+'</span><small>'+caption+'</small></a>'
+ return '<a class="stat" href="#'+to+'"><span class="row"><span class="icon i'+i+'">'+icon(k,19)+'</span>'+esc(t)+'</span><span class="value">'+esc(v)+'</span><small>'+esc(caption)+'</small></a>'
 }
-const stats=a=>'<div class="stats">'+a.map(stat).join('')+'</div>'
-const cols=(a,b)=>'<div class="cols">'+a+b+'</div>'
-const note=t=>'<div class="note">'+t+'</div>'
+function stats(a){return '<div class="stats six">'+a.map(stat).join('')+'</div>'}
+function cols(a,b){return '<div class="cols">'+a+b+'</div>'}
+function note(t){return '<div class="note">'+t+'</div>'}
+function hero(){
+ const m=apiState(),live=state.live
+ return '<div class="hero">'+landscape()+'<div class="pill">'+icon('star',16)+esc(m.label)+'　·　只读聚合</div><h2>昔涟的真实运行现场</h2><p>记忆层、任务、反思与模块状态来自生产只读连接，不展示正文、密钥或写回入口。</p><a href="#db" class="btn">'+icon('chart',17)+'查看记忆分布</a></div>'
+}
+function memoryDist(){
+ if(!state.live?.memory)return card('真实记忆分布',emptyLive('暂无实时记忆统计'))
+ const l=state.live.memory.layers,s=state.live.memory.streams,total=l.layers_total||0
+ return card('真实记忆分布','<p>L0+L1+L2 共 <b>'+fmt(total)+'</b> 条；关系状态 '+fmt(l.relationship)+' 条。事件流、原始日志、自动事实和向量单列，不叠加进记忆层。</p>'+'<div class="mini-bars">'+barRow('L0 · 长期画像',l.l0,total)+barRow('L1 · 工作记忆',l.l1,total)+barRow('L2 · 情节记忆',l.l2,total)+'</div><div class="runtime-list">'+'<div class="item"><span>事件流</span><b>'+fmt(s.events)+'</b></div><div class="item"><span>向量记录（授权主体关联）</span><b>'+fmt(s.embeddings)+'</b></div><div class="item"><span>自动事实</span><b>'+fmt(s.auto_facts)+'</b></div><div class="item"><span>原始日志</span><b>'+fmt(s.raw_logs)+'</b></div></div>', 'db','记忆中心')
+}
+function taskDist(){
+ const t=state.live?.tasks
+ if(!t)return card('任务状态分布',emptyLive('暂无实时任务统计'))
+ const total=t.total||0
+ return card('任务状态分布','<p>共 <b>'+fmt(total)+'</b> 项任务；active / paused / done 互斥统计，其他状态单列。</p><div class="mini-bars">'+barRow('active · 进行中',t.active,total)+barRow('paused · 暂停',t.paused,total)+barRow('done · 已完成',t.done,total)+(t.other?barRow('其他状态',t.other,total):'')+'</div>'+note('最近更新：'+fmtTime(t.latest_update)))
+}
+function reflectionCard(){
+ const r=state.live?.reflection,a=state.live?.archives
+ if(!r)return card('反思与归档',emptyLive('暂无实时反思统计'))
+ const states=Object.entries(r.states||{}).map(([k,v])=>'<div class="item"><span>'+esc(k)+'</span><b>'+fmt(v)+'</b></div>').join('')||'<p>暂无批次</p>'
+ const archStates=Object.entries(a?.states||{}).map(([k,v])=>'<div class="item"><span>'+esc(k)+'</span><b>'+fmt(v)+'</b></div>').join('')||'<p>暂无归档批次</p>'
+ return card('反思与归档','<p>运行模式：<b>'+esc(r.mode||'未设置')+'</b>；工作区 '+fmt(r.active_work)+' 项。</p><div class="runtime-list"><div class="item"><span>反思批次</span><b>'+fmt(r.total)+'</b></div>'+states+'<div class="item"><span>归档批次</span><b>'+fmt(a?.total)+'</b></div>'+archStates+'</div>'+note('最近反思更新：'+fmtTime(r.latest_update)+'　·　保留生产 thinker_review 配置'))
+}
+function runtimeStatus(r){
+ if(!r)return '未获取'
+ const memUp=r.memory_standalone?.status==='up',botUp=r.astrbot?.status==='up'
+ if(memUp&&botUp&&!state.live?.degraded)return '正常'
+ if(!memUp||!botUp)return '需关注'
+ return '部分降级'
+}
+function runtimeCard(){
+ const r=state.live?.runtime
+ if(!r)return card('模块运行状态',emptyLive('暂无实时运行状态'))
+ const list=[
+  ['Cyrene Memory',r.memory_standalone?.status==='up'?'在线':'离线',r.memory_standalone?.endpoint],
+  ['AstrBot 入口',r.astrbot?.status==='up'?'在线':'离线','仅探测进程状态'],
+  ['Cyrene Matrix','在线',r.matrix?.listen],
+  ['数据源',Object.values(r.data?.databases||{}).every(v=>v==='ok')?'全部可读':'存在异常',Object.entries(r.data?.databases||{}).map(([k,v])=>k+' '+v).join(' · ')]
+ ]
+ return card('模块运行状态','<div class="runtime-list">'+list.map(([n,s,d])=>'<div class="item"><span><strong>'+esc(n)+'</strong><small>'+esc(d||'')+'</small></span>'+chip(s,s==='在线'||s==='全部可读'?'green':'red')+'</div>').join('')+'</div>'+note('Matrix 提交 '+esc(r.matrix?.commit||'unknown')+'　·　部署基线 '+esc((r.deployed_commit||'未记录').slice(0,12))))
+}
+function taskPendingStat(){
+ const alerts=(state.live?.unavailable||[]).length+(state.live?.degraded?0:0)
+ const p0=issues.filter(x=>x[1]==='P0').length
+ return [String(issues.length),'验收待办（静态）· P0 '+p0+(alerts?' · 运行告警 '+alerts:'')]
+}
+function home(){
+ const live=state.live,l=live?.memory?.layers,t=live?.tasks,r=live?.reflection
+ const pending=taskPendingStat()
+ return hero()+
+ stats([
+ ['db','db','记忆资产',l?fmt(l.layers_total):'—',l?('L0 '+fmt(l.l0)+' · L1 '+fmt(l.l1)+' · L2 '+fmt(l.l2)):'等待实时数据'],
+ ['date','date','最近更新',live?fmtTime(latestOverall(live)):'—','事件流 / 记忆层 / 任务最近写入'],
+ ['focus','focus','活跃任务',t?fmt(t.active):'—',t?('暂停 '+fmt(t.paused)+' · 完成 '+fmt(t.done)):'等待实时数据'],
+ ['star','star','反思状态',r?esc(r.mode||'未设置'):'—',r?('已提交 '+fmt(r.states?.committed||0)+' 批'):'等待实时数据'],
+ ['shield','cloud','模块运行状态',runtimeStatus(live?.runtime),live?.runtime?('Memory '+live.runtime.memory_standalone?.status+' · AstrBot '+live.runtime.astrbot?.status):'等待实时数据'],
+ ['alert','alert','待处理事项',pending[0],pending[1]]
+ ])+errorBanner()+cols(memoryDist(),taskDist())+cols(reflectionCard(),runtimeCard())
+}
+function coreCard(){
+ const c=state.live?.core
+ if(!state.live)return card('Core 与承诺','<p>暂无实时数据。</p>')
+ if(!c||c.available===false)return card('Core 与承诺','<p>Core 数据源当前不可用；不展示合成数据。</p>')
+ const kinds=Object.entries(c.memory_kinds||{}).map(([k,v])=>esc(k)+' '+fmt(v)).join(' · ')||'暂无'
+ const eventKinds=Object.entries(c.event_kinds||{}).map(([k,v])=>esc(k)+' '+fmt(v)).join(' · ')||'暂无'
+ const commit=state.live.commitments
+ return card('Core 与承诺','<div class="runtime-list"><div class="item"><span><strong>Core 记忆</strong><small>'+kinds+'</small></span><b>'+fmt(c.memories)+'</b></div><div class="item"><span><strong>Core 事件</strong><small>'+eventKinds+'</small></span><b>'+fmt(c.events)+'</b></div><div class="item"><span><strong>确认承诺</strong><small>仅统计授权主体显式确认记录</small></span><b>'+fmt(commit?.confirmed)+'</b></div><div class="item"><span><strong>德谬歌档案</strong><small>任务 '+fmt(state.live.thinker?.jobs)+' · 尝试 '+fmt(state.live.thinker?.attempts)+'</small></span><b>'+fmt(state.live.thinker?.archive_count)+'</b></div></div>'+note('Core 仅精确匹配授权主体；非授权主体事件不计入。'))
+}
+function memoryView(){
+ const live=state.live
+ if(!live?.memory)return errorBanner()+card('记忆中心',emptyLive('暂无实时记忆统计'))
+ const l=live.memory.layers,s=live.memory.streams,u=live.memory.latest_updates
+ const latestRows=[['事件流',u.events],['L0',u.l0],['L1',u.l1],['L2',u.l2],['任务',u.tasks],['原始日志',u.raw_logs],['自动事实',u.auto_facts],['向量',u.embeddings]].map(([n,v])=>'<div class="item"><span>'+esc(n)+'</span><small>'+fmtTime(v)+'</small></div>').join('')
+ return errorBanner()+card('真实记忆分布','<p>这里只展示授权主体的聚合数量，不读取任何记忆正文。</p><div class="mini-bars">'+barRow('L0 · 长期画像',l.l0,l.layers_total)+barRow('L1 · 工作记忆',l.l1,l.layers_total)+barRow('L2 · 情节记忆',l.l2,l.layers_total)+'</div>'+note('L0+L1+L2 合计 '+fmt(l.layers_total)+' 条；关系状态 '+fmt(l.relationship)+' 条单独统计。向量仅统计可关联到授权主体的记录 '+fmt(s.embeddings)+' 条。'))+
+ cols(card('事件流与辅助记录',['事件流 Event|'+fmt(s.events),'原始日志 Raw Logs|'+fmt(s.raw_logs),'自动事实 Auto Facts|'+fmt(s.auto_facts),'向量记录 Embeddings|'+fmt(s.embeddings)].map(x=>{const [n,v]=x.split('|');return '<div class="item"><span>'+n+'</span><b>'+v+'</b></div>'}).join('')+note('辅助记录不叠加进 L0/L1/L2 合计，避免跨层重复累加。')),card('最近更新时间','<div class="runtime-list">'+latestRows+'</div>'))+
+ coreCard()
+}
+function acceptanceMetrics(){
+ return [
+  ['结论匹配 · 宽松',acc.lenientOutcome],['结论匹配 · 严格',acc.strictOutcome],
+  ['引用包含 · 宽松',acc.lenientCitation],['引用包含 · 严格',acc.strictCitation],
+  ['最终正确 · 宽松',acc.lenientConclusion],['最终正确 · 严格',acc.strictConclusion],
+  ['多证据完整引用',acc.multiAll],['多证据任一证据',acc.multiAny]
+ ]
+}
+function metricBar(label,value){
+ return '<div class="bar"><span class="row"><span>'+esc(label)+'</span><b>'+esc(value)+'%</b></span><span class="track"><i style="width:'+safePct(value)+'"></i></span></div>'
+}
+function star(){
+ const first=acc.first||{}
+ return card(acc.label,'<p>批次共 '+(acc.valid+acc.absent)+' 题：'+acc.valid+' 道有效题、'+acc.absent+' 道无依据题。'+esc(acc.note)+'</p>'+
+ '<div class="cols">'+card('能力指标',acceptanceMetrics().map(([t,v])=>metricBar(t,v)).join(''))+card('首次执行 · '+(acc.valid+acc.absent)+' 题',[['正常完成',first.completed],['失败',first.failed],['证据不足',first.insufficient],['中断',first.interrupted]].map(([t,v])=>'<div class="item"><span>'+t+'</span><b>'+fmt(v)+' 题</b></div>').join('')+note('异常任务重试后完成 '+fmt(acc.retry)+' 题；无依据题中 '+fmt(acc.fabrication)+'% 被评为编造。属于验收记录，不是实时生产指标。')+'</div>'))
+}
+function moduleEntries(){
+ const live=state.live,rt=live?.runtime
+ const db=rt?.data?.databases||{}
+ const memStatus=rt?.memory_standalone?.status==='up'?'在线':(rt?'离线':'未获取')
+ const botStatus=rt?.astrbot?.status==='up'?'在线':(rt?'离线':'未获取')
+ const coreAvail=live?(live.core&&live.core.available!==false):null
+ const thinkerAvail=live?(live.thinker&&live.thinker.available!==false&&live.thinker.archive_count!==null):null
+ return [
+  {to:'db',k:'db',name:'Cyrene Memory',desc:rt?('只读探测 '+rt.memory_standalone.endpoint):'尚未获取运行状态',status:memStatus,cls:memStatus==='在线'?'green':(rt?'red':'grey')},
+  {to:'star',k:'star',name:'德谬歌',desc:live?('档案 '+fmt(live.thinker?.archive_count)+' · 运行模式 '+esc(live.reflection?.mode||'未设置')):'等待实时数据',status:thinkerAvail===null?'未获取':(thinkerAvail?'统计可读':'数据源异常'),cls:thinkerAvail?'green':'red'},
+  {to:'db',k:'flag',name:'Cyrene Mind Core',desc:live?('记忆 '+fmt(live.core?.memories)+' · 事件 '+fmt(live.core?.events)):'等待实时数据',status:coreAvail===null?'未获取':(coreAvail?'只读接入':'数据源异常'),cls:coreAvail?'green':'red'},
+  {to:'grid',k:'book',name:'Agent 能力目录',desc:'EXP-03 仅离线原型，未接入执行器',status:'尚未接入',cls:'grey'},
+  {to:'book',k:'home',name:'Cyrene Matrix',desc:rt?('提交 '+esc(rt.matrix.commit)+' · '+rt.matrix.listen):'独立只读服务',status:rt?'运行中':'未获取',cls:rt?'green':'grey'},
+  {to:'grid',k:'grid',name:'AstrBot 入口',desc:'仅探测进程状态，不读取聊天或正文',status:botStatus,cls:botStatus==='在线'?'green':(rt?'red':'grey')},
+  {to:'db',k:'cloud',name:'项目试点库',desc:live?(live.projects?.status==='not_configured'?'未配置项目试点授权映射':live.projects?.status==='unavailable'?'已配置但数据源不可用':'项目 '+fmt(live.projects?.projects)+' · 状态版本 '+fmt(live.projects?.state_versions)):'等待实时数据',status:!live?.projects?'未获取':(live.projects.status==='not_configured'?'未配置':(live.projects.status==='unavailable'?'不可用':'只读接入')),cls:live?.projects?.status==='ok'?'green':(live?.projects?.status==='unavailable'?'red':'grey')}
+ ]
+}
+function grid(){
+ const entries=moduleEntries()
+ return errorBanner()+'<p>以下状态来自只读探测与实时聚合；未接入的模块明确标记，不用合成数据填充。</p><div class="cols">'+entries.map(m=>'<a href="#'+m.to+'" class="card"><div class="top"><span class="icon">'+icon(m.k)+'</span>'+chip(m.status,m.cls)+'</div><h2>'+esc(m.name)+'</h2><p>'+m.desc+'</p></a>').join('')+'</div>'+note('“统计可读”只表示聚合接口可读，不代表德谬歌已恢复日常接入。')
+}
+function step(i){
+ const [code,name,stateLabel]=stages[i]
+ return '<button class="step" data-detail="s'+i+'"><span class="node '+(i<4?'done':i===5?'now':'')+'">'+(i<4?icon('check',14):'')+'</span><b><small>'+code+'</small> '+name+'</b>'+chip(stateLabel,i<4?'green':i===5?'':i===4?'gold':'grey')+'</button>'
+}
 function issue(i){
  const [name,p,,task]=issues[i]
  return '<button class="item" data-detail="i'+i+'">'+chip(p,p==='P0'?'red':'gold')+'<strong>'+name+'</strong><small>'+task+'</small></button>'
 }
-function home(){
- return '<div class="hero">'+landscape()+'<div class="pill">'+icon('star',16)+'R2.5-03A　·　复验完成</div><h2>德谬歌真实模型复验</h2><p>检索链路已跑通，下一步优先解决无依据回答和多证据引用。</p><a href="#star" class="btn">'+icon('book',17)+'查看复验报告</a></div>'+
- stats([['db','db','可读记忆',fmt(count),'6 类来源 · R2.5-02'],['star','book','复验题目',total,d.positive+' 道有效题 · '+d.negative+' 道无依据题'],['star','focus','追加检索成功率',pct(d.metrics[1]),d.metrics[1]+' / '+d.positive+' 道有效题'],['alert','alert','优先整改',issues.filter(x=>x[1]==='P0').length,'P0 问题 · 待处理']])+
- cols(card('主线进度',[2,3,4,5,6].map(step).join(''),'flag','全部阶段'),card('能力评测',[0,1,4,6].map(metric).join(''),'star','查看详情'))+
- card('优先处理',[0,1,2].map(issue).join(''),'alert')
-}
-function tabs(options){
- return '<div class="tabs">'+Object.entries(options).map(([k,v],i)=>'<button class="'+(i?'':'selected')+'" data-filter="'+k+'">'+v+'</button>').join('')+'</div><div id="results"></div>'
-}
+function tabs(options){return '<div class="tabs">'+Object.entries(options).map(([k,v],i)=>'<button class="'+(i?'':'selected')+'" data-filter="'+k+'">'+v+'</button>').join('')+'</div><div id="results"></div>'}
 function fill(k){
- $('#results').innerHTML=location.hash==='#flag'?stages.map((s,i)=>k==='all'||(k==='past'?i<4||i===5:i===4||i>5)?step(i):'').join(''):issues.map((a,i)=>k==='all'||k===a[1]?issue(i):'').join('')
+ const box=$('#results');if(!box)return
+ box.innerHTML=location.hash==='#flag'?stages.map((s,i)=>k==='all'||(k==='past'?i<4||i===5:i===4||i>5)?step(i):'').join(''):issues.map((a,i)=>k==='all'||k===a[1]?issue(i):'').join('')
 }
-function report(){
- return '<div class="card">'+title('R2.5-03A · 固定并发复验','alert','查看问题')+'<p>'+total+' 道题覆盖真实记忆检索、引用和推理。能力指标以 '+d.positive+' 道有效题为基数，多证据题和无依据题单独统计。</p>'+note('评分来自批次汇总。严格口径要求引用集合完全一致，宽松口径可能接受不相关的附加引用。两者均未经过逐题人工复核。')+'</div>'+
- cols(card('能力指标',measures.map((_,i)=>metric(i)).join('')),card('首次执行 · '+total+' 题',
- ['正常完成','失败','证据不足','中断'].map((t,i)=>'<div class="item"><strong>'+t+'</strong>'+d.first[i]+' 题</div>').join('')+note('异常任务重试后完成 '+d.retry+' 题，首次状态单独保留。汇总回执未明确各项评分采用哪个执行版本。')+note('无依据题中 '+d.fabricated+'/'+d.negative+' 被判定为编造。日常接入暂缓。')))
-}
-function memory(){
- return card('R2.5-02 · 可读记忆分布','<p>快照中共有 '+fmt(count)+' 条可读取记录。这里只展示分类数量，未加载任何记忆正文。</p>'+sources.map((s,i)=>'<div class="item"><strong>'+s+'</strong>'+fmt(d.memory[i])+' 条'+chip(pct(d.memory[i],count),'grey')+'</div>').join('')+note('自动事实和原始日志尚未纳入本轮读取范围。此页保留历史汇总，不连接生产数据库。'))
-}
-const modules=[['db','Cyrene Memory','独立宿主已合并，实机快照检索通过。','隔离验收'],['star','德谬歌','真实模型已复验，证据与推理仍待整改。','待整改'],['flag','Cyrene Mind Core','心智核心及承诺系统已有独立验收记录。','已验收'],['book','Agent 能力目录','EXP-03 使用合成数据提供候选建议，尚未接入执行器。','离线原型'],['home','Cyrene Matrix','独立只读页面，展示批次记录和阶段进展。','可预览'],['flag','AstrBot 入口','原有插件独立运行，德谬歌日常入口暂缓。','待接入']]
-function grid(){return '<p>以下为项目接入进度，未探测在线状态。</p><div class="cols">'+modules.map(([k,t,desc,status])=>'<a href="#'+k+'" class="card"><div class="top"><span class="icon">'+icon(k)+'</span>'+chip(status)+'</div><h2>'+t+'</h2><p>'+desc+'</p></a>').join('')+'</div>'}
+function flagView(){return errorBanner()+note('项目进度为里程碑记录（静态），不是实时探测。')+card('里程碑',tabs({all:'全部',past:'已完成',next:'待处理'}))}
+function alertView(){return errorBanner()+note('验收待办来自 '+esc(acc.label)+'；与实时运行状态分开显示。')+card('验收待办',tabs({all:'全部',P0:'P0 优先',P1:'P1 后续'}))}
 function book(){
- return card('关于这个版本','<p>'+(d.demo?'当前为公开演示版。所有评测及记忆数量均为合成示例，阶段说明用于演示导航。':'数据来自昔涟提交的 R2.5-02 与 R2.5-03A 脱敏汇总回执，尚未独立复算逐题原始评分。')+'</p>'+note('此版本不自动刷新。没有接入 AstrBot、模型服务、生产数据库或任务执行器。')+
- [['Mind','cyrene-mind','1ae4bffdea82de55d88e021aefac9c325267ca09'],['Memory','cyrene-memory','183e52bd1ebc5e60adeda0511d9b4e128ad333c3']].map(([t,r,h])=>'<a class="item" rel="noreferrer" target="_blank" href="https://github.com/Lichfa0405/'+r+'/commit/'+h+'"><strong>'+t+' · '+h.slice(0,7)+'</strong>GitHub</a>').join('')+'<button class="btn" id="download">导出当前汇总 JSON</button>')
+ const live=state.live,rt=live?.runtime,mi=apiState()
+ const endpoints=[
+  ['GET /matrix/api/overview','总览：记忆资产、任务、反思、归档、Core、承诺、德谬歌、运行状态'],
+  ['GET /matrix/api/memory','记忆层与事件流/原始日志/自动事实/向量聚合'],
+  ['GET /matrix/api/tasks/summary','任务 active/paused/done 分布'],
+  ['GET /matrix/api/reflection/summary','反思批次、运行模式与归档批次'],
+  ['GET /matrix/api/runtime','Matrix、独立 Memory、AstrBot 与数据源探测'],
+  ['GET /matrix/api/health','只读连接与数据源健康状态']
+ ]
+ return errorBanner()+card('数据边界与来源','<p>当前页面连接独立 Matrix 只读后端，复用生产数据库的固定聚合查询。未登录时服务端只返回独立登录页；登录后使用 HttpOnly、SameSite=Strict 会话 Cookie，令牌不进入前端脚本。API 同时支持 Bearer 供脚本调用。</p>'+
+ '<div class="book-grid">'+endpoints.map(([p,d])=>'<div class="book-item"><code>'+esc(p)+'</code><small>'+esc(d)+'</small></div>').join('')+'</div>'+
+ note('不开放：聊天正文、记忆明细、任务执行、删除、编辑、写回；不依赖 AstrBot 页面；不复用生产 bridge token。'))+
+ cols(card('当前状态','<div class="runtime-list"><div class="item"><span>数据模式</span>'+chip(mi.label,mi.cls)+'</div><div class="item"><span>最近成功刷新</span><small>'+fmtTime(state.lastSuccess)+'</small></div><div class="item"><span>Matrix 提交</span><small>'+esc(rt?.matrix?.commit||'unknown')+'</small></div><div class="item"><span>部署基线</span><small>'+esc(rt?.deployed_commit||'未记录')+'</small></div><div class="item"><span>数据源</span><small>'+esc(JSON.stringify(rt?.data?.databases||{}))+'</small></div></div>'),card('验收记录与导出','<p>'+esc(acc.label)+' 是静态验收记录，与实时生产数据严格分开；接口异常时不会回退到示例数据。</p><div class="row"><button class="btn" id="download">'+icon('book',17)+'导出当前实时汇总 JSON</button><form method="post" action="/matrix/auth/logout" style="display:inline"><button class="btn" type="submit">'+icon('shield',17)+'退出登录</button></form></div>'+note('导出内容只含当前概览聚合响应，不含令牌、正文或密钥。')))+
+ card('关于这个版本','<p>Cyrene Matrix 02B · 独立只读宿主。生产模式禁止合成数据回退；接口失败时标记异常或数据过期。</p>'+note('阶段和待办文字为项目记录；实时区域只来自受认证的只读聚合接口。'))
 }
-const views={home,db:memory,star:report,grid,book,flag:()=>card('里程碑',tabs({all:'全部',past:'已完成',next:'待处理'})),alert:()=>card('整改清单',tabs({all:'全部',P0:'P0 优先',P1:'P1 后续'}))}
+const views={home,db:memoryView,star,grid,book,flag:flagView,alert:alertView}
 function render(){
  let k=location.hash.slice(1)
- if(!Object.hasOwn(views,k)) k='home'
+ if(!Object.hasOwn(views,k))k='home'
  $('aside').classList.remove('open')
- $('dialog').close()
+ const dlg=$('dialog');if(dlg&&dlg.close)dlg.close()
  document.querySelectorAll('aside a:not(.brand)').forEach(a=>a.classList.toggle('active',a.hash==='#'+k))
- $('#crumb').innerHTML='Cyrene Mind<span>/</span><b>'+pages[k]+'</b>'
+ const crumb=$('#crumb');if(crumb)crumb.innerHTML='Cyrene Mind<span>/</span><b>'+pages[k]+'</b>'
  document.title=pages[k]+' · Cyrene Matrix'
- $('main').innerHTML='<section><div class="heading"><h1>'+pages[k]+'</h1><div class="date">'+icon('date',17)+mode+'　'+d.date.replaceAll('-','.')+'</div></div>'+views[k]()+'<footer>Cyrene Matrix　·　'+mode+'，未连接实时服务</footer></section>'
+ const mi=apiState(),live=state.live
+ const stamp=live&&live.generated_at?fmtTime(live.generated_at):'—'
+ const main=$('main')
+ main.innerHTML='<section><div class="heading"><h1>'+pages[k]+'</h1><div class="date">'+icon('date',17)+esc(mi.label)+'　'+stamp+'</div></div>'+views[k]()+'<footer>Cyrene Matrix　·　'+(live?'只读聚合 · 最近成功 '+fmtTime(state.lastSuccess):'等待实时数据')+'　·　不提供正文或写回</footer></section>'
+ const ds=$('#data-state');if(ds)ds.innerHTML=icon('cloud',18)+esc(mi.label)+' · 只读'
  if($('#results'))fill('all')
- window.scrollTo(0,0)
+ const same=state.lastRenderedHash===k
+ state.lastRenderedHash=k
+ if(!same)window.scrollTo(0,0)
 }
 function popup(t,body){
- $('#popup').innerHTML=title(t).replace('</h2>','</h2><button id="close" aria-label="关闭">'+icon('close')+'</button>')+body
- $('#close').onclick=()=>$('dialog').close()
- if(!$('dialog').open)$('dialog').showModal()
+ const p=$('#popup');p.innerHTML=title(t).replace('</h2>','</h2><button id="close" aria-label="关闭">'+icon('close')+'</button>')+body
+ const close=$('#close');if(close)close.onclick=()=>$('dialog').close()
+ const dlg=$('dialog');if(dlg&&!dlg.open)dlg.showModal()
 }
 function detail(key){
  const i=Number(key.slice(1))
- if(key[0]==='s'){const [c,t,status,desc]=stages[i];popup(c+' · '+t,chip(status)+'<p class="wide">'+desc+'</p>'+(i===5?'<a class="btn" href="#star">查看评测</a>':''))}
- if(key[0]==='m'){let [x,n]=i===6?d.multi:[d.metrics[i],d.positive];popup(measures[i],'<b class="value">'+pct(x,n)+'</b><p>'+x+' / '+n+' 道题</p>'+note(notes[i]))}
+ if(key[0]==='s'){const [c,t,s,d]=stages[i];popup(c+' · '+t,chip(s)+'<p class="wide">'+d+'</p>')}
  if(key[0]==='i'){const [t,p,body,task]=issues[i];popup(t,chip(p,'red')+'　'+task+'<p class="wide">'+body+'</p>')}
+ if(key[0]==='m'){const [label,value]=acceptanceMetrics()[i]||['验收指标',0];popup(label,'<b class="value">'+esc(value)+'%</b>'+note('来自 '+esc(acc.label)+'，不是实时生产数据。'))}
 }
 function search(){
- popup('搜索矩阵','<input type="search" aria-label="搜索页面、阶段和问题" placeholder="搜索页面、阶段和问题"><div id="matches"></div>')
- const el=$('input')
- const list=[...Object.entries(pages).map(([k,t])=>[t,k]),...stages.map(([c,t],i)=>[c+' · '+t,'s'+i]),...issues.map(([t],i)=>[t,'i'+i]),...modules.map(([k,t])=>[t,k])]
- el.oninput=()=>{$('#matches').innerHTML=list.filter(([t])=>t.toLowerCase().includes(el.value.trim().toLowerCase())).map(([t,k])=>Object.hasOwn(pages,k)?'<a class="item" href="#'+k+'">'+t+'</a>':'<button class="item" data-detail="'+k+'">'+t+'</button>').join('')||note('没有找到匹配项')}
- el.oninput();el.focus()
+ popup('搜索矩阵','<input type="search" aria-label="搜索页面、阶段和待办" placeholder="搜索页面、阶段和待办"><div id="matches"></div>')
+ const el=$('input');const list=[...Object.entries(pages).map(([k,t])=>[t,k]),...stages.map(([c,t],i)=>[c+' · '+t,'s'+i]),...issues.map(([t],i)=>[t,'i'+i])]
+ if(el)el.oninput=()=>{
+  const q=(el.value||'').trim().toLowerCase()
+  const matches=list.filter(([t])=>t.toLowerCase().includes(q))
+  const box=$('#matches');if(box)box.innerHTML=matches.map(([t,k])=>Object.hasOwn(pages,k)?'<a class="item" href="#'+k+'">'+esc(t)+'</a>':'<button class="item" data-detail="'+k+'">'+esc(t)+'</button>').join('')||note('没有找到匹配项')
+ }
+ if(el){el.oninput();el.focus()}
 }
-$('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open')
+function downloadLive(){
+ if(!state.live){popup('暂无可导出数据','<p>实时数据尚未加载，不能导出合成内容。</p>');return}
+ const payload={source:'matrix-live-overview',exported_at:new Date().toISOString(),overview:state.live}
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
+ a.download='matrix-live-'+(state.lastSuccess||'current').slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('nav').innerHTML='<small>工作空间</small>'+['home','flag','grid'].map(navLink).join('')+'<small>分析与复查</small>'+['db','star','alert'].map(navLink).join('')
+$('#foot').innerHTML=navLink('book')+'<div class="data" id="data-state"></div>'
+$('#find').innerHTML=icon('search',17)+'<span>搜索矩阵</span><kbd>/</kbd>'
+$('#info').innerHTML=icon('info');$('#menu').innerHTML=icon('menu');$('#refresh').innerHTML=icon('refresh',18)
+$('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open');$('#refresh').onclick=()=>loadData()
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!$('dialog').open){e.preventDefault();search()}if(e.key==='Escape')$('aside').classList.remove('open')})
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button,a')
@@ -129,14 +299,13 @@ document.addEventListener('click',e=>{
  if(!btn)return
  if(btn.matches('a'))$('dialog').close()
  if(btn.dataset.detail)detail(btn.dataset.detail)
- if(btn.dataset.filter){
- document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('selected',b===btn));fill(btn.dataset.filter)
- }
- if(btn.id==='download'){
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({...d,metrics:Object.fromEntries(measures.slice(0,6).map((t,i)=>[t,d.metrics[i]])),memory:Object.fromEntries(sources.map((s,i)=>[s,d.memory[i]])),firstLabels:['completed','failed','insufficient','interrupted']},null,2)],{type:'application/json'}))
- a.download='matrix-'+d.date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
- }
+ if(btn.dataset.filter){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('selected',b===btn));fill(btn.dataset.filter)}
+ if(btn.id==='download')downloadLive()
 })
 window.addEventListener('hashchange',render)
-render()
+function boot(){
+ render()
+ loadData()
+ if(typeof setInterval==='function')setInterval(()=>{if(!document.hidden)loadData()},60000)
+}
+boot()
