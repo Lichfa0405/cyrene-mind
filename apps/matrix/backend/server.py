@@ -194,6 +194,13 @@ class MatrixHandler(BaseHTTPRequestHandler):
 
     def _origin_ok(self):
         origin = (self.headers.get("Origin") or "").strip()
+        site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if site and site not in {"same-origin", "same-site", "none"}:
+            return False
+        if origin.lower() == "null":
+            # Referrer-Policy: no-referrer makes Chrome send Origin: null on
+            # same-origin form POSTs. Accept it only with a same-origin signal.
+            return site in {"same-origin", "none"}
         if origin:
             try:
                 host = (urlsplit(origin).hostname or "").lower()
@@ -202,9 +209,6 @@ class MatrixHandler(BaseHTTPRequestHandler):
             allowed_names = {h.rsplit(":", 1)[0] if h.count(":") == 1 else h for h in self.server.allowed_hosts}
             if host not in allowed_names and host + ":80" not in self.server.allowed_hosts and host + ":443" not in self.server.allowed_hosts:
                 return False
-        site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
-        if site and site not in {"same-origin", "same-site", "none"}:
-            return False
         return True
 
     def _cookie_sid(self):
@@ -250,10 +254,13 @@ class MatrixHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _handle_login(self):
-        if not self._host_ok() or not self._origin_ok():
+        if not self._host_ok():
             self._json(403, {"ok": False, "error": "forbidden_host"})
             return
         if self.command in ("GET", "HEAD"):
+            if not self._origin_ok():
+                self._json(403, {"ok": False, "error": "forbidden_origin"})
+                return
             if self._cookie_valid():
                 self._redirect("/")
             else:
@@ -262,14 +269,21 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if self.command != "POST":
             self._json(405, {"ok": False, "error": "method_not_allowed"})
             return
+        # Always read the small form body before any early response, otherwise
+        # an HTTP/1.1 keep-alive connection would parse the leftover body as the
+        # next request line (manifesting as 501 Unsupported method token=...).
         try:
             length = int(self.headers.get("Content-Length") or "0")
         except ValueError:
             length = -1
         if length <= 0 or length > 4096:
+            self.close_connection = True
             self._send_login(400, "登录请求无效。")
             return
         raw = self.rfile.read(length).decode("utf-8", "ignore")
+        if not self._origin_ok():
+            self._json(403, {"ok": False, "error": "forbidden_origin"})
+            return
         values = parse_qs(raw, keep_blank_values=True)
         supplied = (values.get("token") or [""])[0].strip()
         if not supplied or not hmac.compare_digest(supplied, self.server.token):
@@ -382,6 +396,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
         elif path == "/matrix/auth/logout":
             self._handle_logout()
         else:
+            self.close_connection = True
             self._json(405, {"ok": False, "error": "method_not_allowed"})
 
     def do_PUT(self):

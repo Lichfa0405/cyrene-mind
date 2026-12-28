@@ -108,12 +108,18 @@ class BackendTest(unittest.TestCase):
         for forbidden in ("content", "metadata_json", "other-secret", "unit-test-token"):
             self.assertNotIn(forbidden, dumped)
 
-    def login(self, token):
+    def login(self, token, *, browser_origin=False):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
         body = urllib.parse.urlencode({"token": token})
-        c.request("POST", "/matrix/auth/login", body, {"Content-Type": "application/x-www-form-urlencoded", "Host": f"127.0.0.1:{self.port}"})
-        r = c.getresponse(); headers = {k.lower(): v for k, v in r.getheaders()}; data = r.read().decode(); c.close()
-        return r.status, headers, data
+        headers = {"Content-Type": "application/x-www-form-urlencoded", "Host": f"127.0.0.1:{self.port}"}
+        if browser_origin:
+            headers["Origin"] = "null"
+            headers["Sec-Fetch-Site"] = "same-origin"
+        c.request("POST", "/matrix/auth/login", body, headers)
+        r = c.getresponse(); out_headers = {k.lower(): v for k, v in r.getheaders()}; data = r.read().decode(); c.close()
+        # A mis-framed keep-alive response would leave the body as a second
+        # request; assert this response is the expected login response.
+        return r.status, out_headers, data
 
     def test_auth_host_and_no_body(self):
         status, body, _ = self.get("/matrix/api/overview")
@@ -136,7 +142,7 @@ class BackendTest(unittest.TestCase):
         # Wrong login is rejected; valid login sets an HttpOnly session cookie.
         status, headers, _ = self.login("wrong-token-123456")
         self.assertEqual(status, 401); self.assertNotIn("set-cookie", headers)
-        status, headers, _ = self.login("unit-test-token-123456")
+        status, headers, _ = self.login("unit-test-token-123456", browser_origin=True)
         self.assertEqual(status, 303); cookie = headers["set-cookie"].split(";", 1)[0]
         self.assertIn("HttpOnly", headers["set-cookie"]); self.assertIn("SameSite=Strict", headers["set-cookie"])
         status, page, _ = self.get("/", cookie=cookie)
