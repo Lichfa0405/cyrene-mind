@@ -1,0 +1,81 @@
+{
+  "schema_version": "exp03.agent_catalog.selection.v1",
+  "mode": "advisory_only",
+  "dispatch_executed": false,
+  "task_id": "task-synth-043",
+  "project_id": "proj-synth-atlas",
+  "evaluated_at": "2026-04-10T08:00:00Z",
+  "task": {
+    "data_level": "internal",
+    "required_model_capabilities": [
+      "image_understanding",
+      "text"
+    ],
+    "required_tool_capabilities": [
+      "code_execution"
+    ],
+    "concurrency_needed": 1,
+    "deadline": "2026-04-10T09:00:00Z",
+    "estimated_duration_seconds": 600,
+    "cost_currency": "CNY"
+  },
+  "manual_urgency": {
+    "requested": false,
+    "requested_by": null,
+    "bypasses_authorization": false,
+    "bypasses_filters": false,
+    "note": "manual urgency never relaxes license, authorization, data-level, capability, health, concurrency, deadline or quota checks"
+  },
+  "outcome": "no_eligible_candidate",
+  "selected": null,
+  "ranked_candidates": [],
+  "rejected": [
+    {
+      "executor_id": "ex-busy-nova-vision",
+      "platform": {
+        "id": "direct-nova",
+        "kind": "direct"
+      },
+      "model": {
+        "id": "synth-vision-1"
+      },
+      "reasons": [
+        "concurrency_full"
+      ],
+      "details": {
+        "concurrency_full": {
+          "remaining": 0,
+          "needed": 1,
+          "limit": 1,
+          "in_use": 1
+        }
+      }
+    },
+    {
+      "executor_id": "ex-busy-orbit-vision",
+      "platform": {
+        "id": "agg-orbit",
+        "kind": "aggregator"
+      },
+      "model": {
+        "id": "synth-vision-1"
+      },
+      "reasons": [
+        "concurrency_full"
+      ],
+      "details": {
+        "concurrency_full": {
+          "remaining": 0,
+          "needed": 1,
+          "limit": 2,
+          "in_use": 2
+        }
+      }
+    }
+  ],
+  "counts": {
+    "total_executors": 2,
+    "eligible": 0,
+    "rejected": 2
+  }
+}

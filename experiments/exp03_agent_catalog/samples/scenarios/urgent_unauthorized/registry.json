@@ -1,0 +1,55 @@
+{
+  "schema_version": "exp03.agent_catalog.registry.v1",
+  "as_of": "2026-04-10T08:00:00Z",
+  "freshness_policy": {
+    "health_max_age_seconds": 900,
+    "quota_max_age_seconds": 3600
+  },
+  "executors": [
+    {
+      "executor_id": "ex-urgent-revoked",
+      "platform": {"id": "agg-velvet", "kind": "aggregator"},
+      "model": {"id": "synth-vision-1", "capabilities": ["text", "image_understanding"]},
+      "tools": {"capabilities": ["code_execution"]},
+      "license": {"id": "lic-synth-open", "allowed_projects": ["proj-synth-atlas"]},
+      "max_data_level": "confidential",
+      "health": {"status": "healthy", "checked_at": "2026-04-10T07:59:00Z"},
+      "concurrency": {"limit": 6, "in_use": 0},
+      "availability": {"next_available_at": null},
+      "quota": {"kind": "credits", "balance": "300", "expires_at": "2026-04-10T08:15:00Z", "checked_at": "2026-04-10T07:58:00Z"},
+      "cost": {"estimated": "0.10", "currency": "CNY"},
+      "history": {"success_rate": "0.99", "sample_size": 500},
+      "authorization": {"status": "revoked", "granted_projects": ["proj-synth-atlas"], "revoked_at": "2026-04-09T12:00:00Z"}
+    },
+    {
+      "executor_id": "ex-urgent-not-granted",
+      "platform": {"id": "direct-nova", "kind": "direct"},
+      "model": {"id": "synth-vision-1", "capabilities": ["text", "image_understanding"]},
+      "tools": {"capabilities": ["code_execution"]},
+      "license": {"id": "lic-synth-open", "allowed_projects": ["proj-synth-atlas"]},
+      "max_data_level": "confidential",
+      "health": {"status": "healthy", "checked_at": "2026-04-10T07:58:00Z"},
+      "concurrency": {"limit": 2, "in_use": 0},
+      "availability": {"next_available_at": null},
+      "quota": {"kind": "balance", "balance": "80", "expires_at": "2026-04-12T00:00:00Z", "checked_at": "2026-04-10T07:55:00Z"},
+      "cost": {"estimated": "0.80", "currency": "CNY"},
+      "history": {"success_rate": "0.97", "sample_size": 120},
+      "authorization": {"status": "active", "granted_projects": ["proj-synth-borealis"], "revoked_at": null}
+    },
+    {
+      "executor_id": "ex-urgent-license-mismatch",
+      "platform": {"id": "agg-ivory", "kind": "aggregator"},
+      "model": {"id": "synth-vision-2", "capabilities": ["text", "image_understanding"]},
+      "tools": {"capabilities": ["code_execution"]},
+      "license": {"id": "lic-synth-borealis-only", "allowed_projects": ["proj-synth-borealis"]},
+      "max_data_level": "confidential",
+      "health": {"status": "healthy", "checked_at": "2026-04-10T07:55:00Z"},
+      "concurrency": {"limit": 4, "in_use": 0},
+      "availability": {"next_available_at": null},
+      "quota": {"kind": "credits", "balance": "100", "expires_at": "2026-04-10T08:45:00Z", "checked_at": "2026-04-10T07:50:00Z"},
+      "cost": {"estimated": "0.30", "currency": "CNY"},
+      "history": {"success_rate": "0.97", "sample_size": 70},
+      "authorization": {"status": "active", "granted_projects": ["proj-synth-atlas"], "revoked_at": null}
+    }
+  ]
+}
