@@ -293,3 +293,65 @@ def test_dispatch_denied_by_host(wire):
         asyncio.run(thinker.inference.invoke(clients, rates, PROMPT, [], False, float("inf"),
                                             before_dispatch=lambda alias: False))
     assert wire.connections == 0
+
+
+@pytest.mark.parametrize(("hit", "miss", "output", "total", "valid", "cost"), [
+    (10, 20, 5, 34, False, None),
+    (10, 20, 5, 36, False, None),
+    (10, 20, 5, 35, True, "0.000065"),
+    (10, 20, None, 29, False, None),
+    (10, 20, None, 31, True, None),
+    (10, None, 5, 14, False, None),
+    (None, 20, 5, 24, False, None),
+    (None, 20, 5, 25, True, None),
+    (0, 0, 0, 0, True, "0"),
+    (10, 20, 5, None, True, "0.000065"),
+])
+def test_partial_usage_through_thinker(wire, hit, miss, output, total, valid, cost):
+    parts = {"prompt_cache_hit_tokens": hit, "prompt_cache_miss_tokens": miss,
+             "completion_tokens": output, "total_tokens": total}
+    usage = {k: v for k, v in parts.items() if v is not None}
+    wire.body = json.dumps(envelope(usage=usage)).encode()
+    settings, models = bound()
+    settings["rates_per_million"] = {"review": {"currency": "CNY", "hit": 1, "miss": 2, "output": 3}}
+    clients, rates = thinker.inference.clients(settings, models, None)
+    attempts = []
+    response = asyncio.run(thinker.inference.invoke(
+        clients, rates, PROMPT, attempts, False, float("inf")))
+    assert wire.calls == 1 and response["content"] == "OK"
+    assert attempts[0]["usage"] == (usage if valid else None)
+    expected = {"currency": "CNY", "amount": cost} if cost is not None else None
+    assert attempts[0]["estimated_cost"] == expected
+
+
+@pytest.mark.parametrize("stop", ["cancel", "timeout"])
+def test_stop_during_socket_setup(wire, stop):
+    async def exercise():
+        entered = asyncio.Event()
+        release = threading.Event()
+        loop = asyncio.get_running_loop()
+
+        def pause(seconds):
+            loop.call_soon_threadsafe(entered.set)
+            assert release.wait(4)
+
+        wire.settimeout = pause
+        instance = model()
+        if stop == "timeout":
+            instance.request_timeout = .25
+        task = asyncio.create_task(instance.complete(PROMPT))
+        try:
+            await asyncio.wait_for(entered.wait(), 2)
+            if stop == "cancel":
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            else:
+                with pytest.raises(ModelFailure) as caught:
+                    await task
+                assert caught.value.info["error_code"] == "deadline_exceeded"
+        finally:
+            release.set()
+
+    asyncio.run(exercise())
+    assert wire.calls == 0 and wire.closed == 1

@@ -34,6 +34,12 @@ def _usage(raw):
     if any(type(v) is not int or not 0 <= v < 2**60 for v in fields.values()):
         return None
     prompt, output, total, hit, miss = (fields.get(k) for k in keys)
+    # When prompt is absent, known cache parts still constrain total.
+    # Do not put inferred fields into the provider's usage record.
+    if prompt is None and total is not None:
+        minimum = sum(v for v in (hit, miss, output) if v is not None)
+        if minimum > total or (None not in (hit, miss, output) and minimum != total):
+            return None
     if prompt is not None:
         if output is not None and total is not None and prompt + output != total:
             return None
@@ -109,6 +115,9 @@ class _Client:
             if stopped.is_set() or remaining <= 0:
                 raise ModelFailure("expired_before_send")
             conn.sock.settimeout(remaining)
+            # Socket setup may have yielded to a cancellation or deadline.
+            if stopped.is_set() or time.monotonic() >= deadline:
+                raise ModelFailure("expired_before_send")
             submitted = True
             conn.request("POST", "/v1/chat/completions", body=payload, headers={
                 "Content-Type": "application/json", "Authorization": "Bearer " + self.token,
