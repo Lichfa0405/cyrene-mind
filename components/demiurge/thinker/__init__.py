@@ -274,6 +274,38 @@ class Thinker:
         worker.job_id = run_id
         worker.job_started = time.monotonic()
         worker.cancel_signal = cancelled
+        deadline = worker.job_started + worker.timeout
+
+        def job_send_guard():
+            # Opt-in adapters invoke this synchronously in the transport thread.
+            # Never set asyncio signals here or repeat a charge/dispatch marker.
+            if cancelled.is_set() or time.monotonic() >= deadline:
+                return False
+            if reflecting:
+                try:
+                    reflection.verify(self, payload, material_claim)
+                except ValueError:
+                    return False
+                except Exception:
+                    raise JobStoreUnavailable("反思发送前核验不可用") from None
+            try:
+                fresh = store.dispatch_deadline(key, token)
+                if fresh is None or store.clock() >= fresh:
+                    return False
+                if reflecting and store.clock() >= material_claim["expires_at"]:
+                    return False
+            except Exception:
+                raise JobStoreUnavailable("作业发送前核验不可用") from None
+            scheduler = self.scheduler
+            return (not cancelled.is_set() and time.monotonic() < deadline
+                    and (scheduler is None or (scheduler.healthy and not scheduler.closed
+                                               and not scheduler.error)))
+
+        # Only the private per-attempt client copies receive this capability.
+        for _, model in worker.clients:
+            if getattr(type(model), "_supports_job_send_guard", False) is True:
+                model._job_send_guard = job_send_guard
+
         # The scheduler, not a browser request, owns and awaits the attempt.
         try:
             await worker._run(run_id, current["selected_scope"], current["question"],

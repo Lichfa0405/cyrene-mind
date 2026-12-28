@@ -355,3 +355,68 @@ def test_stop_during_socket_setup(wire, stop):
 
     asyncio.run(exercise())
     assert wire.calls == 0 and wire.closed == 1
+
+
+@pytest.mark.parametrize("mode", [
+    "peer_cancel", "signal", "expired", "store_error", "unhealthy", "in_flight", "normal",
+])
+def test_queued_send_guard(tmp_path, wire, mode, monkeypatch):
+    """Control the instant between HTTPS setup and POST, without a scheduler poll."""
+    settings, models = bound()
+    settings.update(enabled=True, scheduler={"enabled": True},
+                    scopes={"demo": {"event_ids": [1], "task_ids": [], "since": 0, "until": 100}})
+    app = thinker.build(tmp_path, "owner", settings, models)
+    store = app.scheduler.store
+    p = app.prepare_job({"request_id": "probe"}, probe=True)
+    key = store.submit("probe", p, p["fingerprint"], p["timeout"], job_type="probe")["job_id"]
+    claim = store.claim("worker")
+    entered, release = threading.Event(), threading.Event()
+
+    def pause(*args):
+        entered.set()
+        assert release.wait(5)
+
+    if mode == "in_flight":
+        wire.reply_hook = pause
+    else:
+        wire.settimeout = pause
+
+    def unavailable(*args):
+        raise sqlite3.OperationalError("synthetic store unavailable")
+
+    async def exercise():
+        signal = asyncio.Event()
+        task = asyncio.create_task(app.execute_job(claim, store, signal))
+        try:
+            assert await asyncio.to_thread(entered.wait, 3)
+            if mode in ("peer_cancel", "in_flight"):
+                assert store.cancel(key)["status"] == "cancelling"
+                assert not signal.is_set()
+            elif mode == "expired":
+                store.clock = lambda: claim["attempts"][0]["lease_until"] + 1
+            elif mode == "store_error":
+                monkeypatch.setattr(store, "dispatch_deadline", unavailable)
+            elif mode == "signal":
+                signal.set()
+            elif mode == "unhealthy":
+                app.scheduler.healthy = False
+            release.set()
+            if mode == "store_error":
+                with pytest.raises(thinker.JobStoreUnavailable):
+                    await task
+            else:
+                await task
+        finally:
+            release.set()
+            await asyncio.gather(task, return_exceptions=True)
+            await app.close()
+
+    asyncio.run(exercise())
+    assert wire.calls == int(mode in ("normal", "in_flight"))
+    assert wire.closed == 1
+    assert store.get(key)["attempts"][0]["may_dispatch"] == 1
+    assert app.archive.read(claim["run_id"])["status"] == {
+        "normal": "completed", "peer_cancel": "cancelled", "in_flight": "cancelled",
+        "expired": "running", "signal": "running", "store_error": "running", "unhealthy": "failed",
+    }[mode]
+    assert getattr(app.model, "_job_send_guard", None) is None
