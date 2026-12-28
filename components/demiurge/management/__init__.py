@@ -98,16 +98,11 @@ def _detail(row: dict) -> dict:
             "citation_count": len(refs)}
 
 
-def _validate(root: Path) -> None:
+def _validate(root: Path) -> tuple[int, int]:
     if not root.is_absolute() or root.resolve(strict=True) != root:
         raise ValueError
     private_dir(root)
-    check_state(root)
-    # SQLite can create WAL sidecars even for a read-only main file.
-    with (root / "thinker.db").open("rb") as db:
-        db.seek(18)  # File format write/read versions, after the page size.
-        if db.read(2) != b"\x01\x01":
-            raise ValueError
+    return check_state(root, rollback_only=True)
 
 
 def _valid(request: dict) -> bool:
@@ -132,8 +127,11 @@ class OfflineView:
         self._root = root
         if self._enabled:
             try:
-                _validate(root)
-                self._reader = Reader(root)
+                identity = _validate(root)
+                reader = Reader(root)
+                if reader.archive.identity != identity:
+                    raise ValueError("archive changed")
+                self._reader = reader
             except (ValueError, OSError, RuntimeError, AttributeError, TypeError):
                 # Never lazily bind an initially missing or rejected archive.
                 self._reader = None
@@ -148,7 +146,8 @@ class OfflineView:
         if reader is None:
             return {"v": 1, "error": "unavailable"}
         try:
-            _validate(self._root)
+            if _validate(self._root) != reader.archive.identity:
+                raise ValueError("archive changed")
             if request["op"] == "status":
                 data = {"counts": {_state(k): _count(v) for k, v in reader.stats().items()}}
             elif request["op"] == "jobs":
