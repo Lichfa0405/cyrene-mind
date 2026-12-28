@@ -215,3 +215,200 @@ def test_queries_never_recover_or_dispatch(demo, marked):
     assert view.query(JOBS)["data"]["jobs"][0]["attempt_no"] == 1
     assert before == snapshot(root)
     assert store.claim("another") is None
+
+
+@pytest.mark.parametrize("state", ["completed", "insufficient"])
+@pytest.mark.parametrize("fault", ["missing", "different"])
+def test_terminal_receipt_matches_job(demo, state, fault):
+    root, app, key, view = demo
+    store = app.scheduler.store
+    claim = store.claim("worker")
+    archive = store.bound_archive(key, claim["token"])
+    assert archive.transition(claim["run_id"], state, model_calls=2)
+    assert store.finish(key, claim["token"], state)
+    assert view.query(detail(key))["data"]["status"] == state
+    assert view.query(detail(key))["data"]["model_calls"] == 2
+    with closing(sqlite3.connect(root / "thinker.db")) as db:
+        if fault == "missing":
+            db.execute("DELETE FROM thinker_runs WHERE run_id=?", (claim["run_id"],))
+        else:
+            db.execute("UPDATE thinker_runs SET status='failed' WHERE run_id=?", (claim["run_id"],))
+        db.commit()
+    before = snapshot(root)
+    assert view.query(detail(key)) == UNAVAILABLE
+    assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("state", [
+    "completed", "insufficient", "failed", "timed_out", "interrupted", "review"
+])
+@pytest.mark.parametrize("fault", ["attempt", "receipt", "missing"])
+def test_settled_detail_consistency(demo, state, fault):
+    root, app, key, view = demo
+    store = app.scheduler.store
+    claim = store.claim("worker")
+    token = claim["token"]
+    run = claim["run_id"]
+    if state == "review":
+        assert store.may_dispatch(key, token)
+        store.clock = lambda: claim["attempts"][0]["lease_until"] + 1
+        assert store.reconcile() == 1
+    else:
+        assert store.bound_archive(key, token).transition(run, state, model_calls=2)
+        assert store.finish(key, token, state)
+    assert view.query(detail(key))["data"]["status"] == state
+    with closing(sqlite3.connect(root / "thinker.db")) as db:
+        if fault == "attempt":
+            db.execute("UPDATE thinker_job_attempts SET status='running' WHERE run_id=?", (run,))
+        elif fault == "receipt":
+            wrong = "failed" if state == "completed" else "completed"
+            db.execute("UPDATE thinker_runs SET status=? WHERE run_id=?", (wrong, run))
+        else:
+            db.execute("DELETE FROM thinker_runs WHERE run_id=?", (run,))
+        db.commit()
+    before = snapshot(root)
+    assert view.query(detail(key)) == UNAVAILABLE
+    assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("path", [
+    "queued_cancel", "active_cancel", "late_cancel", "review_cancel",
+    "interrupted_cancel", "retry_cancel", "retry_finish", "archive_first",
+])
+def test_valid_transitions_stay_readable(demo, path):
+    root, app, key, view = demo
+    store = app.scheduler.store
+
+    def expect(state):
+        before = snapshot(root)
+        response = view.query(detail(key))["data"]
+        assert response["status"] == state
+        assert snapshot(root) == before
+        return response
+
+    if path == "queued_cancel":
+        store.cancel(key)
+        assert expect("cancelled")["model_calls"] is None
+        return
+    claim = store.claim("worker")
+    token = claim["token"]
+    bound = store.bound_archive(key, token)
+    if path == "archive_first":
+        assert bound.transition(claim["run_id"], "completed", model_calls=1)
+        expect("running")
+        assert store.reconcile() == 1
+        expect("completed")
+        return
+    if path in ("active_cancel", "late_cancel"):
+        if path == "late_cancel":
+            assert bound.transition(claim["run_id"], "failed", model_calls=1)
+        store.cancel(key)
+        expect("cancelling")
+        assert store.finish(key, token, "cancelled")
+        expect("cancelled")
+        return
+    if path != "interrupted_cancel":
+        assert store.may_dispatch(key, token)
+    store.clock = lambda: claim["attempts"][0]["lease_until"] + 1
+    assert store.reconcile() == 1
+    expect("interrupted" if path == "interrupted_cancel" else "review")
+    if path.startswith("retry"):
+        store.retry(key, 1, True)
+        assert expect("queued")["model_calls"] is None
+        if path == "retry_finish":
+            second = store.claim("worker-b")
+            bound = store.bound_archive(key, second["token"])
+            assert bound.transition(second["run_id"], "completed", model_calls=1)
+            assert store.finish(key, second["token"], "completed")
+            assert expect("completed")["attempt_no"] == 2
+            return
+    store.cancel(key)
+    expect("cancelled")
+
+
+@pytest.mark.parametrize("phase", ["running", "cancelling", "cancelled"])
+@pytest.mark.parametrize("fault", ["missing", "attempt", "receipt"])
+def test_active_and_cancelled_faults(demo, phase, fault):
+    root, app, key, view = demo
+    store = app.scheduler.store
+    claim = store.claim("worker")
+    if phase != "running":
+        store.cancel(key)
+    if phase == "cancelled":
+        assert store.finish(key, claim["token"], "cancelled")
+    assert view.query(detail(key))["data"]["status"] == phase
+    with closing(sqlite3.connect(root / "thinker.db")) as db:
+        if fault == "missing":
+            db.execute("DELETE FROM thinker_runs")
+        elif fault == "attempt":
+            db.execute("UPDATE thinker_job_attempts SET status='completed'")
+        else:
+            wrong = "invalid" if phase == "running" else "completed"
+            db.execute("UPDATE thinker_runs SET status=?", (wrong,))
+        db.commit()
+    before = snapshot(root)
+    assert view.query(detail(key)) == UNAVAILABLE
+    assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("fault", [
+    "cancelled_pointer", "missing_attempt", "wrong_attempt", "wrong_state",
+    "new_job_counter", "unexpected_history",
+])
+def test_no_current_run_requires_consistent_attempt_history(demo, fault):
+    root, app, key, view = demo
+    store = app.scheduler.store
+    if fault != "new_job_counter":
+        claim = store.claim("worker")
+        if fault == "cancelled_pointer":
+            store.cancel(key)
+            assert store.finish(key, claim["token"], "cancelled")
+            assert view.query(detail(key))["data"]["model_calls"] == 0
+        else:
+            store.clock = lambda: claim["attempts"][0]["lease_until"] + 1
+            assert store.reconcile() == 1
+            store.retry(key, 1, True)
+            assert view.query(detail(key))["data"]["model_calls"] is None
+    statements = {
+        "cancelled_pointer": "UPDATE thinker_jobs SET run_id=NULL",
+        "missing_attempt": "DELETE FROM thinker_job_attempts",
+        "wrong_attempt": "UPDATE thinker_job_attempts SET attempt_no=2",
+        "wrong_state": "UPDATE thinker_job_attempts SET status='completed'",
+        "new_job_counter": "UPDATE thinker_jobs SET attempt_no=1",
+        "unexpected_history": "UPDATE thinker_jobs SET attempt_no=0",
+    }
+    with closing(sqlite3.connect(root / "thinker.db")) as db:
+        db.execute(statements[fault])
+        db.commit()
+    before = snapshot(root)
+    assert view.query(detail(key)) == UNAVAILABLE
+    assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("marked", [False, True])
+def test_repeated_retry_then_cancel_before_claim(demo, marked):
+    root, app, key, view = demo
+    store = app.scheduler.store
+    now = 1800000000
+    store.clock = lambda: now
+    for number in (1, 2, 3):
+        claim = store.claim("worker")
+        if marked:
+            assert store.may_dispatch(key, claim["token"])
+        now = claim["attempts"][-1]["lease_until"] + 1
+        assert store.reconcile() == 1
+        store.retry(key, number, True)
+        before = snapshot(root)
+        assert view.query(detail(key))["data"] == {
+            "job_id": key, "attempt_no": number, "status": "queued",
+            "model_calls": None, "citation_count": None,
+        }
+        assert before == snapshot(root)
+    store.cancel(key)
+    before = snapshot(root)
+    assert view.query(detail(key))["data"] == {
+        "job_id": key, "attempt_no": 3, "status": "cancelled",
+        "model_calls": None, "citation_count": None,
+    }
+    assert before == snapshot(root)
+    assert store.claim("worker") is None

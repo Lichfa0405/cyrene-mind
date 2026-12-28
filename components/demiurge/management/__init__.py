@@ -8,6 +8,12 @@ from ..runtime.reader import Reader
 from ..runtime.synthetic import check_state, private_dir
 
 _JOB = re.compile("[0-9a-f]{32}")
+# JobStore._end commits these job and attempt states together. A review
+# keeps the run interrupted because the outcome of dispatch is unknown.
+_SETTLED_RUN = {
+    "completed": "completed", "insufficient": "insufficient", "failed": "failed",
+    "timed_out": "timed_out", "interrupted": "interrupted", "review": "interrupted",
+}
 _STATES = frozenset({
     "queued", "running", "cancelling", "cancelled", "completed", "failed",
     "insufficient", "timed_out", "interrupted", "review",
@@ -34,19 +40,51 @@ def _summary(row: dict) -> dict:
             "attempt_no": _count(row["attempt_no"])}
 
 
+def _check_states(state: str, attempt: str, run: str) -> None:
+    if state in _SETTLED_RUN:
+        if attempt != state or run != _SETTLED_RUN[state]:
+            raise ValueError
+        return
+    if state == "running":
+        # The archive can finish before the worker commits the job outcome.
+        valid = {"accepted", "running", "cancelled", *_SETTLED_RUN.values()}
+        if attempt != "running" or run not in valid:
+            raise ValueError
+        return
+    # A cancellation preserves an already terminal failure. Cancelling
+    # after review or interruption also keeps the old attempt intact.
+    if state == "cancelled" and attempt in ("review", "interrupted") and run == "interrupted":
+        return
+    expected = {"cancelling": "running", "cancelled": "cancelled"}
+    if state not in expected or attempt != expected[state]:
+        raise ValueError
+    if run not in ("failed", "timed_out", "interrupted", "cancelled"):
+        raise ValueError
+
+
 def _detail(row: dict) -> dict:
     data = _summary(row)
+    attempts = row["attempts"]
+    number = data["attempt_no"]
+    if attempts:
+        if not number or _count(attempts[-1]["attempt_no"]) != number:
+            raise ValueError
+    elif number:
+        raise ValueError
     result = row["result"]
     if result is None:
-        if data["status"] == "completed":
+        if row["run_id"] is not None or data["status"] not in ("queued", "cancelled"):
+            raise ValueError
+        # A confirmed retry clears the run pointer but retains the previous
+        # attempt. It may be cancelled before the worker claims it again.
+        if attempts and attempts[-1]["status"] not in ("review", "interrupted"):
             raise ValueError
         return {**data, "model_calls": None, "citation_count": None}
     # The job pointer alone cannot distinguish two runs by the same owner.
-    attempts = row["attempts"]
-    if (not attempts or attempts[-1]["attempt_no"] != data["attempt_no"]
-            or attempts[-1]["run_id"] != row["run_id"]
+    if (not attempts or attempts[-1]["run_id"] != row["run_id"]
             or result["run_id"] != row["run_id"]):
         raise ValueError
+    _check_states(data["status"], attempts[-1]["status"], result["status"])
     sources = result["sources"]
     if not isinstance(sources, list) or not isinstance(result["final_refs"], list):
         raise ValueError
@@ -54,8 +92,6 @@ def _detail(row: dict) -> dict:
     if refs != result["final_refs"] or any(type(ref) is not str or not ref for ref in refs):
         raise ValueError
     if len(refs) != len(set(refs)):
-        raise ValueError
-    if data["status"] == "completed" and result["status"] != "completed":
         raise ValueError
     calls = result["model_calls"]
     return {**data, "model_calls": None if calls is None else _count(calls),

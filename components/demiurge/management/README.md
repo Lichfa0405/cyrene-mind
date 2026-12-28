@@ -31,7 +31,7 @@ if page.get("data", {}).get("jobs"):
 | jobs | page 可省略，整数 1 至 1000000，默认 1 | page 与 jobs 数组。沿用 Reader 顺序，每页最多 100 条，只有 job_id、status、attempt_no |
 | detail | job_id 为 32 位小写十六进制字符串 | 同一任务摘要及 model_calls、citation_count。尚无记录时两项为 null。模型调用次数未知时为 null |
 
-状态限 queued、running、cancelling、cancelled、completed、failed、timed_out、interrupted、review。任务编号用于关联，不能作为凭证。摘要不含结果文本、原文、引用编号、推理、用量明细、请求号、执行号、错误内容或路径。详情在一次读事务取得记录，检查最近尝试与执行号、最终引用顺序与来源。计数不证明内容正确，旧记录的 final_refs 可能由 Archive 从来源重建。
+状态限 queued、running、cancelling、cancelled、completed、insufficient、failed、timed_out、interrupted、review。任务编号用于关联，不能作为凭证。摘要不含结果文本、原文、引用编号、推理、用量明细、请求号、执行号、错误内容或路径。详情在一次读事务取得记录，检查最近尝试与执行号、最终引用顺序与来源。已结算任务核对当前尝试与执行记录。review 对应 interrupted 执行记录。运行中允许执行记录先结束，取消后保留已结束的失败记录或此前待复核、中断的尝试。排队或取消后无当前运行号时，首次领取前或人工确认重试后计数为空。此时若已有尝试，最近一次须与任务尝试编号一致且处于 review 或 interrupted，否则详情返回 unavailable。存在运行号但缺少对应记录时返回 unavailable。计数不证明内容正确，旧记录的 final_refs 可能由 Archive 从来源重建。
 
 关闭返回 policy_denied，非法请求返回 validation，未知或其他主体编号统一返回 not_found。不可读、身份变化、结构异常或检测出的关联冲突返回 unavailable，不回显异常。各请求独立采样，分页之间记录可移动。依赖可信目录、当前内部 Reader 和三表合成档案。不能防范同用户恶意篡改、文件检查与打开间竞争或原地重写。没有完整数据库审计或生产鉴权。
 
