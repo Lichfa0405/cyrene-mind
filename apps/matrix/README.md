@@ -50,7 +50,7 @@ python3 -m unittest discover -s apps/matrix/tests -p 'test_*.py'
 cd apps/matrix && node tests/smoke.cjs
 ```
 
-后端测试使用临时 SQLite 夹具验证主体隔离、无写入、认证/Host 拒绝、降级和无正文；前端 smoke 使用最小 DOM 替身验证认证门、实时视图、静态验收分区、异常过期状态、筛选/搜索/弹窗/导出。环境无 Chromium，真实浏览器布局与移动端仍待人工目测。
+后端测试使用临时 SQLite 夹具验证主体隔离、无写入、认证/Host 拒绝、降级和无正文；前端 smoke 使用最小 DOM 替身验证认证门、实时视图、静态验收分区、异常过期状态、筛选/搜索/弹窗/导出。已用 Google Chrome headless 在 1440px 桌面视口截取实时首页与记忆页；移动端布局仍待人工目测。
 
 ## 回滚
 
