@@ -1,8 +1,9 @@
-"""Independent Matrix HTTP server: static frontend + authenticated read-only API."""
+"""Independent Matrix HTTP server: authenticated static frontend + read-only API."""
 from __future__ import annotations
 
 import argparse
 import hmac
+import html
 import json
 import mimetypes
 import os
@@ -12,8 +13,9 @@ import signal
 import sys
 import threading
 import time
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 try:
     from .aggregator import DataSourceUnavailable, MatrixAggregator
@@ -39,12 +41,50 @@ API_ROUTES = {
     "/matrix/api/health": "health",
 }
 
+COOKIE_NAME = "matrix_session"
+SESSION_MAX_AGE = 30 * 24 * 3600
+
 
 def _now():
     return time.strftime("%Y-%m-%dT%H:%M:%S%z")
 
 
+def login_page(message=""):
+    """Opaque standalone login document. It never loads app assets or data."""
+    msg = ('<p class="msg">' + html.escape(message) + '</p>') if message else ""
+    return """<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyrene Matrix · 登录</title>
+<style>
+*{box-sizing:border-box}html,body{min-height:100%%}body{margin:0;background:#f5f6fb;color:#23253c;font:16px/1.6 Inter,"PingFang SC","Microsoft Yahei",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{width:min(420px,100%%);background:#fff;border:1px solid #e7e8f1;border-radius:16px;padding:28px;box-shadow:0 18px 50px #2d2a5514}
+.brand{font-size:13px;letter-spacing:.18em;color:#7b6ab5;text-transform:uppercase;margin-bottom:8px}
+h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em}
+p{margin:0 0 18px;color:#697188;font-size:14px}
+label{display:block;font-size:13px;color:#4d536a;margin-bottom:7px}
+input{width:100%%;border:1px solid #d9dbe8;border-radius:10px;padding:11px 12px;font:inherit;background:#fff;margin-bottom:12px}
+input:focus{outline:3px solid #cfc4ff;border-color:#8f7ae0}
+button{width:100%%;border:0;border-radius:10px;padding:11px 14px;background:#684bce;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:hover{background:#583db8}
+.msg{margin:14px 0 0;color:#a13d3d;font-size:13px}
+.note{margin-top:18px;padding-top:14px;border-top:1px solid #eef0f6;color:#8a90a5;font-size:12px}
+</style></head><body>
+<main class="card">
+  <div class="brand">Cyrene Matrix</div>
+  <h1>登录只读矩阵</h1>
+  <p>本页与矩阵应用分开。未登录时不会加载前端脚本、记忆统计或任何生产数据。</p>
+  <form method="post" action="/matrix/auth/login" autocomplete="off">
+    <label for="token">访问令牌</label>
+    <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" autofocus required placeholder="输入固定访问令牌">
+    <button type="submit">进入 Matrix</button>
+  </form>
+  %s
+  <div class="note">登录成功后由服务端 HttpOnly Cookie 保持会话 30 天；令牌不写入 URL、前端脚本或页面源码。</div>
+</main></body></html>""" % msg
+
+
 def load_or_create_token(token_file: Path) -> str:
+    """Token is fixed: env wins, otherwise the existing 0600 token file wins."""
     env_token = os.environ.get("MATRIX_ACCESS_TOKEN", "").strip()
     if env_token:
         if len(env_token) < 16:
@@ -80,6 +120,35 @@ class MatrixServer(ThreadingHTTPServer):
         self.allowed_hosts = set(allowed_hosts)
         self.build_commit = build_commit
         self.started_at = time.time()
+        self.sessions = {}
+        self.session_lock = threading.Lock()
+        self.secure_cookie = os.environ.get("MATRIX_COOKIE_SECURE", "").strip().lower() in {"1", "true", "yes"}
+
+    def create_session(self):
+        sid = secrets.token_urlsafe(32)
+        expires = int(time.time()) + SESSION_MAX_AGE
+        with self.session_lock:
+            now = int(time.time())
+            self.sessions = {k: v for k, v in self.sessions.items() if v > now}
+            self.sessions[sid] = expires
+        return sid
+
+    def session_valid(self, sid):
+        if not sid:
+            return False
+        with self.session_lock:
+            expiry = self.sessions.get(sid)
+            if expiry is None:
+                return False
+            if expiry <= int(time.time()):
+                self.sessions.pop(sid, None)
+                return False
+            return True
+
+    def revoke_session(self, sid):
+        if sid:
+            with self.session_lock:
+                self.sessions.pop(sid, None)
 
 
 class MatrixHandler(BaseHTTPRequestHandler):
@@ -91,20 +160,32 @@ class MatrixHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path if getattr(self, "path", None) else "-"
         sys.stderr.write("%s %s\n" % (self.command, path))
 
-    def _json(self, status, payload):
-        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    def _headers(self, status, ctype, length, extra=None):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        for key, value in (extra or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+
+    def _json(self, status, payload, extra=None):
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        headers = {"Referrer-Policy": "no-referrer", **(extra or {})}
         if status == 401:
-            self.send_header("WWW-Authenticate", 'Bearer realm="cyrene-matrix"')
-        if self.command == "HEAD":
-            self.end_headers()
-        else:
-            self.end_headers()
+            headers["WWW-Authenticate"] = 'Bearer realm="cyrene-matrix"'
+        self._headers(status, "application/json; charset=utf-8", len(body), headers)
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _send_login(self, status=200, message=""):
+        body = login_page(message).encode("utf-8")
+        csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        self._headers(status, "text/html; charset=utf-8", len(body), {"Content-Security-Policy": csp})
+        if self.command != "HEAD":
             self.wfile.write(body)
 
     def _host_ok(self):
@@ -126,12 +207,86 @@ class MatrixHandler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def _cookie_sid(self):
+        raw = self.headers.get("Cookie") or ""
+        jar = SimpleCookie()
+        try:
+            jar.load(raw)
+        except Exception:
+            return ""
+        morsel = jar.get(COOKIE_NAME)
+        return morsel.value if morsel else ""
+
+    def _cookie_valid(self):
+        return self.server.session_valid(self._cookie_sid())
+
+    def _cookie_secure(self):
+        if self.server.secure_cookie:
+            return True
+        proto = (self.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip().lower()
+        return proto == "https"
+
+    def _cookie_header(self, sid, max_age):
+        parts = [f"{COOKIE_NAME}={sid}", f"Max-Age={max_age}", "Path=/", "HttpOnly", "SameSite=Strict"]
+        if self._cookie_secure():
+            parts.append("Secure")
+        return "; ".join(parts)
+
     def _authenticated(self):
         header = self.headers.get("Authorization") or ""
-        if not header.startswith("Bearer "):
-            return False
-        supplied = header[7:].strip()
-        return bool(supplied) and hmac.compare_digest(supplied, self.server.token)
+        if header.startswith("Bearer "):
+            supplied = header[7:].strip()
+            if supplied and hmac.compare_digest(supplied, self.server.token):
+                return True
+        return self._cookie_valid()
+
+    def _redirect(self, location, extra=None):
+        self.send_response(303)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store")
+        for key, value in (extra or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+
+    def _handle_login(self):
+        if not self._host_ok() or not self._origin_ok():
+            self._json(403, {"ok": False, "error": "forbidden_host"})
+            return
+        if self.command in ("GET", "HEAD"):
+            if self._cookie_valid():
+                self._redirect("/")
+            else:
+                self._send_login(200)
+            return
+        if self.command != "POST":
+            self._json(405, {"ok": False, "error": "method_not_allowed"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            length = -1
+        if length <= 0 or length > 4096:
+            self._send_login(400, "登录请求无效。")
+            return
+        raw = self.rfile.read(length).decode("utf-8", "ignore")
+        values = parse_qs(raw, keep_blank_values=True)
+        supplied = (values.get("token") or [""])[0].strip()
+        if not supplied or not hmac.compare_digest(supplied, self.server.token):
+            self._send_login(401, "令牌不正确，请再试一次。")
+            return
+        sid = self.server.create_session()
+        self._redirect("/", {"Set-Cookie": self._cookie_header(sid, SESSION_MAX_AGE)})
+
+    def _handle_logout(self):
+        if not self._host_ok() or not self._origin_ok():
+            self._json(403, {"ok": False, "error": "forbidden_host"})
+            return
+        if self.command != "POST":
+            self._json(405, {"ok": False, "error": "method_not_allowed"})
+            return
+        self.server.revoke_session(self._cookie_sid())
+        self._redirect("/", {"Set-Cookie": self._cookie_header("", 0)})
 
     def _static(self, path, head=False):
         rel = STATIC_FILES.get(path)
@@ -152,14 +307,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
             ctype = "text/css; charset=utf-8"
         elif target.suffix == ".html":
             ctype = "text/html; charset=utf-8"
-        self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("X-Frame-Options", "DENY")
-        self.end_headers()
+        self._headers(200, ctype, len(data), {"Referrer-Policy": "no-referrer"})
         if not head:
             self.wfile.write(data)
         return True
@@ -181,26 +329,25 @@ class MatrixHandler(BaseHTTPRequestHandler):
         try:
             payload = getattr(self.server.aggregator, method)()
         except DataSourceUnavailable as exc:
-            payload = {
-                "ok": False,
-                "demo": False,
-                "error": "data_source_unavailable",
-                "source": exc.source,
-                "generated_at": _now(),
-                "read_only": True,
-            }
-            self._json(503, payload)
+            self._json(503, {
+                "ok": False, "demo": False, "error": "data_source_unavailable",
+                "source": exc.source, "generated_at": _now(), "read_only": True,
+            })
             return
         except Exception:
             self._json(500, {"ok": False, "error": "internal_error"})
             return
-        status = 200
-        if method == "health" and not payload.get("ok", False):
-            status = 503
+        status = 503 if method == "health" and not payload.get("ok", False) else 200
         self._json(status, payload)
 
     def _dispatch(self, head=False):
         path = urlsplit(self.path).path
+        if path == "/matrix/auth/login":
+            self._handle_login()
+            return
+        if path == "/matrix/auth/logout":
+            self._handle_logout()
+            return
         if path.startswith("/matrix/api/"):
             if self.command not in ("GET", "HEAD"):
                 self._json(405, {"ok": False, "error": "method_not_allowed"})
@@ -213,6 +360,12 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if not self._host_ok():
             self._json(403, {"ok": False, "error": "forbidden_host"})
             return
+        if not self._cookie_valid():
+            if path in ("/", "/index.html"):
+                self._send_login(200)
+            else:
+                self._json(401, {"ok": False, "error": "authentication_required"})
+            return
         if not self._static(path, head=head):
             self._json(404, {"ok": False, "error": "not_found"})
 
@@ -223,7 +376,13 @@ class MatrixHandler(BaseHTTPRequestHandler):
         self._dispatch(head=True)
 
     def do_POST(self):
-        self._json(405, {"ok": False, "error": "method_not_allowed"})
+        path = urlsplit(self.path).path
+        if path == "/matrix/auth/login":
+            self._handle_login()
+        elif path == "/matrix/auth/logout":
+            self._handle_logout()
+        else:
+            self._json(405, {"ok": False, "error": "method_not_allowed"})
 
     def do_PUT(self):
         self._json(405, {"ok": False, "error": "method_not_allowed"})
@@ -246,7 +405,6 @@ def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None
     server = MatrixServer((host, port), MatrixHandler, static_dir=static_dir,
                           aggregator=aggregator, token=token,
                           allowed_hosts=allowed_hosts, build_commit=build_commit)
-    # fix default localhost allowlists when port was ephemeral (0)
     if port == 0:
         actual = server.server_address[1]
         server.allowed_hosts = {
@@ -285,7 +443,7 @@ def main(argv=None):
     if args.port == 0:
         aggregator.listen_port = server.server_address[1]
     print(f"Matrix listening on http://{args.host}:{server.server_address[1]}/", flush=True)
-    print(f"Token file: {args.token_file}", flush=True)
+    print(f"Token file: {args.token_file} (fixed across restarts)", flush=True)
 
     def stop(*_):
         threading.Thread(target=server.shutdown, daemon=True).start()

@@ -59,38 +59,17 @@ function barRow(label,n,total,extra=''){
 function apiState(){
  if(state.loading&&!state.live) return {label:'加载中',cls:'grey'}
  if(state.error) return state.live?{label:state.stale?'数据过期':'刷新失败',cls:'gold'}:{label:'数据异常',cls:'red'}
- if(!state.token) return {label:'未认证',cls:'grey'}
  if(state.live?.degraded) return {label:'实时 · 部分降级',cls:'gold'}
  if(state.live) return {label:'实时数据',cls:'green'}
  return {label:'尚未加载',cls:'grey'}
 }
-function tokenGet(){try{return sessionStorage.getItem('matrix_token')||''}catch(_){return ''}}
-function tokenSet(v){try{if(v)sessionStorage.setItem('matrix_token',v);else sessionStorage.removeItem('matrix_token')}catch(_){}}
-const state={token:tokenGet(),live:null,error:null,loading:false,stale:false,lastSuccess:null,lastAttempt:null,lastRenderedHash:null}
-function showAuth(message){
- const el=$('#auth');if(!el)return
- el.hidden=false
- el.innerHTML='<form class="auth-card" id="authForm"><h2>进入 Cyrene Matrix</h2><p>这是独立只读服务。请输入本机启动时生成的访问令牌；令牌只保存在当前标签页的 sessionStorage。</p><input id="authToken" type="password" autocomplete="off" spellcheck="false" placeholder="访问令牌"><button class="btn" id="authSubmit" type="submit">'+icon('shield',17)+'进入 Matrix</button>'+(message?'<p class="auth-msg">'+esc(message)+'</p>':'')+'</form>'
- const form=$('#authForm')
- if(form)form.onsubmit=e=>{if(e&&e.preventDefault)e.preventDefault();login()}
-}
-function hideAuth(){const el=$('#auth');if(el){el.hidden=true;el.innerHTML=''}}
-function login(){
- const input=$('#authToken');const value=input&&input.value?input.value.trim():''
- if(!value)return
- state.token=value;tokenSet(value);hideAuth();loadData()
-}
-function logout(){
- state.token='';tokenSet('');state.live=null;state.error=null;state.stale=false
- render();showAuth('已退出，请重新输入访问令牌。')
-}
+const state={live:null,error:null,loading:false,stale:false,lastSuccess:null,lastAttempt:null,lastRenderedHash:null}
 function loadData(){
- if(!state.token){showAuth('请输入访问令牌。');render();return Promise.resolve()}
  state.loading=true;state.lastAttempt=new Date().toISOString();render()
- return fetch('/matrix/api/overview',{headers:{Authorization:'Bearer '+state.token},cache:'no-store'}).then(r=>r.json().catch(()=>null).then(body=>{
-  if(r.status===401||r.status===403){state.token='';tokenSet('');state.loading=false;state.live=null;state.error='authentication_required';state.stale=false;showAuth('访问令牌无效或已失效。');render();return}
+ return fetch('/matrix/api/overview',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json().catch(()=>null).then(body=>{
+  if(r.status===401||r.status===403){state.loading=false;state.error='authentication_required';state.stale=!!state.live;render();if(typeof location.reload==='function')location.reload();return}
   if(!r.ok||!body||body.ok!==true){state.loading=false;state.error=(body&&body.error)?String(body.error):'http_'+r.status;state.stale=!!state.live;render();return}
-  state.live=body;state.loading=false;state.error=null;state.stale=false;state.lastSuccess=body.generated_at||new Date().toISOString();hideAuth();render()
+  state.live=body;state.loading=false;state.error=null;state.stale=false;state.lastSuccess=body.generated_at||new Date().toISOString();render()
  })).catch(()=>{state.loading=false;state.error='network_error';state.stale=!!state.live;render()})
 }
 function latestOverall(live){
@@ -102,15 +81,14 @@ function latestOverall(live){
 }
 function errorBanner(){
  if(state.error){
-  const msg=state.error==='network_error'?'无法连接 Matrix 聚合服务。':(state.error==='authentication_required'?'认证已失效。':'聚合服务返回异常（'+esc(state.error)+'）。')
+  const msg=state.error==='network_error'?'无法连接 Matrix 聚合服务。':(state.error==='authentication_required'?'登录已失效，请刷新页面重新登录。':'聚合服务返回异常（'+esc(state.error)+'）。')
   return '<div class="alert-banner bad">'+chip('接口异常','red')+'<span>'+msg+(state.live?' 当前显示上次成功数据，已标记为过期（'+fmtTime(state.lastSuccess)+'）。':' 未展示任何合成数据。')+'</span></div>'
  }
- if(!state.token)return '<div class="alert-banner">'+chip('需要认证','gold')+'<span>请输入本机启动时生成的访问令牌；未认证不会请求或展示数据。</span></div>'
  if(!state.live)return '<div class="alert-banner">'+chip(state.loading?'加载中':'暂无数据','grey')+'<span>'+(state.loading?'正在读取只读聚合统计…':'等待刷新。')+'</span></div>'
  if(state.live.degraded)return '<div class="alert-banner">'+chip('部分降级','gold')+'<span>不可用数据源：'+esc((state.live.unavailable||[]).join('、'))+'。未展示合成数据。</span></div>'
  return ''
 }
-function emptyLive(label){return '<p>'+esc(label||'暂无实时数据')+'。'+(state.error?'请查看上方接口异常提示。':'请先完成认证或手动刷新。')+'</p>'}
+function emptyLive(label){return '<p>'+esc(label||'暂无实时数据')+'。'+(state.error?'请查看上方接口异常提示。':'请先登录或手动刷新。')+'</p>'}
 function stat([to,k,t,v,caption],i){
  return '<a class="stat" href="#'+to+'"><span class="row"><span class="icon i'+i+'">'+icon(k,19)+'</span>'+esc(t)+'</span><span class="value">'+esc(v)+'</span><small>'+esc(caption)+'</small></a>'
 }
@@ -255,10 +233,10 @@ function book(){
   ['GET /matrix/api/runtime','Matrix、独立 Memory、AstrBot 与数据源探测'],
   ['GET /matrix/api/health','只读连接与数据源健康状态']
  ]
- return errorBanner()+card('数据边界与来源','<p>当前页面连接独立 Matrix 只读后端，复用生产数据库的固定聚合查询。前端不包含任何密钥，令牌只存在当前标签页 sessionStorage，并随请求放入 Authorization 头。</p>'+
+ return errorBanner()+card('数据边界与来源','<p>当前页面连接独立 Matrix 只读后端，复用生产数据库的固定聚合查询。未登录时服务端只返回独立登录页；登录后使用 HttpOnly、SameSite=Strict 会话 Cookie，令牌不进入前端脚本。API 同时支持 Bearer 供脚本调用。</p>'+
  '<div class="book-grid">'+endpoints.map(([p,d])=>'<div class="book-item"><code>'+esc(p)+'</code><small>'+esc(d)+'</small></div>').join('')+'</div>'+
  note('不开放：聊天正文、记忆明细、任务执行、删除、编辑、写回；不依赖 AstrBot 页面；不复用生产 bridge token。'))+
- cols(card('当前状态','<div class="runtime-list"><div class="item"><span>数据模式</span>'+chip(mi.label,mi.cls)+'</div><div class="item"><span>最近成功刷新</span><small>'+fmtTime(state.lastSuccess)+'</small></div><div class="item"><span>Matrix 提交</span><small>'+esc(rt?.matrix?.commit||'unknown')+'</small></div><div class="item"><span>部署基线</span><small>'+esc(rt?.deployed_commit||'未记录')+'</small></div><div class="item"><span>数据源</span><small>'+esc(JSON.stringify(rt?.data?.databases||{}))+'</small></div></div>'),card('验收记录与导出','<p>'+esc(acc.label)+' 是静态验收记录，与实时生产数据严格分开；接口异常时不会回退到示例数据。</p><div class="row"><button class="btn" id="download">'+icon('book',17)+'导出当前实时汇总 JSON</button><button class="btn" id="logout">'+icon('shield',17)+'清除访问令牌</button></div>'+note('导出内容只含当前概览聚合响应，不含令牌、正文或密钥。')))+
+ cols(card('当前状态','<div class="runtime-list"><div class="item"><span>数据模式</span>'+chip(mi.label,mi.cls)+'</div><div class="item"><span>最近成功刷新</span><small>'+fmtTime(state.lastSuccess)+'</small></div><div class="item"><span>Matrix 提交</span><small>'+esc(rt?.matrix?.commit||'unknown')+'</small></div><div class="item"><span>部署基线</span><small>'+esc(rt?.deployed_commit||'未记录')+'</small></div><div class="item"><span>数据源</span><small>'+esc(JSON.stringify(rt?.data?.databases||{}))+'</small></div></div>'),card('验收记录与导出','<p>'+esc(acc.label)+' 是静态验收记录，与实时生产数据严格分开；接口异常时不会回退到示例数据。</p><div class="row"><button class="btn" id="download">'+icon('book',17)+'导出当前实时汇总 JSON</button><form method="post" action="/matrix/auth/logout" style="display:inline"><button class="btn" type="submit">'+icon('shield',17)+'退出登录</button></form></div>'+note('导出内容只含当前概览聚合响应，不含令牌、正文或密钥。')))+
  card('关于这个版本','<p>Cyrene Matrix 02B · 独立只读宿主。生产模式禁止合成数据回退；接口失败时标记异常或数据过期。</p>'+note('阶段和待办文字为项目记录；实时区域只来自受认证的只读聚合接口。'))
 }
 const views={home,db:memoryView,star,grid,book,flag:flagView,alert:alertView}
@@ -323,13 +301,11 @@ document.addEventListener('click',e=>{
  if(btn.dataset.detail)detail(btn.dataset.detail)
  if(btn.dataset.filter){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('selected',b===btn));fill(btn.dataset.filter)}
  if(btn.id==='download')downloadLive()
- if(btn.id==='logout')logout()
 })
 window.addEventListener('hashchange',render)
 function boot(){
  render()
- if(!state.token){showAuth('请输入本机启动时生成的访问令牌。');render()}
- else loadData()
- if(typeof setInterval==='function')setInterval(()=>{if(state.token&&!document.hidden)loadData()},60000)
+ loadData()
+ if(typeof setInterval==='function')setInterval(()=>{if(!document.hidden)loadData()},60000)
 }
 boot()

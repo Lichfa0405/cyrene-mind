@@ -1,4 +1,4 @@
-import hashlib, json, os, sqlite3, sys, tempfile, threading, unittest
+import hashlib, http.client, json, os, sqlite3, sys, tempfile, threading, unittest, urllib.parse
 from pathlib import Path
 from urllib import request, error
 
@@ -81,9 +81,10 @@ class BackendTest(unittest.TestCase):
     def tearDown(self):
         self.server.shutdown(); self.server.server_close(); self.tmp.cleanup()
 
-    def get(self, path, token=None, host=None):
+    def get(self, path, token=None, host=None, cookie=None):
         req = request.Request(f"http://127.0.0.1:{self.port}{path}")
         if token is not None: req.add_header("Authorization", "Bearer " + token)
+        if cookie: req.add_header("Cookie", cookie)
         if host: req.add_header("Host", host)
         try:
             with request.urlopen(req, timeout=3) as r:
@@ -107,6 +108,13 @@ class BackendTest(unittest.TestCase):
         for forbidden in ("content", "metadata_json", "other-secret", "unit-test-token"):
             self.assertNotIn(forbidden, dumped)
 
+    def login(self, token):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        body = urllib.parse.urlencode({"token": token})
+        c.request("POST", "/matrix/auth/login", body, {"Content-Type": "application/x-www-form-urlencoded", "Host": f"127.0.0.1:{self.port}"})
+        r = c.getresponse(); headers = {k.lower(): v for k, v in r.getheaders()}; data = r.read().decode(); c.close()
+        return r.status, headers, data
+
     def test_auth_host_and_no_body(self):
         status, body, _ = self.get("/matrix/api/overview")
         self.assertEqual(status, 401)
@@ -117,10 +125,26 @@ class BackendTest(unittest.TestCase):
         self.assertNotIn("content", body); self.assertNotIn("secret", body.lower())
         status, _, _ = self.get("/matrix/api/overview", token="unit-test-token-123456", host="evil.example")
         self.assertEqual(status, 403)
-        status, _, _ = self.get("/", host=f"127.0.0.1:{self.port}")
+        # Unauthenticated page must be the standalone login document only.
+        status, login_html, _ = self.get("/", host=f"127.0.0.1:{self.port}")
+        self.assertEqual(status, 200); self.assertIn("登录只读矩阵", login_html)
+        self.assertNotIn("昔涟的真实运行现场", login_html); self.assertNotIn("matrix.js", login_html); self.assertNotIn("snapshot.js", login_html)
+        status, _, _ = self.get("/matrix.js")
+        self.assertEqual(status, 401)
+        status, _, _ = self.get("/snapshot.js")
+        self.assertEqual(status, 401)
+        # Wrong login is rejected; valid login sets an HttpOnly session cookie.
+        status, headers, _ = self.login("wrong-token-123456")
+        self.assertEqual(status, 401); self.assertNotIn("set-cookie", headers)
+        status, headers, _ = self.login("unit-test-token-123456")
+        self.assertEqual(status, 303); cookie = headers["set-cookie"].split(";", 1)[0]
+        self.assertIn("HttpOnly", headers["set-cookie"]); self.assertIn("SameSite=Strict", headers["set-cookie"])
+        status, page, _ = self.get("/", cookie=cookie)
+        self.assertEqual(status, 200); self.assertIn("matrix.js", page); self.assertNotIn("进入 Matrix", page)
+        status, js, _ = self.get("/matrix.js", cookie=cookie)
+        self.assertEqual(status, 200); self.assertNotIn("unit-test-token", js)
+        status, body, _ = self.get("/matrix/api/overview", cookie=cookie)
         self.assertEqual(status, 200)
-        status, body, _ = self.get("/matrix.js")
-        self.assertEqual(status, 200); self.assertNotIn("unit-test-token", body)
         status, _, _ = self.get("/matrix/api/overview?sql=select", token="unit-test-token-123456")
         self.assertEqual(status, 200)  # query strings are ignored, never evaluated
         status, _, _ = self.get("/matrix/api/nope", token="unit-test-token-123456")
@@ -128,6 +152,12 @@ class BackendTest(unittest.TestCase):
         req = request.Request(f"http://127.0.0.1:{self.port}/matrix/api/overview", method="POST")
         try: request.urlopen(req, timeout=3)
         except error.HTTPError as e: self.assertEqual(e.code, 405)
+        # Logout revokes the server-side session.
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        c.request("POST", "/matrix/auth/logout", "", {"Cookie": cookie, "Host": f"127.0.0.1:{self.port}"})
+        r = c.getresponse(); self.assertEqual(r.status, 303); r.read(); c.close()
+        status, _, _ = self.get("/matrix/api/overview", cookie=cookie)
+        self.assertEqual(status, 401)
 
     def test_readonly_no_writes(self):
         files = [self.db / n for n in ("cyrene_memory.db", "core.db", "thinker.db")]
