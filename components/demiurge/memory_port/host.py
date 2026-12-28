@@ -8,7 +8,7 @@ if "." in __package__:
 else:
     import thinker
 
-from .contracts import MemoryUnavailable
+from .contracts import AccessDenied, MemoryUnavailable
 from .sqlite_port import SqliteMemoryPort
 
 
@@ -25,11 +25,20 @@ def _identity(path):
 @dataclass(frozen=True, repr=False)
 class _Binding:
     path: Path
-    identity: tuple
+    file_identity: tuple
+    owner: str
+
+    @property
+    def identity(self):
+        # Thinker hashes this tuple. Identical grants on a shared database
+        # must not make a prepared payload transferable between subjects.
+        return (*self.file_identity, self.owner)
 
     def open(self, owner, scope):
         # Recheck before each operation. The directory remains host-trusted.
-        if _identity(self.path) != self.identity:
+        if type(owner) is not str or owner != self.owner:
+            raise AccessDenied()
+        if _identity(self.path) != self.file_identity:
             raise MemoryUnavailable()
         return SqliteMemoryPort(self.path, owner, scope)
 
@@ -38,6 +47,14 @@ def build_reader(directory, owner, settings, models, *, database):
     """Host-only. Bind a separate existing read source before starting workers."""
     if not isinstance(settings, dict) or settings.get("enabled") is not True:
         return None
+    # Validate before opening the job archive. In particular, SQLite can
+    # coerce integer owners to the same TEXT values as string subjects.
+    if type(owner) is not str or not owner.strip():
+        raise AccessDenied()
+    try:
+        owner.encode("utf-8")
+    except UnicodeError:
+        raise AccessDenied() from None
     if settings.get("reflection"):
         raise ValueError("reflection authority unavailable")
     try:
@@ -49,7 +66,7 @@ def build_reader(directory, owner, settings, models, *, database):
         raise MemoryUnavailable()
     if archive.exists() and archive.samefile(path):
         raise MemoryUnavailable()
-    binding = _Binding(path, _identity(path))
+    binding = _Binding(path, _identity(path), owner)
     app = thinker.build(directory, owner, settings, models)
     if app is not None:
         app._memory = binding
