@@ -51,6 +51,17 @@ python3 apps/matrix/backend/server.py \
 - 用户主动退出使用 `POST /matrix/auth/logout`；需要撤销所有设备会话时使用已认证的 `POST /matrix/auth/logout-all`。
 - 使用 `MATRIX_ACCESS_TOKEN` 时令牌来自环境，修改后需重启 Matrix；环境变量优先于令牌文件。
 
+## 02C 正文启用前额外检查
+
+默认仅运行既有聚合模式。正文开关 `MATRIX_MEMORY_BODY_ENABLED=1`
+必须另行获批，且服务要求 `MATRIX_COOKIE_SECURE=1` 加字面 IPv4
+loopback 监听。配置 Secure Cookie 本身并不证明链路已加密。先核实
+HTTPS 终止、反代至本机、Host 白名单、正确主体和撤权路径；确认不存在
+公开 HTTP 或 LAN 直连正文接口。代理和诊断记录不得捕获正文、查询、
+认证头或 Cookie，不能缓存专用正文接口。在隔离合成实例完成验证后再
+决定是否接入真实数据。合成演示、接口及权限边界见
+[Matrix-02C 记忆中心](docs/MATRIX-02C.md)。
+
 ## 不做的事
 
 - 不从 `X-Forwarded-Proto`、`Forwarded` 或其他未确认代理头推断 `Secure`。

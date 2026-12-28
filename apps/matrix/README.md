@@ -1,6 +1,8 @@
-# Cyrene Matrix 02B
+# Cyrene Matrix 02C
 
-独立的只读矩阵宿主：Python 标准库 HTTP 服务同源提供前端页面与 `/matrix/api/*` 聚合接口。它不依赖 AstrBot 页面、不复用生产 bridge token、不将令牌写入前端，也不提供正文、记忆明细、任务执行、编辑、删除或写回。
+独立的只读矩阵宿主：Python 标准库 HTTP 服务同源提供前端页面与 `/matrix/api/*` 聚合接口。它不依赖 AstrBot 页面、不复用生产 bridge token、不将令牌写入前端。02C 新增时间轴、分类浏览、检索、详情和来源追溯的记忆中心，正文入口默认关闭；仍不提供任务执行、编辑、删除、正文批量导出或写回。
+
+启用正文必须使用显式授权配置、Secure Cookie 和本机监听，通过可信 HTTPS 入口访问；合成演示、完整接口、隐私边界与回滚见 [Matrix-02C 记忆中心](docs/MATRIX-02C.md)。
 
 > 公开仓库只包含示例地址、占位路径和合成数据。真实部署地址、目录、令牌路径、进程信息和验收记录仅保存在宿主本地。
 
@@ -41,7 +43,7 @@ python3 apps/matrix/backend/server.py \
 | `GET /matrix/api/runtime` | Matrix、Memory 独立宿主、AstrBot 进程探测及数据源可读性 |
 | `GET /matrix/api/health` | 只读连接与数据源健康状态；关键数据源失败返回 503 |
 
-所有接口只返回固定聚合字段；不接受 SQL、路径或查询参数。使用 `mode=ro`、`PRAGMA query_only=ON` 的独立连接。
+上表旧接口仅返回固定聚合字段；不接受 SQL、路径，也不将查询参数作为指令执行。新正文接口与旧聚合接口分开，默认关闭，采用固定 POST 只读检索/详情合约（[接口说明](docs/MATRIX-02C.md#http-合约)）。使用 `mode=ro`、`PRAGMA query_only=ON` 的独立连接。
 
 ### 主体口径
 
@@ -54,7 +56,7 @@ python3 apps/matrix/backend/server.py \
 
 - 实时数据来自只读聚合接口，支持右上角手动刷新与 60 秒自动刷新。
 - `snapshot.js` 是明确标注的合成占位验收记录，不是真实评测数据，与实时区域严格区分。
-- 接口失败时保留上次成功数据并标记“数据过期”，无数据时显示“数据异常/未登录”；不回退到合成占位数据。
+- 旧聚合接口失败时保留上次成功数据并标记“数据过期”，无数据时显示“数据异常/未登录”；不回退到合成占位数据。记忆正文不进入此聚合缓存；正文端点拒绝/撤权后清除相应视图，不能依赖此旧聚合过期逻辑。
 
 ## 检查
 
@@ -63,8 +65,8 @@ python3 -m unittest discover -s apps/matrix/tests -p 'test_*.py'
 cd apps/matrix && node tests/smoke.cjs
 ```
 
-后端测试验证 Core subject 解析边界（显式/缺失/空/null/非字符串/owner≠subject/多主体）、主体隔离、项目试点归属缺失/跨主体隔离、health/overview 状态一致性、只读无写入、服务端登录页/Cookie/退出与注销全部、令牌轮换、令牌文件删除/不可读/无效不撤销、紧急撤销哨兵、HTTPS Cookie 显式配置、Host/Origin 拒绝、降级和无正文；前端 smoke 使用合成夹具验证实时视图、静态验收分区、异常过期状态、筛选/搜索/弹窗/导出。
+后端测试验证 Core subject 解析边界（显式/缺失/空/null/非字符串/owner≠subject/多主体）、主体隔离、项目试点归属缺失/跨主体隔离、health/overview 状态一致性、只读无写入、服务端登录页/Cookie/退出与注销全部、令牌轮换、令牌文件删除/不可读/无效不撤销、紧急撤销哨兵、HTTPS Cookie 显式配置、Host/Origin 拒绝、降级和无正文；前端 smoke 使用合成夹具验证实时视图、静态验收分区、异常过期状态、筛选/搜索/弹窗/旧聚合导出。02C 正文验收见专用文档。
 
 ## 回滚
 
-停止 Matrix 进程即可；撤销分支或 Draft PR 不影响生产数据库与服务。反代/入口变更的回滚步骤以宿主运维记录为准；本仓库不记录真实地址。
+停止 Matrix 进程即可；也可在移除正文启用配置后重启候选，恢复原聚合模式。撤销分支或 Draft PR 不影响生产数据库与服务。反代/入口变更的回滚步骤以宿主运维记录为准；本仓库不记录真实地址。

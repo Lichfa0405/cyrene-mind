@@ -67,7 +67,7 @@ const state={live:null,error:null,loading:false,stale:false,lastSuccess:null,las
 function loadData(){
  state.loading=true;state.lastAttempt=new Date().toISOString();render()
  return fetch('/matrix/api/overview',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json().catch(()=>null).then(body=>{
-  if(r.status===401||r.status===403){state.loading=false;state.error='authentication_required';state.stale=!!state.live;render();if(typeof location.reload==='function')location.reload();return}
+  if(r.status===401||r.status===403){clearMemoryCenter();state.live=null;state.loading=false;state.error='authentication_required';state.stale=false;render();if(typeof location.reload==='function')location.reload();return}
   if(!r.ok||!body||body.ok!==true){state.loading=false;state.error=(body&&body.error)?String(body.error):'http_'+r.status;state.stale=!!state.live;render();return}
   state.live=body;state.loading=false;state.error=null;state.stale=false;state.lastSuccess=body.generated_at||new Date().toISOString();render()
  })).catch(()=>{state.loading=false;state.error='network_error';state.stale=!!state.live;render()})
@@ -97,7 +97,7 @@ function cols(a,b){return '<div class="cols">'+a+b+'</div>'}
 function note(t){return '<div class="note">'+t+'</div>'}
 function hero(){
  const m=apiState(),live=state.live
- return '<div class="hero">'+landscape()+'<div class="pill">'+icon('star',16)+esc(m.label)+'　·　只读聚合</div><h2>昔涟的真实运行现场</h2><p>记忆层、任务、反思与模块状态来自生产只读连接，不展示正文、密钥或写回入口。</p><a href="#db" class="btn">'+icon('chart',17)+'查看记忆分布</a></div>'
+ return '<div class="hero">'+landscape()+'<div class="pill">'+icon('star',16)+esc(m.label)+'　·　只读聚合</div><h2>昔涟的真实运行现场</h2><p>记忆层、任务、反思与模块状态来自生产只读连接，记忆正文需单独授权，不展示密钥或写回入口。</p><a href="#db" class="btn">'+icon('chart',17)+'查看记忆分布</a></div>'
 }
 function memoryDist(){
  if(!state.live?.memory)return card('真实记忆分布',emptyLive('暂无实时记忆统计'))
@@ -164,12 +164,13 @@ function coreCard(){
 }
 function memoryView(){
  const live=state.live
- if(!live?.memory)return errorBanner()+card('记忆中心',emptyLive('暂无实时记忆统计'))
+ const center='<div id="memory-center" class="memory-center"></div>'
+ if(!live?.memory)return errorBanner()+center+'<div id="memory-overview">'+card('记忆统计',emptyLive('暂无实时记忆统计'))+'</div>'
  const l=live.memory.layers,s=live.memory.streams,u=live.memory.latest_updates
  const latestRows=[['事件流',u.events],['L0',u.l0],['L1',u.l1],['L2',u.l2],['任务',u.tasks],['原始日志',u.raw_logs],['自动事实',u.auto_facts],['向量',u.embeddings]].map(([n,v])=>'<div class="item"><span>'+esc(n)+'</span><small>'+fmtTime(v)+'</small></div>').join('')
- return errorBanner()+card('真实记忆分布','<p>这里只展示授权主体的聚合数量，不读取任何记忆正文。</p><div class="mini-bars">'+barRow('L0 · 长期画像',l.l0,l.layers_total)+barRow('L1 · 工作记忆',l.l1,l.layers_total)+barRow('L2 · 情节记忆',l.l2,l.layers_total)+'</div>'+note('L0+L1+L2 合计 '+fmt(l.layers_total)+' 条；关系状态 '+fmt(l.relationship)+' 条单独统计。向量仅统计可关联到授权主体的记录 '+fmt(s.embeddings)+' 条。'))+
+ return errorBanner()+center+'<div id="memory-overview">'+card('真实记忆分布','<p>以下总览只展示授权主体的聚合数量，不含记忆正文。</p><div class="mini-bars">'+barRow('L0 · 长期画像',l.l0,l.layers_total)+barRow('L1 · 工作记忆',l.l1,l.layers_total)+barRow('L2 · 情节记忆',l.l2,l.layers_total)+'</div>'+note('L0+L1+L2 合计 '+fmt(l.layers_total)+' 条；关系状态 '+fmt(l.relationship)+' 条单独统计。向量仅统计可关联到授权主体的记录 '+fmt(s.embeddings)+' 条。'))+
  cols(card('事件流与辅助记录',['事件流 Event|'+fmt(s.events),'原始日志 Raw Logs|'+fmt(s.raw_logs),'自动事实 Auto Facts|'+fmt(s.auto_facts),'向量记录 Embeddings|'+fmt(s.embeddings)].map(x=>{const [n,v]=x.split('|');return '<div class="item"><span>'+n+'</span><b>'+v+'</b></div>'}).join('')+note('辅助记录不叠加进 L0/L1/L2 合计，避免跨层重复累加。')),card('最近更新时间','<div class="runtime-list">'+latestRows+'</div>'))+
- coreCard()
+ coreCard()+'</div>'
 }
 function acceptanceMetrics(){
  return [
@@ -228,6 +229,9 @@ function book(){
  const endpoints=[
   ['GET /matrix/api/overview','总览：记忆资产、任务、反思、归档、Core、承诺、德谬歌、运行状态'],
   ['GET /matrix/api/memory','记忆层与事件流/原始日志/自动事实/向量聚合'],
+  ['GET /matrix/api/memory-center/capabilities','正文功能授权状态与可用来源'],
+  ['POST /matrix/api/memory-center/search','只读记忆时间轴、分类筛选与搜索（需单独启用）'],
+  ['POST /matrix/api/memory-center/detail','只读记忆详情与已验证的来源关系（需单独启用）'],
   ['GET /matrix/api/tasks/summary','任务 active/paused/done 分布'],
   ['GET /matrix/api/reflection/summary','反思批次、运行模式与归档批次'],
   ['GET /matrix/api/runtime','Matrix、独立 Memory、AstrBot 与数据源探测'],
@@ -235,9 +239,9 @@ function book(){
  ]
  return errorBanner()+card('数据边界与来源','<p>当前页面连接独立 Matrix 只读后端，复用生产数据库的固定聚合查询。未登录时服务端只返回独立登录页；登录后使用 HttpOnly、SameSite=Strict 会话 Cookie，令牌不进入前端脚本。API 同时支持 Bearer 供脚本调用。</p>'+
  '<div class="book-grid">'+endpoints.map(([p,d])=>'<div class="book-item"><code>'+esc(p)+'</code><small>'+esc(d)+'</small></div>').join('')+'</div>'+
- note('不开放：聊天正文、记忆明细、任务执行、删除、编辑、写回；不依赖 AstrBot 页面；不复用生产 bridge token。'))+
+ note('记忆正文与详情默认关闭，启用后仅显示授权主体数据。禁止正文批量导出、任务执行、删除、编辑、写回；不依赖 AstrBot 页面；不复用生产 bridge token。'))+
  cols(card('当前状态','<div class="runtime-list"><div class="item"><span>数据模式</span>'+chip(mi.label,mi.cls)+'</div><div class="item"><span>最近成功刷新</span><small>'+fmtTime(state.lastSuccess)+'</small></div><div class="item"><span>Matrix 提交</span><small>'+esc(rt?.matrix?.commit||'unknown')+'</small></div><div class="item"><span>部署基线</span><small>'+esc(rt?.deployed_commit||'未记录')+'</small></div><div class="item"><span>数据源</span><small>'+esc(JSON.stringify(rt?.data?.databases||{}))+'</small></div></div>'),card('验收记录与导出','<p>'+esc(acc.label)+' 是静态验收记录，与实时生产数据严格分开；接口异常时不会回退到示例数据。</p><div class="row"><button class="btn" id="download">'+icon('book',17)+'导出当前实时汇总 JSON</button><form method="post" action="/matrix/auth/logout" style="display:inline"><button class="btn" type="submit">'+icon('shield',17)+'退出登录</button></form></div>'+note('导出内容只含当前概览聚合响应，不含令牌、正文或密钥。')))+
- card('关于这个版本','<p>Cyrene Matrix 02B · 独立只读宿主。生产模式禁止合成数据回退；接口失败时标记异常或数据过期。</p>'+note('阶段和待办文字为项目记录；实时区域只来自受认证的只读聚合接口。'))
+ card('关于这个版本','<p>Cyrene Matrix 02C · 独立只读宿主。生产模式禁止合成数据回退；接口失败时标记异常或数据过期。</p>'+note('阶段和待办文字为项目记录；实时区域只来自受认证的只读聚合接口。'))
 }
 const views={home,db:memoryView,star,grid,book,flag:flagView,alert:alertView}
 function render(){
@@ -251,7 +255,17 @@ function render(){
  const mi=apiState(),live=state.live
  const stamp=live&&live.generated_at?fmtTime(live.generated_at):'—'
  const main=$('main')
- main.innerHTML='<section><div class="heading"><h1>'+pages[k]+'</h1><div class="date">'+icon('date',17)+esc(mi.label)+'　'+stamp+'</div></div>'+views[k]()+'<footer>Cyrene Matrix　·　'+(live?'只读聚合 · 最近成功 '+fmtTime(state.lastSuccess):'等待实时数据')+'　·　不提供正文或写回</footer></section>'
+ const previousCenter=k==='db'&&memoryCenter.root?.isConnected?memoryCenter.root:null
+ if(k!=='db')clearMemoryCenter()
+ main.innerHTML='<section><div class="heading"><h1>'+pages[k]+'</h1><div class="date">'+icon('date',17)+esc(mi.label)+'　'+stamp+'</div></div>'+views[k]()+'<footer>Cyrene Matrix　·　'+(live?'只读聚合 · 最近成功 '+fmtTime(state.lastSuccess):'等待实时数据')+'　·　正文需单独授权，不提供写回</footer></section>'
+ if(k==='db'){
+  const target=$('#memory-center')
+  if(target&&typeof target.replaceChildren==='function'){
+   if(previousCenter)target.replaceWith(previousCenter)
+   else if(state.error==='authentication_required')target.textContent='登录已失效，请重新登录。'
+   else mountMemoryCenter(target)
+  }
+ }
  const ds=$('#data-state');if(ds)ds.innerHTML=icon('cloud',18)+esc(mi.label)+' · 只读'
  if($('#results'))fill('all')
  const same=state.lastRenderedHash===k
@@ -271,7 +285,7 @@ function detail(key){
 }
 function search(){
  popup('搜索矩阵','<input type="search" aria-label="搜索页面、阶段和待办" placeholder="搜索页面、阶段和待办"><div id="matches"></div>')
- const el=$('input');const list=[...Object.entries(pages).map(([k,t])=>[t,k]),...stages.map(([c,t],i)=>[c+' · '+t,'s'+i]),...issues.map(([t],i)=>[t,'i'+i])]
+ const el=$('#popup input');const list=[...Object.entries(pages).map(([k,t])=>[t,k]),...stages.map(([c,t],i)=>[c+' · '+t,'s'+i]),...issues.map(([t],i)=>[t,'i'+i])]
  if(el)el.oninput=()=>{
   const q=(el.value||'').trim().toLowerCase()
   const matches=list.filter(([t])=>t.toLowerCase().includes(q))
@@ -290,8 +304,8 @@ $('nav').innerHTML='<small>工作空间</small>'+['home','flag','grid'].map(navL
 $('#foot').innerHTML=navLink('book')+'<div class="data" id="data-state"></div>'
 $('#find').innerHTML=icon('search',17)+'<span>搜索矩阵</span><kbd>/</kbd>'
 $('#info').innerHTML=icon('info');$('#menu').innerHTML=icon('menu');$('#refresh').innerHTML=icon('refresh',18)
-$('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open');$('#refresh').onclick=()=>loadData()
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!$('dialog').open){e.preventDefault();search()}if(e.key==='Escape')$('aside').classList.remove('open')})
+$('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open');$('#refresh').onclick=()=>{if(memoryCenter.root){clearMemoryCenter();render()}return loadData()}
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!$('dialog').open&&!e.target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();search()}if(e.key==='Escape')$('aside').classList.remove('open')})
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button,a')
  if(e.target===$('dialog'))$('dialog').close()
@@ -303,6 +317,287 @@ document.addEventListener('click',e=>{
  if(btn.id==='download')downloadLive()
 })
 window.addEventListener('hashchange',render)
+window.addEventListener('pagehide',clearMemoryCenter)
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+document.addEventListener('submit',e=>{if(e.target?.matches?.('form[action*="/matrix/auth/logout"]'))clearMemoryCenter()})
+// Memory text stays in a disposable DOM subtree. No persistent client storage,
+// URLs containing queries/IDs, background prefetch, or DOM HTML interpretation.
+const memoryKinds={
+ all:'全部记忆',event_stream:'原始事件',l0:'L0 · 长期画像',l1:'L1 · 工作记忆',
+ l2:'L2 · 情节记忆',auto_facts:'自动事实',relationship:'关系状态',
+ tasks:'任务记忆',reflection:'反思记录',archives:'归档记录',
+ raw_logs:'原始日志',reflection_work:'反思工作区'
+}
+const memoryRoles={user:'用户',assistant:'助手',system:'系统',tool:'工具',other:'其他来源'}
+const memoryRelations={verified_raw_event:'已核验原文/事件',verified_batch_input:'已核验批次原料',stored_fact_event:'已存事实来源事件',source:'来源事件',source_event:'来源事件',raw:'来源原文',raw_event:'来源原文',related:'关联记忆',reflection:'反思关系',archive:'归档关系'}
+const memoryCenter={root:null,generation:0,abort:null,enabled:false,query:null,fields:null,result:null,detail:null,sources:null,status:null,cats:null}
+function memNode(tag,cls='',value){
+ const el=document.createElement(tag)
+ if(cls)el.className=cls
+ if(value!==undefined)el.textContent=String(value??'')
+ return el
+}
+function memButton(label,fn,cls='mem-secondary'){
+ const el=memNode('button',cls,label);el.type='button';el.addEventListener('click',fn);return el
+}
+function memLabel(parent,label,field){
+ const el=memNode('label','mem-field');field.setAttribute('aria-label',label);el.append(memNode('span','',label),field);parent.append(el);return field
+}
+function memOption(text,value){
+ const el=memNode('option','',text);el.value=value;return el
+}
+function memDate(value){
+ if(!value)return null
+ const dt=new Date(value)
+ return Number.isNaN(dt.getTime())?null:dt.toISOString()
+}
+function memTime(value){
+ const date=memDate(value)
+ return date?date.slice(0,10)+' '+date.slice(11,19)+' UTC':'时间未记录'
+}
+function memKind(value){return Object.hasOwn(memoryKinds,value)?memoryKinds[value]:'其他记忆'}
+function memRole(value){return Object.hasOwn(memoryRoles,value)?memoryRoles[value]:'其他来源'}
+function memHighlight(el,value,q){
+ const source=String(value??'')
+ const needle=String(q??'')
+ if(!needle){el.textContent=source;return}
+ // SQLite's built-in lower() folds ASCII only; match the server search exactly.
+ const fold=value=>value.replace(/[A-Z]/g,ch=>ch.toLowerCase())
+ const folded=fold(source),target=fold(needle)
+ let pos=0,index
+ while((index=folded.indexOf(target,pos))!==-1){
+  if(index>pos)el.append(document.createTextNode(source.slice(pos,index)))
+  el.append(memNode('mark','',source.slice(index,index+needle.length)))
+  pos=index+needle.length
+ }
+ if(pos<source.length)el.append(document.createTextNode(source.slice(pos)))
+}
+function clearMemoryCenter(){
+ memoryCenter.generation++
+ memoryCenter.abort?.abort()
+ // Clear detached form values and result text before discarding the tree.
+ if(memoryCenter.fields)for(const field of Object.values(memoryCenter.fields))field.value=''
+ memoryCenter.root?.replaceChildren()
+ Object.assign(memoryCenter,{root:null,abort:null,enabled:false,query:null,fields:null,result:null,detail:null,sources:null,status:null,cats:null})
+}
+function memStart(){
+ memoryCenter.abort?.abort()
+ const controller=new AbortController()
+ memoryCenter.abort=controller
+ return {generation:++memoryCenter.generation,controller,root:memoryCenter.root}
+}
+function memCurrent(ticket){
+ return memoryCenter.generation===ticket.generation&&memoryCenter.root===ticket.root&&ticket.root?.isConnected
+}
+async function memRequest(ticket,path,payload){
+ const opts={credentials:'same-origin',cache:'no-store',signal:ticket.controller.signal,redirect:'error',referrerPolicy:'no-referrer'}
+ if(payload!==undefined){
+  opts.method='POST';opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify(payload)
+ }
+ const res=await fetch('/matrix/api/memory-center/'+path,opts)
+ const body=await res.json().catch(()=>null)
+ if(!memCurrent(ticket))return null
+ if(res.status===401||res.status===403&&!['memory_body_disabled','memory_authorization_unavailable'].includes(body?.error)){
+  clearMemoryCenter();state.live=null;state.error='authentication_required';state.stale=false;render();location.reload();return null
+ }
+ if(res.status===403&&['memory_body_disabled','memory_authorization_unavailable'].includes(body?.error)){
+  const root=memoryCenter.root
+  clearMemoryCenter()
+  // This old root is still connected, but no private values remain.
+  memoryCenter.root=root;memDisabled(root,body?.error==='memory_authorization_unavailable');return null
+ }
+ if(!res.ok||!body||body.ok!==true){
+  const error=new Error('memory_request_failed');error.status=res.status;throw error
+ }
+ return body
+}
+function memStatus(label){if(memoryCenter.status)memoryCenter.status.textContent=label}
+function memDisabled(root,authorizationUnavailable=false){
+ const box=memNode('div','card mem-center-card')
+ box.append(memNode('h2','','个人记忆浏览'),memNode('p','note',authorizationUnavailable?'正文授权不可用，已清除正文与筛选内容。':'记忆正文接口未启用。下方统计总览仍可使用。'))
+ root.replaceChildren(box)
+}
+function memStatusFail(root){
+ const box=memNode('div','card mem-center-card')
+ box.append(memNode('h2','','个人记忆浏览'),memNode('p','note','记忆浏览接口不可用。不会显示合成或旧正文。'))
+ box.append(memButton('重新检查',()=>{clearMemoryCenter();mountMemoryCenter(root)}))
+ root.replaceChildren(box)
+}
+async function mountMemoryCenter(root){
+ memoryCenter.root=root
+ const ticket=memStart()
+ root.replaceChildren(memNode('div','card mem-center-card','正在检查正文访问授权…'))
+ try{
+  const response=await memRequest(ticket,'capabilities')
+  if(!response||!memCurrent(ticket))return
+  if(response.enabled!==true){memDisabled(root);return}
+  memoryCenter.enabled=true
+  memBuild(root,response)
+  await memSearch(1)
+ }catch(e){
+  if(memCurrent(ticket))memStatusFail(root)
+ }
+}
+function memBuild(root,cap){
+ const box=memNode('div','card mem-center-card')
+ const top=memNode('div','top')
+ const topActions=memNode('div','mem-top-actions')
+ topActions.append(memButton('查看统计',()=>$('#memory-overview')?.scrollIntoView({behavior:'auto',block:'start'})),memNode('span','tag green','只读正文'))
+ top.append(memNode('h2','','个人记忆浏览'),topActions)
+ box.append(top,memNode('p','','时间轴 · 分类 · 关键词搜索 · 来源追溯。日期与记录时间均使用 UTC；仅显示当前授权主体。'))
+ const cats=memNode('div','mem-categories');box.append(cats)
+ const form=memNode('form','mem-filters');form.autocomplete='off'
+ const q=memNode('input');q.type='search';q.placeholder='搜索记忆内容';q.maxLength=200;q.autocomplete='off';q.spellcheck=false
+ const start=memNode('input');start.type='date';start.autocomplete='off'
+ const end=memNode('input');end.type='date';end.autocomplete='off'
+ const kind=memNode('select');kind.autocomplete='off'
+ for(const [key,label] of Object.entries(memoryKinds))kind.append(memOption(label,key))
+ const source=memNode('select');source.autocomplete='off'
+ source.append(memOption('全部来源',''))
+ const fields={q,start,end,kind,source};memoryCenter.fields=fields
+ memLabel(form,'关键词',q);memLabel(form,'开始日期（含）',start);memLabel(form,'结束日期（含）',end)
+ memLabel(form,'记忆类型',kind);memLabel(form,'来源',source)
+ const actions=memNode('div','mem-actions')
+ const submit=memNode('button','btn','查询');submit.type='submit'
+ const reset=memButton('清空筛选',()=>{
+  for(const f of Object.values(fields))f.value=''
+  kind.value='all';memSearch(1)
+ })
+ actions.append(submit,reset);form.append(actions)
+ form.addEventListener('submit',e=>{e.preventDefault();memSearch(1)})
+ const status=memNode('p','mem-status');status.setAttribute('role','status')
+ const result=memNode('div','mem-results');const detail=memNode('div','mem-detail');detail.hidden=true
+ box.append(form,status,result,detail)
+ root.replaceChildren(box)
+ Object.assign(memoryCenter,{status,result,detail,cats,sources:source})
+ memCategories(cap.categories);memSources(cap.sources)
+}
+function memCategories(categories){
+ if(!memoryCenter.cats)return
+ const list=Array.isArray(categories)?categories:[]
+ memoryCenter.cats.replaceChildren()
+ for(const [key,label] of Object.entries(memoryKinds)){
+  if(key==='all')continue
+  const row=list.find(x=>x?.category===key)
+  const suffix=!row?'未提供':row.available!==true?'不可用':row.count==null?'可用':row.count===0?'暂无数据':fmt(row.count)+' 条'
+  const button=memButton(label+' · '+suffix,()=>{
+   memoryCenter.fields.kind.value=key;memSearch(1)
+  },'mem-category')
+  button.setAttribute('aria-pressed',String(memoryCenter.fields.kind.value===key));button.disabled=row?.available!==true
+  memoryCenter.cats.append(button)
+ }
+}
+function memSources(sources){
+ if(!Array.isArray(sources)||!memoryCenter.sources)return
+ const select=memoryCenter.sources;const selected=select.value
+ select.replaceChildren(memOption('全部来源',''))
+ for(const value of new Set(sources.filter(s=>typeof s==='string'&&s!=='')))select.append(memOption(value,value))
+ // Keep active source even if it is absent from the currently filtered facets.
+ if(selected&&!Array.from(select.options).some(o=>o.value===selected))select.append(memOption(selected,selected))
+ select.value=selected
+}
+function memQuery(){
+ const f=memoryCenter.fields
+ return {q:f.q.value.trim(),start:f.start.value||null,end:f.end.value||null,kind:f.kind.value||'all',source:f.source.value||null,page:1,limit:20}
+}
+async function memSearch(page,useCurrent=false){
+ if(!memoryCenter.enabled)return
+ const query=useCurrent?{...memoryCenter.query}:memQuery()
+ query.page=page
+ memoryCenter.query=query
+ const ticket=memStart()
+ memoryCenter.result.replaceChildren();memoryCenter.result.hidden=false
+ memoryCenter.detail.replaceChildren();memoryCenter.detail.hidden=true
+ if(query.start&&query.end&&query.start>query.end){memStatus('开始日期不能晚于结束日期。');return}
+ memStatus('正在查询…')
+ try{
+  const data=await memRequest(ticket,'search',query)
+  if(!data||!memCurrent(ticket))return
+  memCategories(data.categories);memSources(data.sources)
+  memRenderResults(data,query)
+  if(useCurrent)memoryCenter.result.scrollIntoView({behavior:'auto',block:'start'})
+ }catch(e){
+  if(!memCurrent(ticket))return
+  memStatus(e.status===400?'筛选条件无效，请检查后重试。':'查询失败或数据源不可用。未展示旧正文。')
+ }
+}
+function memRenderResults(data,query){
+ const results=memoryCenter.result
+ const rows=Array.isArray(data.items)?data.items:[]
+ const total=Number.isSafeInteger(data.total)&&data.total>=0?data.total:null
+ const page=Number.isSafeInteger(data.page)&&data.page>0?data.page:query.page
+ const limit=Number.isSafeInteger(data.limit)&&data.limit>0?data.limit:query.limit
+ const last=total===null?null:Math.max(1,Math.ceil(total/limit))
+ memStatus(total===null?'当前结果 '+rows.length+' 条':'共 '+fmt(total)+' 条 · 第 '+page+' / '+last+' 页')
+ if(!rows.length)results.append(memNode('p','note',total===0?'没有符合条件的记忆。请调整筛选范围。':'当前页没有记录或当前来源不可用。'))
+ let lastDate=''
+ for(const row of rows){
+  const date=memDate(row.created_at||row.updated_at)?.slice(0,10)||'日期未记录'
+  if(date!==lastDate){results.append(memNode('h3','mem-date',date));lastDate=date}
+  const item=memNode('article','mem-record')
+  const meta=memNode('div','mem-meta')
+  meta.append(memNode('span','tag',memKind(row.category)),memNode('span','tag grey',memRole(row.role)),memNode('span','muted',memTime(row.created_at||row.updated_at)),memNode('span','muted',row.source||'来源未记录'))
+  if(row.record_type)meta.append(memNode('span','muted','类型：'+row.record_type))
+  if(row.truncated===true)meta.append(memNode('span','tag gold','摘要已截取'))
+  const preview=memNode('p','mem-preview')
+  memHighlight(preview,row.preview??row.content??'暂无正文',query.q)
+  item.append(meta,preview,memButton('查看详情',()=>memOpenDetail(row.category,row.id)))
+  results.append(item)
+ }
+ const nav=memNode('div','mem-pagination')
+ const prev=memButton('上一页',()=>memSearch(page-1,true));prev.disabled=page<=1
+ const next=memButton('下一页',()=>memSearch(page+1,true));next.disabled=last!==null?page>=last:rows.length<limit
+ nav.append(prev,memNode('span','muted','第 '+page+' 页'),next);results.append(nav)
+}
+function memDetailClose(){
+ memoryCenter.generation++;memoryCenter.abort?.abort();memoryCenter.abort=null
+ memoryCenter.detail.replaceChildren();memoryCenter.detail.hidden=true;memoryCenter.result.hidden=false
+ memStatus('已返回查询结果')
+ memoryCenter.result.scrollIntoView({behavior:'auto',block:'start'})
+}
+async function memOpenDetail(kind,id){
+ if(!memoryCenter.enabled||!Object.hasOwn(memoryKinds,kind)||kind==='all'||!(typeof id==='string'||Number.isSafeInteger(id)))return
+ const ticket=memStart(),box=memoryCenter.detail
+ memoryCenter.result.hidden=true;box.hidden=false
+ box.replaceChildren(memButton('返回查询结果',memDetailClose),memNode('p','','正在读取详情…'))
+ memStatus('正在读取单条授权记录…')
+ box.scrollIntoView({behavior:'auto',block:'start'})
+ try{
+  const res=await memRequest(ticket,'detail',{kind,id})
+  if(!res||!memCurrent(ticket))return
+  const row=res.item
+  if(!row||typeof row!=='object')throw new Error('invalid_detail')
+  box.replaceChildren(memButton('返回查询结果',memDetailClose))
+  const heading=memNode('h3','',memKind(row.category));box.append(heading)
+  const meta=memNode('dl','mem-detail-meta')
+  for(const [label,value] of [['记录编号',row.id],['来源',row.source],['记录类型',row.record_type],['角色',memRole(row.role)],['创建时间',memTime(row.created_at)],['更新时间',memTime(row.updated_at)],...(row.event_time?[['事件时间',memTime(row.event_time)]]:[])])meta.append(memNode('dt','',label),memNode('dd','',value??'未记录'))
+  box.append(meta)
+  const content=memNode('div','mem-full-text')
+  memHighlight(content,row.content??row.preview??'暂无正文',memoryCenter.query?.q||'')
+  box.append(content)
+  if(row.truncated===true)box.append(memNode('p','note','正文超过单条读取上限，当前只显示已截取部分。'))
+  box.append(memNode('h3','','来源与关联'))
+  if(!Array.isArray(row.relations)||!row.relations.length)box.append(memNode('p','note','没有可确认的来源或关联记录。不根据相似内容推测关系。'))
+  else{
+   const relationList=memNode('div','mem-relations')
+   for(const rel of row.relations){
+    if(!rel||!Object.hasOwn(memoryKinds,rel.category)||rel.category==='all'||!(typeof rel.id==='string'||Number.isSafeInteger(rel.id)))continue
+    const label=Object.hasOwn(memoryRelations,rel.relation)?memoryRelations[rel.relation]:'已确认关联'
+    relationList.append(memButton(label+' · '+memKind(rel.category)+' · '+rel.id,()=>memOpenDetail(rel.category,rel.id)))
+   }
+   if(relationList.childNodes.length)box.append(relationList)
+   else box.append(memNode('p','note','没有可确认的来源或关联记录。'))
+  }
+  memStatus('已读取单条详情')
+ box.scrollIntoView({behavior:'auto',block:'start'})
+ }catch(e){
+  if(!memCurrent(ticket))return
+  box.replaceChildren(memButton('返回查询结果',memDetailClose),memNode('p','note',e.status===404?'记录不存在或没有访问权限。':'详情不可用。未展示旧正文。'))
+  memStatus('详情读取失败')
+ }
+}
+
+
 function boot(){
  render()
  loadData()
