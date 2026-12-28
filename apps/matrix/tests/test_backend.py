@@ -114,7 +114,8 @@ class BackendTest(unittest.TestCase):
         headers = {"Content-Type": "application/x-www-form-urlencoded", "Host": f"127.0.0.1:{self.port}"}
         if browser_origin:
             headers["Origin"] = "null"
-            headers["Sec-Fetch-Site"] = "same-origin"
+            if browser_origin != "no-site":
+                headers["Sec-Fetch-Site"] = "same-origin"
         c.request("POST", "/matrix/auth/login", body, headers)
         r = c.getresponse(); out_headers = {k.lower(): v for k, v in r.getheaders()}; data = r.read().decode(); c.close()
         # A mis-framed keep-alive response would leave the body as a second
@@ -144,6 +145,10 @@ class BackendTest(unittest.TestCase):
         self.assertEqual(status, 401); self.assertNotIn("set-cookie", headers)
         status, headers, _ = self.login("unit-test-token-123456", browser_origin=True)
         self.assertEqual(status, 303); cookie = headers["set-cookie"].split(";", 1)[0]
+        status, headers, _ = self.login("unit-test-token-123456", browser_origin="no-site")
+        self.assertEqual(status, 303)
+        status, _, _ = self.login("unit-test-token-123456", browser_origin=True)
+        self.assertEqual(status, 303)
         self.assertIn("HttpOnly", headers["set-cookie"]); self.assertIn("SameSite=Strict", headers["set-cookie"])
         status, page, _ = self.get("/", cookie=cookie)
         self.assertEqual(status, 200); self.assertIn("matrix.js", page); self.assertNotIn("进入 Matrix", page)

@@ -198,9 +198,11 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if site and site not in {"same-origin", "same-site", "none"}:
             return False
         if origin.lower() == "null":
-            # Referrer-Policy: no-referrer makes Chrome send Origin: null on
-            # same-origin form POSTs. Accept it only with a same-origin signal.
-            return site in {"same-origin", "none"}
+            # Referrer-Policy: no-referrer makes browsers send Origin: null on
+            # same-origin form POSTs / some LAN HTTP fetches. Some browsers omit
+            # Sec-Fetch-Site on non-HTTPS LAN origins, so allow empty site too;
+            # cross-site signals are still rejected.
+            return site in {"same-origin", "none", ""}
         if origin:
             try:
                 host = (urlsplit(origin).hostname or "").lower()
@@ -236,6 +238,13 @@ class MatrixHandler(BaseHTTPRequestHandler):
             parts.append("Secure")
         return "; ".join(parts)
 
+    def _log_origin_rejected(self):
+        # Never log tokens or bodies; only the origin decision inputs.
+        origin = (self.headers.get("Origin") or "").replace("\n", " ").replace("\r", " ")[:200]
+        site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()[:40]
+        host = (self.headers.get("Host") or "").strip().lower()[:120]
+        sys.stderr.write("forbidden_origin host=%s origin=%s site=%s\n" % (host, origin, site))
+
     def _authenticated(self):
         header = self.headers.get("Authorization") or ""
         if header.startswith("Bearer "):
@@ -255,10 +264,12 @@ class MatrixHandler(BaseHTTPRequestHandler):
 
     def _handle_login(self):
         if not self._host_ok():
+            sys.stderr.write("forbidden_host host=%s\n" % (self.headers.get("Host") or ""))
             self._json(403, {"ok": False, "error": "forbidden_host"})
             return
         if self.command in ("GET", "HEAD"):
             if not self._origin_ok():
+                self._log_origin_rejected()
                 self._json(403, {"ok": False, "error": "forbidden_origin"})
                 return
             if self._cookie_valid():
@@ -282,6 +293,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
             return
         raw = self.rfile.read(length).decode("utf-8", "ignore")
         if not self._origin_ok():
+            self._log_origin_rejected()
             self._json(403, {"ok": False, "error": "forbidden_origin"})
             return
         values = parse_qs(raw, keep_blank_values=True)
@@ -331,6 +343,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
             self._json(403, {"ok": False, "error": "forbidden_host"})
             return
         if not self._origin_ok():
+            self._log_origin_rejected()
             self._json(403, {"ok": False, "error": "forbidden_origin"})
             return
         if not self._authenticated():
