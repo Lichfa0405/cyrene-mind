@@ -35,6 +35,7 @@ _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _DECIMAL_RE = re.compile(r"^(0|[1-9][0-9]*)(\.[0-9]+)?$")
 _MAX_INT = 10**9
 _MAX_DECIMAL_LENGTH = 32
+UTC = timezone(timedelta(0))
 
 
 @dataclass(frozen=True)
@@ -182,17 +183,19 @@ def parse_utc(value: Any, field: str) -> datetime:
     try:
         parsed = datetime.fromisoformat(text)
     except ValueError as exc:
-        _fail(field, "invalid ISO 8601 timestamp")
-        raise AssertionError  # unreachable
+        raise ValueError(f"{field}: invalid ISO 8601 timestamp") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         _fail(field, "timezone is required")
     if parsed.microsecond:
         _fail(field, "fractional seconds are not supported")
-    return parsed.astimezone(timezone.utc)
+    try:
+        return parsed.astimezone(UTC)
+    except OverflowError as exc:
+        raise ValueError(f"{field}: timestamp is outside the supported UTC range") from exc
 
 
 def format_utc(value: datetime) -> str:
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _parse_capabilities(value: Any, field: str) -> tuple[str, ...]:
@@ -370,6 +373,11 @@ def _parse_executor(raw: Any, context: str, as_of: datetime) -> Executor:
     auth_revoked_at = (
         None if revoked_raw is None else parse_utc(revoked_raw, f"{context}.authorization.revoked_at")
     )
+    if auth_status != "revoked" and auth_revoked_at is not None:
+        _fail(
+            f"{context}.authorization",
+            "revoked_at is only allowed when status is 'revoked'",
+        )
 
     return Executor(
         executor_id=executor_id,
@@ -540,13 +548,26 @@ def _reject_json_constant(token: str) -> Any:
     raise ValueError(f"invalid JSON constant '{token}'")
 
 
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key '{key}'")
+        result[key] = value
+    return result
+
+
 def load_json(path: str | Path, context: str) -> Any:
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError as exc:
         raise ValueError(f"{context}: cannot read '{path}': {exc}") from exc
     try:
-        return json.loads(text, parse_constant=_reject_json_constant)
+        return json.loads(
+            text,
+            parse_constant=_reject_json_constant,
+            object_pairs_hook=_reject_duplicate_keys,
+        )
     except ValueError as exc:
         raise ValueError(f"{context}: invalid JSON in '{path}': {exc}") from exc
 
@@ -657,18 +678,23 @@ def _evaluate_executor(
         if executor.next_available_at is not None
         else as_of
     )
-    expected_finish = earliest_start + timedelta(seconds=task.estimated_duration_seconds)
-    if expected_finish > task.deadline:
-        reasons.append(
-            _reason(
-                "deadline_missed",
-                {
-                    "earliest_start_at": format_utc(earliest_start),
-                    "expected_finish_at": format_utc(expected_finish),
-                    "deadline": format_utc(task.deadline),
-                },
-            )
+    try:
+        expected_finish: datetime | None = earliest_start + timedelta(
+            seconds=task.estimated_duration_seconds
         )
+    except OverflowError:
+        expected_finish = None
+    if expected_finish is None or expected_finish > task.deadline:
+        deadline_detail: dict[str, Any] = {
+            "earliest_start_at": format_utc(earliest_start),
+            "expected_finish_at": (
+                format_utc(expected_finish) if expected_finish is not None else None
+            ),
+            "deadline": format_utc(task.deadline),
+        }
+        if expected_finish is None:
+            deadline_detail["expected_finish_overflow"] = True
+        reasons.append(_reason("deadline_missed", deadline_detail))
 
     quota = executor.quota
     if quota.balance is None:
@@ -694,15 +720,17 @@ def _evaluate_executor(
             reasons.append(
                 _reason("quota_expired", {"expires_at": format_utc(quota.expires_at)})
             )
-        elif quota.expires_at < expected_finish:
+        elif expected_finish is None or quota.expires_at < expected_finish:
+            expiry_detail: dict[str, Any] = {
+                "expires_at": format_utc(quota.expires_at),
+                "expected_finish_at": (
+                    format_utc(expected_finish) if expected_finish is not None else None
+                ),
+            }
+            if expected_finish is None:
+                expiry_detail["expected_finish_overflow"] = True
             reasons.append(
-                _reason(
-                    "quota_expires_before_completion",
-                    {
-                        "expires_at": format_utc(quota.expires_at),
-                        "expected_finish_at": format_utc(expected_finish),
-                    },
-                )
+                _reason("quota_expires_before_completion", expiry_detail)
             )
 
     if executor.cost_currency != task.cost_currency:
@@ -787,9 +815,17 @@ def _build_candidate(
     }
 
 
+@dataclass(frozen=True)
+class _DescendingDecimal:
+    value: Decimal
+
+    def __lt__(self, other: _DescendingDecimal) -> bool:
+        return self.value > other.value
+
+
 def select_candidates(registry: Registry, task: Task) -> dict[str, Any]:
     """Run hard filters, then rank eligible executors. Pure function, no side effects."""
-    max_utc = datetime.max.replace(tzinfo=timezone.utc)
+    max_utc = datetime.max.replace(tzinfo=UTC)
     eligible: list[tuple[tuple[Any, ...], Executor, dict[str, Any]]] = []
     rejected: list[dict[str, Any]] = []
 
@@ -811,7 +847,7 @@ def select_candidates(registry: Registry, task: Task) -> dict[str, Any]:
             1 if expires_at is None else 0,
             expires_at if expires_at is not None else max_utc,
             executor.cost_amount,
-            -executor.success_rate,
+            _DescendingDecimal(executor.success_rate),
             executor.executor_id,
         )
         eligible.append((sort_key, executor, context))
