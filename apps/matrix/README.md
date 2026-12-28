@@ -61,7 +61,7 @@ http://cyrene-mind.ego093.cn {
 }
 ```
 
-本次仅修改 Caddy 配置并 reload；未修改防火墙或自启。DNS 记录需在域名解析服务商处补上。
+本次仅修改 Caddy 配置并 reload；未修改防火墙或自启。DNS 记录需在域名解析服务商处补上。当前结论：局域网 IP 入口已验收可用；`cyrene-mind.ego093.cn` 等 DNS 刷新后再验证。
 
 ## 检查
 
@@ -74,4 +74,4 @@ cd apps/matrix && node tests/smoke.cjs
 
 ## 回滚
 
-停止 Matrix 进程即可；撤销分支或 Draft PR 不影响生产数据库与服务。默认不改 Caddy/防火墙；如后续单独添加 Caddy 段，移除该段并 reload 即可回滚。
+停止 Matrix 进程即可；撤销分支或 Draft PR 不影响生产数据库与服务。若要回滚网络入口，移除 `/etc/caddy/Caddyfile` 中 Matrix-02B 新增的 `cyrene-mind.ego093.cn` 与 `192.168.31.79` 两个 site 并 reload Caddy；原配置备份为 `/etc/caddy/Caddyfile.bak-matrix02b-*`。
