@@ -10,8 +10,12 @@ import json
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
-from thinker import memory_access
-from thinker.privacy import sanitize_payload
+if "." in __package__:
+    from ..thinker import memory_access
+    from ..thinker.privacy import sanitize_payload
+else:
+    from thinker import memory_access
+    from thinker.privacy import sanitize_payload
 
 
 class PortError(ValueError):

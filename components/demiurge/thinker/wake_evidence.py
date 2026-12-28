@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from . import evidence, memory_access, retrieval
+from . import evidence, memory_access
 from .privacy import sanitize_payload
 
 
@@ -27,12 +27,12 @@ def fingerprint(thinker, payload: dict) -> str | None:
 
     scope = current["selected_scope"]
     if memory_access.is_legacy_scope(scope):
-        rows = sanitize_payload(evidence.snapshot(thinker.source, thinker.owner, scope))
+        rows = sanitize_payload(thinker._snapshot(scope))
         if not rows:
             return None
         messages = evidence.messages(current["question"], rows)
     else:
-        reader = retrieval.Retrieval(thinker.source, thinker.owner, scope, thinker.budget)
+        reader = thinker._reader(scope)
         if not reader.read():
             return None
         messages = reader.payload(current["question"], current["prompt"])

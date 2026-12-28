@@ -1,11 +1,14 @@
 """Independent port acceptance: six sources, legacy parity, synthetic fixtures only."""
 import sqlite3
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from memory_port.contracts import AccessDenied, MaterialInvalid, MemoryPort, MemoryUnavailable
 from memory_port.sqlite_port import SqliteMemoryPort
 from memory_port.synthetic_port import FixtureRecord, SyntheticMemoryPort

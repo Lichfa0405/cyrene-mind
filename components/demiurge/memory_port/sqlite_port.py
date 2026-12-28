@@ -12,7 +12,10 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
-from thinker import evidence, memory_access
+if "." in __package__:
+    from ..thinker import evidence, memory_access
+else:
+    from thinker import evidence, memory_access
 
 from .contracts import (
     BoundScope,
