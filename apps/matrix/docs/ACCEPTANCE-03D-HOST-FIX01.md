@@ -37,11 +37,11 @@
 
 ## 四、生产只读核查（不写入，仅结构与存在性）
 
-对生产数据只做 schema / 行数检查，未读取正文、摘要、账号或路径。
+对生产数据只做 schema 与存在性检查，未读取正文或摘要；真实调查数量与部署标识仅保留在宿主本地，不写入公开材料。
 
-- Memory `tasks` 表：284 行，列 `id, user_id, title, status, summary, created_at, updated_at`，**没有项目键**；状态分布 active 25 / done 251 / paused 8。整库未发现任务-项目映射表或迁移回执表。
-- 项目试点库 `pilot_projects_qq_canary.db`：表 `projects`(1)、`binding_events`(1)、`project_refs`(0)、`state_versions`(2)、`share_events`(7)。`project_refs` 列为 `project_key, ref_id, source_ref, writer_binding_id, created_at`，没有任务编号字段且为空表；其他表也无任务关联列。**不存在可用的任务↔项目关联**。
-- 独立授权映射：生产 Matrix 进程环境中没有 `MATRIX_PILOT_OWNER_NAMESPACE`，生产配置 `cyrene.prod.json` 也没有 `pilot_owner_namespace`（无 `matrix_work_demo`）。按 `aggregator.py` 逻辑，未配置命名空间时项目聚合返回 `not_configured`，不会按裸账号暴露。`pilot_bridge.py` 使用 `PILOT_PROJECT_DB` 等聊天试点环境变量，与任务归属无关。
+- Memory `tasks` 表字段为 `id, user_id, title, status, summary, created_at, updated_at`，**没有项目键**；整库未发现任务-项目映射表或迁移回执表。
+- 项目试点库中没有引用任务编号的字段；相关表结构无任务关联列，**不存在可用的任务↔项目关联**。
+- 独立授权映射：生产 Matrix 运行环境未设置试点命名空间（`MATRIX_PILOT_OWNER_NAMESPACE` 未配置，生产配置中亦无 `pilot_owner_namespace`）。按 `aggregator.py` 逻辑，未配置命名空间时项目聚合返回 `not_configured`，不会按裸账号暴露。`pilot_bridge.py` 使用 `PILOT_PROJECT_DB` 等聊天试点环境变量，与任务归属无关。
 - 生产数据目录未发现 transition 的 proofs / corrections / assignment 等逐行核准文件；运行时代码也没有引用 `transition_drill` 或核准凭据。
 
 ## 五、对照 Memory `experiments/project_memory_plan/transition/`
