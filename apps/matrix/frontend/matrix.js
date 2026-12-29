@@ -1,5 +1,11 @@
 const $=s=>document.querySelector(s)
+let disposeChat=null
+function clearChat(){
+ if(disposeChat)disposeChat()
+ disposeChat=null
+}
 const icons={
+ chat:'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5',
  home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  db:'M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
  star:'M11 3Q11 12 2 13Q11 13 11 22Q12 13 20 13Q11 12 11 3ZM19 2v6m-3-3h6',
@@ -17,7 +23,7 @@ const icons={
  refresh:'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5'}
 function icon(k,size=20){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[k]||icons.db)+'"/></svg>'}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const pages={home:'矩阵总览',flag:'项目进度',grid:'模块矩阵',db:'记忆中心',star:'德谬歌评测',alert:'待解决问题',book:'数据来源'}
+const pages={home:'矩阵总览',chat:'独立聊天',flag:'项目进度',grid:'模块矩阵',db:'记忆中心',star:'德谬歌评测',alert:'待解决问题',book:'数据来源'}
 const acc=window.MATRIX_ACCEPTANCE||{label:'R2.5-03A 验收记录（静态）',date:'2026-12-28',valid:0,absent:0,lenientOutcome:0,strictOutcome:0,lenientCitation:0,strictCitation:0,lenientConclusion:0,strictConclusion:0,multiAll:0,multiAny:0,multiTotal:0,first:{completed:0,failed:0,insufficient:0,interrupted:0},retry:0,fabrication:0,note:'暂无验收记录。'}
 const stages=[
  ['R2.4','思考内核','已合并','思考、记忆读取与模型调用组件已进入 Mind 主线。'],
@@ -237,17 +243,19 @@ function book(){
   ['GET /matrix/api/runtime','Matrix、独立 Memory、AstrBot 与数据源探测'],
   ['GET /matrix/api/health','只读连接与数据源健康状态']
  ]
- return errorBanner()+card('数据边界与来源','<p>当前页面连接独立 Matrix 只读后端，复用生产数据库的固定聚合查询。未登录时服务端只返回独立登录页；登录后使用 HttpOnly、SameSite=Strict 会话 Cookie，令牌不进入前端脚本。API 同时支持 Bearer 供脚本调用。</p>'+
+ return errorBanner()+card('数据边界与来源','<p>当前页面连接 Matrix 只读统计接口，复用生产数据库的固定聚合查询。未登录时服务端只返回独立登录页；登录后使用 HttpOnly、SameSite=Strict 会话 Cookie，令牌不进入前端脚本。API 同时支持 Bearer 供脚本调用。</p>'+
  '<div class="book-grid">'+endpoints.map(([p,d])=>'<div class="book-item"><code>'+esc(p)+'</code><small>'+esc(d)+'</small></div>').join('')+'</div>'+
  note('记忆正文与详情默认关闭，启用后仅显示授权主体数据。禁止正文批量导出、任务执行、删除、编辑、写回；不依赖 AstrBot 页面；不复用生产 bridge token。'))+
  cols(card('当前状态','<div class="runtime-list"><div class="item"><span>数据模式</span>'+chip(mi.label,mi.cls)+'</div><div class="item"><span>最近成功刷新</span><small>'+fmtTime(state.lastSuccess)+'</small></div><div class="item"><span>Matrix 提交</span><small>'+esc(rt?.matrix?.commit||'unknown')+'</small></div><div class="item"><span>部署基线</span><small>'+esc(rt?.deployed_commit||'未记录')+'</small></div><div class="item"><span>数据源</span><small>'+esc(JSON.stringify(rt?.data?.databases||{}))+'</small></div></div>'),card('验收记录与导出','<p>'+esc(acc.label)+' 是静态验收记录，与实时生产数据严格分开；接口异常时不会回退到示例数据。</p><div class="row"><button class="btn" id="download">'+icon('book',17)+'导出当前实时汇总 JSON</button><form method="post" action="/matrix/auth/logout" style="display:inline"><button class="btn" type="submit">'+icon('shield',17)+'退出登录</button></form></div>'+note('导出内容只含当前概览聚合响应，不含令牌、正文或密钥。')))+
- card('关于这个版本','<p>Cyrene Matrix 02C · 独立只读宿主。生产模式禁止合成数据回退；接口失败时标记异常或数据过期。</p>'+note('阶段和待办文字为项目记录；实时区域只来自受认证的只读聚合接口。'))
+ card('关于这个版本','<p>Cyrene Matrix 03A · 统计与记忆浏览只读，聊天需另行开启。生产模式禁止合成数据回退；接口失败时标记异常或数据过期。</p>'+note('阶段和待办文字为项目记录；实时区域只来自受认证的只读聚合接口。'))
 }
-const views={home,db:memoryView,star,grid,book,flag:flagView,alert:alertView}
+const views={home,chat:()=>'<div id="chat-root"></div>',db:memoryView,star,grid,book,flag:flagView,alert:alertView}
 function render(){
  let k=location.hash.slice(1)
  if(!Object.hasOwn(views,k))k='home'
  $('aside').classList.remove('open')
+ if(k==='chat'&&disposeChat&&state.error!=='authentication_required')return
+ clearChat()
  const dlg=$('dialog');if(dlg&&dlg.close)dlg.close()
  document.querySelectorAll('aside a:not(.brand)').forEach(a=>a.classList.toggle('active',a.hash==='#'+k))
  const crumb=$('#crumb');if(crumb)crumb.innerHTML='Cyrene Mind<span>/</span><b>'+pages[k]+'</b>'
@@ -258,6 +266,12 @@ function render(){
  const previousCenter=k==='db'&&memoryCenter.root?.isConnected?memoryCenter.root:null
  if(k!=='db')clearMemoryCenter()
  main.innerHTML='<section><div class="heading"><h1>'+pages[k]+'</h1><div class="date">'+icon('date',17)+esc(mi.label)+'　'+stamp+'</div></div>'+views[k]()+'<footer>Cyrene Matrix　·　'+(live?'只读聚合 · 最近成功 '+fmtTime(state.lastSuccess):'等待实时数据')+'　·　正文需单独授权，不提供写回</footer></section>'
+ if(k==='chat'){
+  const root=$('#chat-root')
+  if(root&&state.error!=='authentication_required'&&window.mountChat)disposeChat=window.mountChat(root)
+  const footer=main.querySelector?.('footer')
+  if(footer)footer.textContent='Matrix · 会话入口限本次登录和服务运行期，记录由 Memory 宿主管理。'
+ }
  if(k==='db'){
   const target=$('#memory-center')
   if(target&&typeof target.replaceChildren==='function'){
@@ -266,7 +280,7 @@ function render(){
    else mountMemoryCenter(target)
   }
  }
- const ds=$('#data-state');if(ds)ds.innerHTML=icon('cloud',18)+esc(mi.label)+' · 只读'
+ const ds=$('#data-state');if(ds)ds.innerHTML=icon('cloud',18)+esc(mi.label)+' · 统计只读'
  if($('#results'))fill('all')
  const same=state.lastRenderedHash===k
  state.lastRenderedHash=k
@@ -300,11 +314,11 @@ function downloadLive(){
  a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
  a.download='matrix-live-'+(state.lastSuccess||'current').slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-$('nav').innerHTML='<small>工作空间</small>'+['home','flag','grid'].map(navLink).join('')+'<small>分析与复查</small>'+['db','star','alert'].map(navLink).join('')
+$('nav').innerHTML='<small>工作空间</small>'+['home','chat','flag','grid'].map(navLink).join('')+'<small>分析与复查</small>'+['db','star','alert'].map(navLink).join('')
 $('#foot').innerHTML=navLink('book')+'<div class="data" id="data-state"></div>'
 $('#find').innerHTML=icon('search',17)+'<span>搜索矩阵</span><kbd>/</kbd>'
 $('#info').innerHTML=icon('info');$('#menu').innerHTML=icon('menu');$('#refresh').innerHTML=icon('refresh',18)
-$('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open');$('#refresh').onclick=()=>{if(memoryCenter.root){clearMemoryCenter();render()}return loadData()}
+$('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open');$('#refresh').onclick=()=>{if(disposeChat){if(!disposeChat.refresh()){clearChat();render()}return}if(memoryCenter.root){clearMemoryCenter();render()}return loadData()}
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!$('dialog').open&&!e.target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();search()}if(e.key==='Escape')$('aside').classList.remove('open')})
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button,a')
@@ -318,8 +332,9 @@ document.addEventListener('click',e=>{
 })
 window.addEventListener('hashchange',render)
 window.addEventListener('pagehide',clearMemoryCenter)
+window.addEventListener('pagehide',clearChat)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-document.addEventListener('submit',e=>{if(e.target?.matches?.('form[action*="/matrix/auth/logout"]'))clearMemoryCenter()})
+document.addEventListener('submit',e=>{if(e.target?.matches?.('form[action*="/matrix/auth/logout"]')){clearChat();clearMemoryCenter()}})
 // Memory text stays in a disposable DOM subtree. No persistent client storage,
 // URLs containing queries/IDs, background prefetch, or DOM HTML interpretation.
 const memoryKinds={
