@@ -2,13 +2,20 @@
 
 **一个面向长期陪伴与任务协作的认知框架。**
 
-[宣传片档案](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo) · [离线体验](#离线体验) · [独立网页](apps/matrix/README.md) · [实验任务池](https://github.com/Lichfa0405/cyrene-mind/tree/brief/index) · [参与开发](#参与开发) · [开发导航](#开发导航) · [总体愿景](docs/vision/demiurge-matrix-v1.1.md) · [Cyrene Memory](https://github.com/Lichfa0405/cyrene-memory)
+[观看宣传片](#项目宣传片) · [离线体验](#离线体验) · [独立网页](apps/matrix/README.md) · [实验任务池](https://github.com/Lichfa0405/cyrene-mind/tree/brief/index) · [参与开发](#参与开发) · [开发导航](#开发导航) · [总体愿景](docs/vision/demiurge-matrix-v1.1.md) · [Cyrene Memory](https://github.com/Lichfa0405/cyrene-memory)
 
 > “上次我们为什么停下了这个项目？如果今天继续，先做哪一步？”
 
 这两个问题串起了 Cyrene Mind 想解决的事。昔涟需要记得共同经历，能从当时的记录里找出决定的依据，也能分清哪些判断后来被纠正了。重新开始时，她还要知道哪些事已经做完、哪些承诺仍然有效，以及哪些问题需要再问你。
 
 我们希望更换模型、会话或交互入口后，这些经历仍能延续。**Mind 负责理解、检索、推理、规划和复核。** 代码开发、浏览器操作和部署等具体工作由获得授权的外部 Agent 或工具执行。长期目标还包括稳定的人格、关系延续，以及从经历中学习和修正判断的能力。
+
+## 项目宣传片
+
+| 在 B 站观看 | 制作资料 |
+| --- | --- |
+| 01 · [如果 AI 能记住我们共同经历的一切｜Cyrene Mind 昔涟计划](https://www.bilibili.com/video/BV1FQSFzGEMm/) | [第一支工程](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo/01) |
+| 02 · [记得来路，走向远方](https://www.bilibili.com/video/BV1Li2WzfEqh/) | [第二支档案](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo/02) |
 
 ## 目前能用什么
 
@@ -114,7 +121,7 @@ python -m pytest -q -o addopts= components/demiurge/tests
 | 工程设计 | [工程架构](docs/engineering/architecture-v0.1.md) · [Core 架构总览](docs/architecture/00-system-overview.md) · [架构决策记录](docs/decisions/) |
 | 评测与演练 | [记忆评测工具](eval/README.md) · [Token 观测插件](token_observer/README.md) · [换包与恢复演练](drills/) · [自动化测试](tests/) |
 | 历史里程碑 | [Stage 3 项目书](docs/stages/stage-3/STAGE3_PLAN.md) · [跨会话回忆旁路试用与回退](docs/deliveries/S3-31-data/STAGE3-LIVE-TRIAL-20261206.md) · [R2 项目书](docs/engineering/r2-project.md) |
-| 宣传片制作 | [全部影片](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo) · [第一支宣传片工程](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo/01)（策划、分镜、审片记录、无配乐画面与字幕） |
+| 宣传片制作 | [宣传片档案](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo) · 策划、分镜、审片记录与制作工程 |
 | 历史资料 | [交付记录](docs/deliveries/) · [早期派单](docs/dispatch/) · [研究档案](docs/research/) · [归档材料](docs/archive/) |
 
 历史文件中的分支、路径和部署状态以记录当时为准。查找当前任务请回到[实验任务池](https://github.com/Lichfa0405/cyrene-mind/tree/brief/index)。
