@@ -2,7 +2,7 @@
 
 **一个面向长期陪伴与任务协作的认知框架。**
 
-[离线体验](#离线体验) · [独立网页](apps/matrix/README.md) · [实验任务池](https://github.com/Lichfa0405/cyrene-mind/tree/brief/index) · [参与开发](#参与开发) · [开发导航](#开发导航) · [总体愿景](docs/vision/demiurge-matrix-v1.1.md) · [Cyrene Memory](https://github.com/Lichfa0405/cyrene-memory)
+[宣传片档案](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo) · [离线体验](#离线体验) · [独立网页](apps/matrix/README.md) · [实验任务池](https://github.com/Lichfa0405/cyrene-mind/tree/brief/index) · [参与开发](#参与开发) · [开发导航](#开发导航) · [总体愿景](docs/vision/demiurge-matrix-v1.1.md) · [Cyrene Memory](https://github.com/Lichfa0405/cyrene-memory)
 
 > “上次我们为什么停下了这个项目？如果今天继续，先做哪一步？”
 
@@ -114,6 +114,7 @@ python -m pytest -q -o addopts= components/demiurge/tests
 | 工程设计 | [工程架构](docs/engineering/architecture-v0.1.md) · [Core 架构总览](docs/architecture/00-system-overview.md) · [架构决策记录](docs/decisions/) |
 | 评测与演练 | [记忆评测工具](eval/README.md) · [Token 观测插件](token_observer/README.md) · [换包与恢复演练](drills/) · [自动化测试](tests/) |
 | 历史里程碑 | [Stage 3 项目书](docs/stages/stage-3/STAGE3_PLAN.md) · [跨会话回忆旁路试用与回退](docs/deliveries/S3-31-data/STAGE3-LIVE-TRIAL-20261206.md) · [R2 项目书](docs/engineering/r2-project.md) |
+| 宣传片制作 | [全部影片](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo) · [第一支宣传片工程](https://github.com/Lichfa0405/cyrene-mind/tree/archive/promo-films/promo/01)（策划、分镜、审片记录、无配乐画面与字幕） |
 | 历史资料 | [交付记录](docs/deliveries/) · [早期派单](docs/dispatch/) · [研究档案](docs/research/) · [归档材料](docs/archive/) |
 
 历史文件中的分支、路径和部署状态以记录当时为准。查找当前任务请回到[实验任务池](https://github.com/Lichfa0405/cyrene-mind/tree/brief/index)。
