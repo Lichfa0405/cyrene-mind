@@ -6,8 +6,8 @@ GET /theme.js
 GET /snapshot.js
 GET /landscape.js
 GET /chat.js
-GET /matrix.js
 GET /thinker.js
+GET /matrix.js
 GET /matrix/api/overview
 GET unregistered
 GET /matrix/api/thinker/activity
