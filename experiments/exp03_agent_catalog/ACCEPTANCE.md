@@ -265,3 +265,23 @@ python -X utf8 -m experiments.exp03_agent_catalog.verify
 - 复验：`python -X utf8 -m experiments.exp03_agent_catalog.verify` → `Ran 107 tests`，`OK`，`summary: total=107 failures=0 errors=0 skipped=0`（原 90 + 增量 17；主场景快照与排序逐字节不变）。
 - 修复前失败证据：同一混合时区输入用旧字符串排序得到 `['ex-mixed-minus','ex-mixed-b','ex-mixed-plus','ex-mixed-a']`，与期望 UTC 顺序 `['ex-mixed-minus','ex-mixed-a','ex-mixed-b','ex-mixed-plus']` 不一致。
 - 未验证项不变：离线合成数据、纯只读派生；真实接入仍「待验收」。
+
+## 10. Fix02 整改记录（portfolio 完整校验）
+
+- `--portfolio` 改为**单次读取 + 完整校验**：`raw = load_json(...)` 一次，`parse_registry(raw)`
+  做完整 schema 校验；校验通过后才生成汇总；非法输入一律退出码 2、stderr 输出 `error: ...`，
+  **不输出伪造的空统计、不输出 Python Traceback**。
+- 新增非法输入回归（`test_hints.py`）：
+  - 空对象 `{}`；
+  - 缺失必要字段（去掉 `freshness_policy`）；
+  - 错误 `platform` 类型（字符串而非对象）；
+  - 非法 `executors`（对象/字符串/整数）；
+  - 重复 `executor_id`。
+- 复验（本机 Python 3.12.14，Linux）：
+  - `python -X utf8 -m experiments.exp03_agent_catalog.verify` → `Ran 112 tests`，`OK`，
+    `summary: total=112 failures=0 errors=0 skipped=0`；
+  - `python -X utf8 -m experiments.exp03_agent_catalog.cli --portfolio` 正常输出；
+  - `python -m ruff check experiments/` → `All checks passed!`；
+  - 原有选择、排序、hints、UTC 排序测试全部保持通过。
+- 修复前对照：Fix01 代码（`6337a1b`）上 `--portfolio` 对 `{}` 只做 `isinstance(dict)` 判断并
+  输出空统计（`executor_count=0`），不会拒绝；Fix02 后拒绝并返回退出码 2（见上文 5 项用例）。

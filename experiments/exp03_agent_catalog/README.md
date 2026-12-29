@@ -63,7 +63,7 @@ python -X utf8 -m unittest experiments.exp03_agent_catalog.test_agent_catalog -v
 # 增量层（个人后缀分支 agent/external/dsh/exp-03-agent-catalog 追加，不改原有判定）
 # 淘汰项附加可行动提示（hints）
 python -X utf8 -m experiments.exp03_agent_catalog.cli --enrich-hints --format json
-# 注册清单只读汇总（平台/能力/额度分布）
+# 注册清单只读汇总（完整校验通过后输出；非法输入退出码 2）
 python -X utf8 -m experiments.exp03_agent_catalog.cli --portfolio
 # 一条命令复验（含增量层 13 项，合计 103 项）
 python -X utf8 -m experiments.exp03_agent_catalog.verify

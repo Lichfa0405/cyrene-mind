@@ -11,6 +11,7 @@ from .agent_catalog import (
     load_json,
     load_registry,
     load_task,
+    parse_registry,
     render_json,
     render_table,
     select_candidates,
@@ -58,11 +59,10 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.portfolio:
-            # 单一已验证读取：与 load_registry 共用 load_json（重复键/非法 JSON 一律拒绝），
-            # 不重复读文件，也不读 task。
+            # 单一读取 + 完整校验：load_json 一次，parse_registry 用同一份 raw 做完整 schema
+            # 校验；校验通过后才生成汇总，绝不输出伪造的空统计。
             registry_raw = load_json(args.registry, "registry")
-            if not isinstance(registry_raw, dict):
-                raise ValueError("registry: must be an object")
+            parse_registry(registry_raw)
             result = portfolio_summary(registry_raw)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0

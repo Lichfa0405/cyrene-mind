@@ -249,6 +249,62 @@ class CliExtensionTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0], str(path))
 
+    def _portfolio_exit(self, raw: dict) -> tuple[int, str, str]:
+        """把 raw 写到临时文件跑 --portfolio，返回 (rc, stdout, stderr)。"""
+        import contextlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "registry.json"
+            path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = cli_mod.main(["--portfolio", "--registry", str(path)])
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_portfolio_rejects_empty_object(self) -> None:
+        rc, out, err = self._portfolio_exit({})
+        self.assertEqual(rc, 2)
+        self.assertEqual(out, "")
+        self.assertIn("error:", err)
+        self.assertNotIn("executor_count", out)
+        self.assertNotIn("Traceback", err)
+
+    def test_portfolio_rejects_missing_fields(self) -> None:
+        registry_raw, _ = _main_raw()
+        del registry_raw["freshness_policy"]
+        rc, out, err = self._portfolio_exit(registry_raw)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out, "")
+        self.assertIn("freshness_policy", err)
+        self.assertNotIn("Traceback", err)
+
+    def test_portfolio_rejects_bad_platform_type(self) -> None:
+        registry_raw, _ = _main_raw()
+        registry_raw["executors"][0]["platform"] = "not-a-platform"
+        rc, out, err = self._portfolio_exit(registry_raw)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out, "")
+        self.assertNotIn("executor_count", out)
+        self.assertNotIn("Traceback", err)
+
+    def test_portfolio_rejects_bad_executors(self) -> None:
+        for bad in ({"a": 1}, "not-a-list", 42):
+            registry_raw, _ = _main_raw()
+            registry_raw["executors"] = bad
+            rc, out, err = self._portfolio_exit(registry_raw)
+            self.assertEqual(rc, 2, f"executors={bad!r} must be rejected")
+            self.assertEqual(out, "")
+            self.assertNotIn("Traceback", err)
+
+    def test_portfolio_rejects_duplicate_executor_id(self) -> None:
+        registry_raw, _ = _main_raw()
+        registry_raw["executors"][1]["executor_id"] = registry_raw["executors"][0]["executor_id"]
+        rc, out, err = self._portfolio_exit(registry_raw)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out, "")
+        self.assertIn("duplicate executor_id", err)
+        self.assertNotIn("Traceback", err)
+
     def test_enrich_exit_code_on_bad_input(self) -> None:
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
             handle.write("{not json")
