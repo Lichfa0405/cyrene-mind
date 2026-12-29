@@ -78,7 +78,33 @@ def _create_empty(path, ddl):
         db.executescript(ddl)
 
 
-def build(root: Path, *, thinker=False, work=False) -> None:
+def add_reflection(db, now):
+    """Only the projected columns plus forbidden sentinels; never run on an existing DB."""
+    db.executescript("""
+        CREATE TABLE reflection_auto_meta(schema_version INTEGER,singleton INTEGER);
+        INSERT INTO reflection_auto_meta VALUES(1,1);
+        CREATE TABLE reflection_auto_control(owner TEXT COLLATE NOCASE,state TEXT,last_success_at REAL,last_failure_at REAL);
+        CREATE TABLE reflection_auto_batches(owner TEXT COLLATE NOCASE,generation INTEGER,state TEXT,
+            created_at REAL,settled_at REAL,model_calls INTEGER,reason TEXT);
+        CREATE TABLE reflection_auto_candidates(owner TEXT COLLATE NOCASE,category TEXT,risk TEXT,
+            review_status TEXT,suggestion TEXT,evidence_quotes TEXT);
+        CREATE TABLE reflection_auto_review_history(note TEXT);
+    """)
+    db.execute("INSERT INTO reflection_auto_control VALUES(?,?,?,?)", (OWNER, "stopped", now-90, now-86400))
+    for i, state in enumerate(("candidate_stored", "no_change", "insufficient", "held", "candidate_stored")):
+        end = now - 90 - 28800 * i
+        db.execute("INSERT INTO reflection_auto_batches VALUES(?,?,?,?,?,?,?)",
+                   (OWNER, 5-i, state, end-12, end, 1, "private-sentinel"))
+    for category, risk, status, count in (
+        ("preference", "low", "pending", 4), ("relationship_change", "high", "hold", 2),
+        ("unfinished_item", "low", "accepted_for_followup", 3), ("fact", "medium", "rejected", 1),
+        ("stale_info", "medium", "deferred", 1),
+    ):
+        db.executemany("INSERT INTO reflection_auto_candidates VALUES(?,?,?,?,?,?)",
+                       [(OWNER, category, risk, status, "private-sentinel", "private-sentinel")] * count)
+
+
+def build(root: Path, *, thinker=False, work=False, reflection=False) -> None:
     # Refuse pre-existing directories, including symlinks. Nothing is overwritten.
     os.umask(0o077)
     root.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -88,6 +114,7 @@ def build(root: Path, *, thinker=False, work=False) -> None:
         "owner_user_id": OWNER,
         "subject_id": OWNER,
         "matrix_thinker_demo": thinker,
+        "matrix_reflection_demo": reflection,
         **({"matrix_work_demo": True, "pilot_owner_namespace": "sample"} if work else {}),
     }), encoding="utf-8")
     start = datetime(2026, 12, 1, 9, tzinfo=UTC)
@@ -164,6 +191,9 @@ def build(root: Path, *, thinker=False, work=False) -> None:
                            [('one',OWNER),('two',OWNER),('three',OTHER)])
             db.executemany("INSERT INTO binding_events VALUES(?,'sample',?,'one')",
                            [('ok',OWNER),('other',OTHER)])
+    if reflection:
+        with sqlite3.connect(data / "cyrene_memory.db") as db:
+            add_reflection(db, datetime.now(UTC).timestamp())
     if thinker:
         with sqlite3.connect(data / "thinker.db") as db:
             add_activity(db, datetime.now(UTC).timestamp())
@@ -176,6 +206,7 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path, help="new directory that does not yet exist")
     parser.add_argument("--thinker", action="store_true", help="include synthetic scheduler history")
     parser.add_argument("--work",action="store_true",help="add synthetic tasks and project aggregates")
+    parser.add_argument("--reflection", action="store_true", help="include synthetic review metadata")
     args = parser.parse_args()
-    build(args.root, thinker=args.thinker, work=args.work)
+    build(args.root, thinker=args.thinker, work=args.work, reflection=args.reflection)
     print("Created synthetic database and demo.json; no existing data was read.")
