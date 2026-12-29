@@ -2,9 +2,11 @@
 
 - 仓库：Lichfa0405/cyrene-mind；PR #35；分支 `agent/codex/matrix-03d-work`
 - 验收提交：`69cd6f2a4b9fb4051222432ae27376f418690aea`
-- 环境：按 `MATRIX-03D.md` 生成全新隔离演示（合成数据 + 回环 + 临时凭据），未接触生产配置或生产数据库；未合并、未部署。
+- 环境：按 `MATRIX-03D.md` 生成全新隔离演示（合成数据 + 回环 + 临时凭据），演示实例未接入生产库。宿主另行报告只读调查，证据范围见第八节。未合并、未部署。
 
-## 一、自动化复验（全部通过）
+> 复查说明：原始 JSON 的手工检查为 **7/8**，其中 `body-on records appear` 标为 false，detail 为空。浏览器自动化日志与截图显示部分场景已有记录，但无法还原该失败原因。原始 JSON 保留，修订脚本需另行回归。
+
+## 一、原始自动化复验
 
 | 套件 | 结果 |
 |---|---|
@@ -24,16 +26,16 @@
 ## 三、26 条合成任务 / 组合筛选 / 分页 / 详情
 
 - 本人任务合计 26：进行中 23、已暂停/已完成/其他各 1。
-- 「展览筹备」+ 进行中组合筛选：首次计数 22 条，第 1 页 20 条、第 2 页 2 条。
+- 「展览筹备」+ 进行中组合筛选首次计数 22 条。原浏览器脚本只对未加关键词的 23 条进行中任务检查了第 2 页 3 条。组合查询的 20 + 2 已通过新增隔离 HTTP 用例核实，浏览器待重跑。
 - 单独按 done/paused/other 筛选均命中 1 条，且请求携带对应 `task_status`。
-- 「查看详情」展示完整正文（含「展览筹备」），可「返回查询结果」。
+- 原浏览器脚本检查详情正文节点可见及返回查询结果。新增 HTTP 用例核实组合查询第 2 页的标题与摘要。
 - 搜索请求 `kind=tasks`；跨页切到记忆中心后请求 `kind=all`，work 列表清空。
 
 ## 四、项目归属 / 跨主体隔离 / 异常数据（test_work.py）
 
-- 聚合：项目 2 个、可核实版本 1 个、版本覆盖 2。
+- 聚合：授权项目 2 个、可核实版本 2 个，覆盖其中 1 个项目（50%）。
 - 跨主体：`hidden-other`、`sample`、`OWNER` 等不进入汇总载荷。
-- 异常：歧义写入（命名空间/账号不匹配）被排除，版本计数归 0；COLLATE NOCASE 不影响精确匹配范围；试点库缺失时任务计数仍可读、项目标记为不可用。
+- 异常：重复绑定编号的写入被排除，歧义测试中版本计数归 0；COLLATE NOCASE 不影响精确匹配范围；试点库缺失时任务计数仍可读、项目标记为不可用。
 
 ## 五、桌面 / 移动端深浅色实际背景
 
@@ -51,6 +53,10 @@
 - `apps/matrix/docs/acceptance-03d/work_browser.log`、`thinker_browser.log`
 - `apps/matrix/docs/acceptance-03d/screenshots/`（work 4 张 + thinker 8 张）
 
-## 八、只读生产关联机制调查（不修改、只观察）
+## 八、任务归属调查边界
 
-按任务第 7 点，对生产只读检查任务表与项目之间是否存在可复用关联。生产 `thinker.db` 三表（thinker_jobs/thinker_job_attempts/thinker_runs）无项目键，与文档结论一致：当前 Memory 任务表没有项目键，不将任务推断归入项目，也未见可复用的历史映射机制。此观察基于既有只读数据库，未做任何写入。
+宿主原调查只列举了 thinker 三张调度表。03D 的个人任务来自 Memory 的 `tasks`，不能据调度表推定历史任务的项目归属。
+
+- 已核对 [Memory 任务表定义](https://github.com/Lichfa0405/cyrene-memory/blob/183e52bd1ebc5e60adeda0511d9b4e128ad333c3/storage.py#L354-L363)，该基线没有直接项目键。[试点项目结构](https://github.com/Lichfa0405/cyrene-memory/blob/183e52bd1ebc5e60adeda0511d9b4e128ad333c3/experiments/project_memory_plan/schema/project_store.sql)没有直接关联任务编号的字段。
+- [旧任务过渡演练](https://github.com/Lichfa0405/cyrene-memory/blob/183e52bd1ebc5e60adeda0511d9b4e128ad333c3/experiments/project_memory_plan/transition/README.md)已有逐行核准方案。演练中的凭据属于合成样本，不能据此认定生产有或没有历史映射。
+- 宿主待补核生产 Memory 任务表、试点库和独立授权映射的结构或配置存在性。只需报告字段和机制是否存在，不读取正文，不提交账号、配置内容或路径。未有明确授权依据时继续分开统计。

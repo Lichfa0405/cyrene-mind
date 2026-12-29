@@ -1,3 +1,4 @@
+import http.client
 import json
 from pathlib import Path
 import sqlite3
@@ -8,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "docs")]
 from aggregator import MatrixAggregator
+from test_chat import serving, make_server
 from make_memory_demo import build, OWNER
 
 
@@ -59,3 +61,39 @@ class WorkScope(unittest.TestCase):
         data = self.a.tasks_summary()
         self.assertEqual(data["projects"]["status"],"unavailable")
         self.assertEqual(data["tasks"]["active"],23)
+
+    def test_authorized_work_pages_and_detail(self):
+        token = "synthetic-matrix-test-only"
+        server = make_server(host="127.0.0.1", port=0, static_dir=ROOT/"frontend",
+                             aggregator=self.a, token=token, secure_cookie=True,
+                             memory_body_enabled=True)
+        with serving(server) as port:
+            def post(action, body):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("POST", "/matrix/api/memory-center/"+action,
+                                 json.dumps(body).encode(), {"Authorization": "Bearer "+token,
+                                                             "Content-Type": "application/json"})
+                    res = conn.getresponse()
+                    raw = res.read()
+                    self.assertEqual(res.status, 200)
+                    self.assertNotIn(b"hidden-other", raw)
+                    return json.loads(raw)
+                finally:
+                    conn.close()
+
+            query = dict(kind="tasks", pagination="cursor", limit=20, q="")
+            first = post("search", query)
+            self.assertEqual((first["total"], len(first["items"])), (26, 20))
+            self.assertTrue(all(x["category"] == "tasks" for x in first["items"]))
+            query.update(q="展览筹备", task_status="active")
+            first = post("search", query)
+            second = post("search", dict(query, cursor=first["next_cursor"]))
+            self.assertEqual((first["total"], len(first["items"]), len(second["items"])), (22,20,2))
+            self.assertFalse(second["has_more"])
+            rows = first["items"] + second["items"]
+            self.assertEqual(len({r["id"] for r in rows}), 22)
+            self.assertTrue(all(r["record_type"] == "active" for r in rows))
+            item = post("detail", dict(kind="tasks", id=second["items"][0]["id"]))["item"]
+            self.assertIn("展览筹备", item["content"])
+            self.assertIn("核对展签与展位", item["content"])
