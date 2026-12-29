@@ -1,0 +1,198 @@
+[
+  {
+    "note": "启动耗时为本机替身实测，不代表真实执行器",
+    "observed": {
+      "ack_state": "succeeded",
+      "final_state": "succeeded",
+      "settle_ms": 0.007,
+      "submit_ms": 0.027
+    },
+    "ok": true,
+    "scenario": "startup",
+    "transport": "http-stub"
+  },
+  {
+    "note": "",
+    "observed": {
+      "exit_code": 0,
+      "final_state": "succeeded",
+      "output": "stub-ok",
+      "result_known": true,
+      "settle_ms": 0.004
+    },
+    "ok": true,
+    "scenario": "output",
+    "transport": "http-stub"
+  },
+  {
+    "note": "进度只到状态级（RUNNING），无细粒度百分比",
+    "observed": {
+      "progress_field": "running",
+      "running_observable": true,
+      "state_after_cancel": "cancelled"
+    },
+    "ok": true,
+    "scenario": "progress",
+    "transport": "http-stub"
+  },
+  {
+    "note": "结果未知时禁止自动重派；取消后仍无法确认外部已停",
+    "observed": {
+      "ack_state": "unknown",
+      "cancel_detail": "cancel_requested_unconfirmed",
+      "cancel_state": "unknown",
+      "dispatch_retry_allowed": false,
+      "result_known": false,
+      "result_known_after_cancel": false,
+      "state": "unknown"
+    },
+    "ok": true,
+    "scenario": "lost_contact",
+    "transport": "http-stub"
+  },
+  {
+    "note": "截止时间过期在 submit 时拒绝；替身内未模拟运行中强制超时",
+    "observed": {
+      "near_deadline_accepted": true,
+      "near_final_state": "succeeded",
+      "overdue_accepted": false,
+      "overdue_reason": "deadline_already_passed"
+    },
+    "ok": true,
+    "scenario": "timeout",
+    "transport": "http-stub"
+  },
+  {
+    "note": "",
+    "observed": {
+      "result_known": true,
+      "result_state": "cancelled",
+      "state_after": "cancelled",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "cancel",
+    "transport": "http-stub"
+  },
+  {
+    "note": "同幂等键第二次提交返回同一条记录，不新建 job",
+    "observed": {
+      "first_duplicate": false,
+      "first_job_id": "s-dup-1",
+      "second_duplicate": true,
+      "second_job_id": "s-dup-1"
+    },
+    "ok": true,
+    "scenario": "duplicate_submit",
+    "transport": "http-stub"
+  },
+  {
+    "note": "迟到结果仍可被回收；但结果未知期间不得自动重派",
+    "observed": {
+      "result_known_after": true,
+      "state_after": "succeeded",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "late_result",
+    "transport": "http-stub"
+  },
+  {
+    "note": "启动耗时为本机替身实测，不代表真实执行器",
+    "observed": {
+      "ack_state": "running",
+      "final_state": "succeeded",
+      "settle_ms": 20.496,
+      "submit_ms": 0.889
+    },
+    "ok": true,
+    "scenario": "startup",
+    "transport": "child-stub"
+  },
+  {
+    "note": "",
+    "observed": {
+      "exit_code": 0,
+      "final_state": "succeeded",
+      "output": "child-ok",
+      "result_known": true,
+      "settle_ms": 20.511
+    },
+    "ok": true,
+    "scenario": "output",
+    "transport": "child-stub"
+  },
+  {
+    "note": "进度只到状态级（RUNNING），无细粒度百分比",
+    "observed": {
+      "progress_field": "spawned",
+      "running_observable": true,
+      "state_after_cancel": "cancelled"
+    },
+    "ok": true,
+    "scenario": "progress",
+    "transport": "child-stub"
+  },
+  {
+    "note": "结果未知时禁止自动重派；取消后仍无法确认外部已停",
+    "observed": {
+      "ack_state": "unknown",
+      "cancel_detail": "cancel_requested_unconfirmed",
+      "cancel_state": "unknown",
+      "dispatch_retry_allowed": false,
+      "result_known": false,
+      "result_known_after_cancel": false,
+      "state": "unknown"
+    },
+    "ok": true,
+    "scenario": "lost_contact",
+    "transport": "child-stub"
+  },
+  {
+    "note": "截止时间过期在 submit 时拒绝；替身内未模拟运行中强制超时",
+    "observed": {
+      "near_deadline_accepted": true,
+      "near_final_state": "succeeded",
+      "overdue_accepted": false,
+      "overdue_reason": "deadline_already_passed"
+    },
+    "ok": true,
+    "scenario": "timeout",
+    "transport": "child-stub"
+  },
+  {
+    "note": "",
+    "observed": {
+      "result_known": true,
+      "result_state": "cancelled",
+      "state_after": "cancelled",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "cancel",
+    "transport": "child-stub"
+  },
+  {
+    "note": "同幂等键第二次提交返回同一条记录，不新建 job",
+    "observed": {
+      "first_duplicate": false,
+      "first_job_id": "s-dup-1",
+      "second_duplicate": true,
+      "second_job_id": "s-dup-1"
+    },
+    "ok": true,
+    "scenario": "duplicate_submit",
+    "transport": "child-stub"
+  },
+  {
+    "note": "迟到结果仍可被回收；但结果未知期间不得自动重派",
+    "observed": {
+      "result_known_after": true,
+      "state_after": "succeeded",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "late_result",
+    "transport": "child-stub"
+  }
+]
