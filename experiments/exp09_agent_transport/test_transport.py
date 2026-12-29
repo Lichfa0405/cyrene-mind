@@ -14,7 +14,7 @@ import urllib.request
 from datetime import timedelta
 from pathlib import Path
 
-from experiments.exp09_agent_transport import compare
+from experiments.exp09_agent_transport import compare, protocol
 from experiments.exp09_agent_transport.protocol import (
     Ack,
     JobState,
@@ -1020,3 +1020,40 @@ class Fix03InjectTimeoutTests(unittest.TestCase):
             self.assertGreater(transport.reaped_count, 0)
         finally:
             transport.close()
+
+
+class ChildSettlementTests(unittest.TestCase):
+    def test_injection_cannot_replace_exit_before_first_poll(self) -> None:
+        for payload, code, state in (("fail", 1, JobState.FAILED), ("ok", 0, JobState.SUCCEEDED)):
+            with self.subTest(payload=payload):
+                transport = FixedChildProcessTransport(child_timeout_s=5)
+                self.addCleanup(transport.close)
+                task = make_task(job_id="exit", attempt_id="a", idempotency_key="k",
+                                 payload=payload, deadline_offset_s=30)
+                transport.submit(task)
+                self.assertEqual(transport._procs["exit"].wait(timeout=3), code)
+                reply = transport.inject_late_result("exit", "a", ok=bool(code))
+                self.assertFalse(reply["applied"])
+                result = transport.result("exit")
+                self.assertIs(result.state, state)
+                self.assertEqual(result.exit_code, code)
+                self.assertEqual(transport.reaped_count, 1)
+
+    def test_injection_after_both_timeouts_reaps_once(self) -> None:
+        from unittest.mock import patch
+
+        transport = FixedChildProcessTransport(child_timeout_s=1)
+        self.addCleanup(transport.close)
+        task = make_task(job_id="both", attempt_id="a", idempotency_key="k",
+                         payload="slow", deadline_offset_s=30)
+        transport.submit(task)
+        transport._pending["both"]["started_at"] -= 2
+        with patch.object(protocol, "utc_now", return_value=task.deadline + timedelta(seconds=1)):
+            reply = transport.inject_late_result("both", "a")
+        self.assertFalse(reply["applied"])
+        self.assertIs(transport.status("both").state, JobState.TIMED_OUT)
+        self.assertEqual(transport.reaped_count, 1)
+        for table in (transport._procs, transport._dirs, transport._pending, transport._outputs):
+            self.assertNotIn("both", table)
+        self.assertFalse(transport.inject_late_result("both", "a")["applied"])
+        self.assertEqual(transport.reaped_count, 1)

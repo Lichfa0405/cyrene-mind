@@ -637,7 +637,6 @@ class FixedChildProcessTransport(ExecutorTransport):
                 finished = time.monotonic()
                 pending["finished_at"] = finished
             if finished - pending["started_at"] > self._child_timeout_s:
-                self._table.settle_deadline(record)
                 if self._table.transition_to_final(
                     record, JobState.TIMED_OUT, detail="child_timeout_s exceeded"
                 ):
@@ -646,7 +645,6 @@ class FixedChildProcessTransport(ExecutorTransport):
             return False
         # 仍在运行：看它是否已经跑超时
         if time.monotonic() - pending["started_at"] > self._child_timeout_s:
-            self._table.settle_deadline(record)
             if self._table.transition_to_final(
                 record, JobState.TIMED_OUT, detail="child_timeout_s exceeded"
             ):
@@ -764,6 +762,9 @@ class FixedChildProcessTransport(ExecutorTransport):
                 }
             # 所有结果结算入口先检查截止时间：超时后未轮询收到结果仍 TIMED_OUT
             self._maybe_timeout(record)
+            # The child may have exited before the first poll. Its real outcome wins.
+            if record.state not in FINAL_STATES:
+                self._settle_ended_child(record)
             if record.state in FINAL_STATES:
                 self._late_ignored += 1
                 return {
