@@ -1,0 +1,46 @@
+GET /
+POST /matrix/auth/login
+GET /
+GET /matrix.css
+GET /theme.js
+GET /snapshot.js
+GET /landscape.js
+GET /thinker.js
+GET /matrix.js
+GET /chat.js
+GET /matrix/api/overview
+GET unregistered
+GET /matrix/api/memory-center/capabilities
+PASS summary only
+GET /
+POST /matrix/auth/login
+GET /
+GET /matrix.css
+GET /theme.js
+GET /snapshot.js
+GET /landscape.js
+GET /chat.js
+GET /thinker.js
+GET /matrix.js
+GET /matrix/api/overview
+GET unregistered
+GET /matrix/api/memory-center/capabilities
+POST /matrix/api/memory-center/search
+PASS body-on records appear: 26 total, 20 rendered
+POST /matrix/api/memory-center/search
+POST /matrix/api/memory-center/search
+POST /matrix/api/memory-center/detail
+POST /matrix/api/memory-center/search
+POST /matrix/api/memory-center/search
+POST /matrix/api/memory-center/search
+POST /matrix/api/memory-center/search
+POST /matrix/api/memory-center/search
+POST /matrix/api/memory-center/detail
+POST /matrix/api/memory-center/search
+PASS combined search: 20 + 2 distinct, detail, return
+PASS desktop light light rgb(255, 255, 255) true
+PASS desktop dark dark rgb(34, 35, 49) true
+PASS mobile light light rgb(255, 255, 255) true
+PASS mobile dark dark rgb(34, 35, 49) true
+GET /matrix/api/memory-center/capabilities
+POST /matrix/api/memory-center/search

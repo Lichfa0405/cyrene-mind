@@ -1,0 +1,97 @@
+[
+ {
+  "name": "正文关闭时正文搜索 403",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "聊天关闭时 enabled=false",
+  "pass": true,
+  "detail": "{'ok': True, 'enabled': False}"
+ },
+ {
+  "name": "正文关闭时总览仍正常",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "正文开启时正文搜索 200",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "聊天开启时 enabled=true",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "跨主体隔离 FOREIGN_SENTINEL 无结果",
+  "pass": true,
+  "detail": "0"
+ },
+ {
+  "name": "跨主体隔离 hidden-other 无结果",
+  "pass": true,
+  "detail": "0"
+ },
+ {
+  "name": "授权撤销哨兵生效 → 401/403",
+  "pass": true,
+  "detail": "403"
+ },
+ {
+  "name": "撤销解除后恢复 200",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "令牌轮换后旧令牌 401",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "令牌轮换后新令牌 200",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "试点库缺失 GET /matrix/api/tasks/summary 200",
+  "pass": true,
+  "detail": "200"
+ },
+ {
+  "name": "试点库缺失 projects.status=unavailable",
+  "pass": true,
+  "detail": "{'available': False, 'status': 'unavailable', 'source': 'pilot_canary', 'projects': None, 'state_versions': None, 'reason': 'source_unavailable'}"
+ },
+ {
+  "name": "试点库缺失 tasks.total=26",
+  "pass": true,
+  "detail": "{'active': 23, 'paused': 1, 'done': 1, 'other': 1, 'total': 26, 'latest_update': '2026-12-01T22:00:00+08:00'}"
+ },
+ {
+  "name": "试点库缺失 正文搜索正常返回 26 条",
+  "pass": true,
+  "detail": "(200, 26, 20)"
+ },
+ {
+  "name": "试点库缺失 组合搜索 22 条分页 20+2",
+  "pass": true,
+  "detail": "(22, 20, 2)"
+ },
+ {
+  "name": "试点库缺失 第二页详情正文正常",
+  "pass": true,
+  "detail": "200"
+ },
+ {
+  "name": "试点库缺失 跨主体记录不泄漏",
+  "pass": true,
+  "detail": "0"
+ },
+ {
+  "name": "试点库缺失 响应不含 hidden-other",
+  "pass": true,
+  "detail": ""
+ }
+]

@@ -10,6 +10,7 @@ function clearChat(){
  disposeChat=null
 }
 const icons={
+ work:'M3 5h7l2 2h9v13H3z M7 13l3 3 6-6',
  thinker:'M3 12h4l3-8 4 16 3-8h4',
  chat:'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5',
  home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -29,7 +30,7 @@ const icons={
  refresh:'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5'}
 function icon(k,size=20){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[k]||icons.db)+'"/></svg>'}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const pages={home:'矩阵总览',chat:'独立聊天',flag:'项目进度',grid:'模块矩阵',db:'记忆中心',thinker:'思考任务',star:'德谬歌评测',alert:'待解决问题',book:'数据来源'}
+const pages={home:'矩阵总览',chat:'独立聊天',flag:'项目进度',grid:'模块矩阵',db:'记忆中心',work:'项目与任务',thinker:'思考任务',star:'德谬歌评测',alert:'待解决问题',book:'数据来源'}
 const acc=window.MATRIX_ACCEPTANCE||{label:'R2.5-03A 验收记录（静态）',date:'2026-12-28',valid:0,absent:0,lenientOutcome:0,strictOutcome:0,lenientCitation:0,strictCitation:0,lenientConclusion:0,strictConclusion:0,multiAll:0,multiAny:0,multiTotal:0,first:{completed:0,failed:0,insufficient:0,interrupted:0},retry:0,fabrication:0,note:'暂无验收记录。'}
 const stages=[
  ['R2.4','思考内核','已合并','思考、记忆读取与模型调用组件已进入 Mind 主线。'],
@@ -49,7 +50,7 @@ const issues=[
  ['旧记忆排序遗漏','P1','关键词匹配按时间倒序截断，较早的相关记录可能被近期内容挤出。建议做独立排序对照实验。','检索实验']]
 const moduleDefs=[
  ['home','Cyrene Matrix'],['flag','项目进度'],['grid','模块矩阵'],['db','记忆中心'],
- ['thinker','思考任务'],['star','德谬歌评测'],['alert','待解决问题'],['book','数据来源']]
+ ['work','项目与任务'],['thinker','思考任务'],['star','德谬歌评测'],['alert','待解决问题'],['book','数据来源']]
 const fmt=n=>n==null?'—':Number(n).toLocaleString('en-US')
 const pct=(n,m)=>m?((100*Number(n||0))/Number(m)).toFixed(1)+'%':'—'
 const chip=(t,c='')=>'<span class="tag '+c+'">'+esc(t)+'</span>'
@@ -159,7 +160,7 @@ function home(){
  stats([
  ['db','db','记忆资产',l?fmt(l.layers_total):'—',l?('L0 '+fmt(l.l0)+' · L1 '+fmt(l.l1)+' · L2 '+fmt(l.l2)):'等待实时数据'],
  ['date','date','最近更新',live?fmtTime(latestOverall(live)):'—','事件流 / 记忆层 / 任务最近写入'],
- ['focus','focus','活跃任务',t?fmt(t.active):'—',t?('暂停 '+fmt(t.paused)+' · 完成 '+fmt(t.done)):'等待实时数据'],
+ ['work','focus','活跃任务',t?fmt(t.active):'—',t?('暂停 '+fmt(t.paused)+' · 完成 '+fmt(t.done)):'等待实时数据'],
  ['star','star','反思状态',r?esc(r.mode||'未设置'):'—',r?('已提交 '+fmt(r.states?.committed||0)+' 批'):'等待实时数据'],
  ['shield','cloud','模块运行状态',runtimeStatus(live?.runtime),live?.runtime?('Memory '+live.runtime.memory_standalone?.status+' · AstrBot '+live.runtime.astrbot?.status):'等待实时数据'],
  ['alert','alert','待处理事项',pending[0],pending[1]]
@@ -214,7 +215,7 @@ function moduleEntries(){
   {to:'grid',k:'book',name:'Agent 能力目录',desc:'EXP-03 仅离线原型，未接入执行器',status:'尚未接入',cls:'grey'},
   {to:'book',k:'home',name:'Cyrene Matrix',desc:rt?('提交 '+esc(rt.matrix.commit)+' · '+rt.matrix.listen):'独立只读服务',status:rt?'运行中':'未获取',cls:rt?'green':'grey'},
   {to:'grid',k:'grid',name:'AstrBot 入口',desc:'仅探测进程状态，不读取聊天或正文',status:botStatus,cls:botStatus==='在线'?'green':(rt?'red':'grey')},
-  {to:'db',k:'cloud',name:'项目试点库',desc:live?(live.projects?.status==='not_configured'?'未配置项目试点授权映射':live.projects?.status==='unavailable'?'已配置但数据源不可用':'项目 '+fmt(live.projects?.projects)+' · 状态版本 '+fmt(live.projects?.state_versions)):'等待实时数据',status:!live?.projects?'未获取':(live.projects.status==='not_configured'?'未配置':(live.projects.status==='unavailable'?'不可用':'只读接入')),cls:live?.projects?.status==='ok'?'green':(live?.projects?.status==='unavailable'?'red':'grey')}
+  {to:'work',k:'cloud',name:'项目试点库',desc:live?(live.projects?.status==='not_configured'?'未配置项目试点授权映射':live.projects?.status==='unavailable'?'已配置但数据源不可用':'项目 '+fmt(live.projects?.projects)+' · 状态版本 '+fmt(live.projects?.state_versions)):'等待实时数据',status:!live?.projects?'未获取':(live.projects.status==='not_configured'?'未配置':(live.projects.status==='unavailable'?'不可用':'只读接入')),cls:live?.projects?.status==='ok'?'green':(live?.projects?.status==='unavailable'?'red':'grey')}
  ]
 }
 function grid(){
@@ -253,9 +254,28 @@ function book(){
  '<div class="book-grid">'+endpoints.map(([p,d])=>'<div class="book-item"><code>'+esc(p)+'</code><small>'+esc(d)+'</small></div>').join('')+'</div>'+
  note('记忆正文与详情默认关闭，启用后仅显示授权主体数据。禁止正文批量导出、任务执行、删除、编辑、写回；不依赖 AstrBot 页面；不复用生产 bridge token。'))+
  cols(card('当前状态','<div class="runtime-list"><div class="item"><span>数据模式</span>'+chip(mi.label,mi.cls)+'</div><div class="item"><span>最近成功刷新</span><small>'+fmtTime(state.lastSuccess)+'</small></div><div class="item"><span>Matrix 提交</span><small>'+esc(rt?.matrix?.commit||'unknown')+'</small></div><div class="item"><span>部署基线</span><small>'+esc(rt?.deployed_commit||'未记录')+'</small></div><div class="item"><span>数据源</span><small>'+esc(JSON.stringify(rt?.data?.databases||{}))+'</small></div></div>'),card('验收记录与导出','<p>'+esc(acc.label)+' 是静态验收记录，与实时生产数据严格分开；接口异常时不会回退到示例数据。</p><div class="row"><button class="btn" id="download">'+icon('book',17)+'导出当前实时汇总 JSON</button><form method="post" action="/matrix/auth/logout" style="display:inline"><button class="btn" type="submit">'+icon('shield',17)+'退出登录</button></form></div>'+note('导出内容只含当前概览聚合响应，不含令牌、正文或密钥。')))+
- card('关于这个版本','<p>Cyrene Matrix 03C · 统计与记忆浏览只读，聊天需另行开启。生产模式禁止合成数据回退；接口失败时标记异常或数据过期。</p>'+note('阶段和待办文字为项目记录；实时区域只来自受认证的只读聚合接口。'))
+ card('关于这个版本','<p>Cyrene Matrix 03D · 统计与记忆浏览只读，聊天需另行开启。生产模式禁止合成数据回退；接口失败时标记异常或数据过期。</p>'+note('阶段和待办文字为项目记录；实时区域只来自受认证的只读聚合接口。'))
 }
-const views={home,thinker:()=>'<div id="thinker-root"></div>',chat:()=>'<div id="chat-root"></div>',db:memoryView,star,grid,book,flag:flagView,alert:alertView}
+const taskStates={active:'进行中',paused:'已暂停',done:'已完成',other:'其他状态'}
+function workView(){
+ const t=state.live?.tasks,p=state.live?.projects
+ const counts=t?Object.entries(taskStates).map(([key,label])=>
+  '<div class="work-count"><span>'+label+'</span><strong>'+fmt(t[key])+'</strong></div>').join(''):''
+ const tasks=t?'<div class="work-counts">'+counts+'</div>'+barRow('已完成占比',t.done,t.total)+
+  note('共 '+fmt(t.total)+' 项 · 最近更新 '+fmtTime(t.latest_update)):emptyLive('暂无任务统计')
+ let projects=emptyLive('尚未取得项目数据')
+ if(p?.status==='not_configured')projects=chip('未配置','grey')+note('尚未配置项目试点授权，任务记忆仍可独立查看。')
+ else if(p?.status==='unavailable')projects=chip('不可用','red')+note('项目试点暂时无法读取，请检查授权与数据源。')
+ else if(p?.status==='ok')projects='<div class="work-counts"><div class="work-count"><span>授权项目</span><strong>'+
+  fmt(p.projects)+'</strong></div><div class="work-count"><span>可核实版本</span><strong>'+fmt(p.state_versions)+
+  '</strong></div></div>'+barRow('有可核实版本的项目',p.with_versions,p.projects)+
+  note(fmt(p.with_versions)+' 个项目有版本记录。仅统计归属可核实的写入。')
+ return errorBanner()+(state.live?.work_demo?note('合成演示 · 项目和任务均为虚构数据。'):'')+
+  cols(card('任务记忆',tasks),card('项目试点',projects))+
+  note('任务记录没有项目关联字段，两组数据分别统计。项目进度页展示 Cyrene Mind 的研发里程碑。')+
+  '<div id="work-records" class="memory-center"></div>'
+}
+const views={home,work:workView,thinker:()=>'<div id="thinker-root"></div>',chat:()=>'<div id="chat-root"></div>',db:memoryView,star,grid,book,flag:flagView,alert:alertView}
 function render(){
  let k=location.hash.slice(1)
  if(!Object.hasOwn(views,k))k='home'
@@ -274,8 +294,9 @@ function render(){
  const mi=apiState(),live=state.live
  const stamp=live&&live.generated_at?fmtTime(live.generated_at):'—'
  const main=$('main')
- const previousCenter=k==='db'&&memoryCenter.root?.isConnected?memoryCenter.root:null
- if(k!=='db')clearMemoryCenter()
+ const centerId=k==='db'?'memory-center':k==='work'?'work-records':null
+ const previousCenter=centerId&&memoryCenter.root?.id===centerId&&memoryCenter.root.isConnected?memoryCenter.root:null
+ if(!previousCenter)clearMemoryCenter()
  main.innerHTML='<section><div class="heading"><h1>'+pages[k]+'</h1><div class="date">'+icon('date',17)+esc(mi.label)+'　'+stamp+'</div></div>'+views[k]()+'<footer>Cyrene Matrix　·　'+(live?'只读聚合 · 最近成功 '+fmtTime(state.lastSuccess):'等待实时数据')+'　·　正文需单独授权，不提供写回</footer></section>'
  if(k==='thinker'&&state.error!=='authentication_required'&&window.mountThinker){
   const stamp=main.querySelector?.('.heading .date')
@@ -290,8 +311,8 @@ function render(){
   const footer=main.querySelector?.('footer')
   if(footer)footer.textContent='Matrix · 会话入口限本次登录和服务运行期，记录由 Memory 宿主管理。'
  }
- if(k==='db'){
-  const target=$('#memory-center')
+ if(centerId){
+  const target=$('#'+centerId)
   if(target&&typeof target.replaceChildren==='function'){
    if(previousCenter)target.replaceWith(previousCenter)
    else if(state.error==='authentication_required')target.textContent='登录已失效，请重新登录。'
@@ -332,11 +353,11 @@ function downloadLive(){
  a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
  a.download='matrix-live-'+(state.lastSuccess||'current').slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-$('nav').innerHTML='<small>工作空间</small>'+['home','chat','thinker','flag','grid'].map(navLink).join('')+'<small>分析与复查</small>'+['db','star','alert'].map(navLink).join('')
+$('nav').innerHTML='<small>工作空间</small>'+['home','chat','thinker','work','flag','grid'].map(navLink).join('')+'<small>分析与复查</small>'+['db','star','alert'].map(navLink).join('')
 $('#foot').innerHTML=navLink('book')+'<div class="data" id="data-state"></div>'
 $('#find').innerHTML=icon('search',17)+'<span>搜索矩阵</span><kbd>/</kbd>'
 $('#info').innerHTML=icon('info');$('#menu').innerHTML=icon('menu');$('#refresh').innerHTML=icon('refresh',18)
-$('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open');$('#refresh').onclick=()=>{if(disposeChat){if(!disposeChat.refresh()){clearChat();render()}return}if(memoryCenter.root){clearMemoryCenter();render()}return loadData()}
+$('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open');$('#refresh').onclick=()=>{if(disposeChat){if(!disposeChat.refresh()){clearChat();render()}return}if(memoryCenter.root)clearMemoryCenter();return loadData()}
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!document.querySelector('dialog[open]')&&!e.target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();search()}if(e.key==='Escape')$('aside').classList.remove('open')})
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button,a')
@@ -448,12 +469,12 @@ async function memRequest(ticket,path,payload){
 function memStatus(label){if(memoryCenter.status)memoryCenter.status.textContent=label}
 function memDisabled(root,authorizationUnavailable=false){
  const box=memNode('div','card mem-center-card')
- box.append(memNode('h2','','个人记忆浏览'),memNode('p','note',authorizationUnavailable?'正文授权不可用，已清除正文与筛选内容。':'记忆正文接口未启用。下方统计总览仍可使用。'))
+ box.append(memNode('h2','',root.id==='work-records'?'任务列表':'个人记忆浏览'),memNode('p','note',authorizationUnavailable?'正文授权不可用，已清除正文与筛选内容。':'记忆正文接口未启用，仍可查看统计。'))
  root.replaceChildren(box)
 }
 function memStatusFail(root){
  const box=memNode('div','card mem-center-card')
- box.append(memNode('h2','','个人记忆浏览'),memNode('p','note','记忆浏览接口不可用。不会显示合成或旧正文。'))
+ box.append(memNode('h2','',root.id==='work-records'?'任务列表':'个人记忆浏览'),memNode('p','note','记忆浏览接口不可用。不会显示合成或旧正文。'))
  box.append(memButton('重新检查',()=>{clearMemoryCenter();mountMemoryCenter(root)}))
  root.replaceChildren(box)
 }
@@ -467,6 +488,10 @@ async function mountMemoryCenter(root){
   if(response.enabled!==true){memDisabled(root);return}
   memoryCenter.enabled=true
   memoryCenter.cursorMode=response.cursor_pagination===true
+  if(root.id==='work-records'&&!response.categories?.some(x=>x.category==='tasks'&&x.available)){
+   root.replaceChildren(memNode('p','card','任务数据源不可用。'))
+   return
+  }
   memBuild(root,response)
   await memSearch(1)
  }catch(e){
@@ -476,10 +501,16 @@ async function mountMemoryCenter(root){
 function memBuild(root,cap){
  const box=memNode('div','card mem-center-card')
  const top=memNode('div','top')
+ const taskOnly=root.id==='work-records'
+ if(taskOnly){
+  top.append(memNode('h2','','任务列表'),memNode('span','tag green','只读'))
+  box.append(top,memNode('p','','按任务标题和摘要搜索，日期按 UTC 创建时间筛选。'))
+ }else{
  const topActions=memNode('div','mem-top-actions')
  topActions.append(memButton('查看统计',()=>$('#memory-overview')?.scrollIntoView({behavior:'auto',block:'start'})),memNode('span','tag green','只读正文'))
  top.append(memNode('h2','','个人记忆浏览'),topActions)
  box.append(top,memNode('p','','时间轴 · 分类 · 关键词搜索 · 来源追溯。日期与记录时间均使用 UTC；仅显示当前授权主体。'))
+ }
  const cats=memNode('div','mem-categories');box.append(cats)
  box.append(memNode('p','mem-paging-note',memoryCenter.cursorMode?'游标翻页 · 按稳定排序续读，首次计数仅供参考。后续数据变化可能影响结果。':'旧版服务 · 当前使用页码翻页。'))
  const form=memNode('form','mem-filters');form.autocomplete='off'
@@ -491,13 +522,21 @@ function memBuild(root,cap){
  const source=memNode('select');source.autocomplete='off'
  source.append(memOption('全部来源',''))
  const fields={q,start,end,kind,source};memoryCenter.fields=fields
+ if(taskOnly){
+  q.placeholder='搜索任务标题或摘要'
+  kind.value='tasks'
+  fields.taskStatus=memNode('select')
+  fields.taskStatus.append(memOption('全部状态',''))
+  for(const [key,label] of Object.entries(taskStates))fields.taskStatus.append(memOption(label,key))
+ }
  memLabel(form,'关键词',q);memLabel(form,'开始日期（含）',start);memLabel(form,'结束日期（含）',end)
- memLabel(form,'记忆类型',kind);memLabel(form,'来源',source)
+ if(taskOnly)memLabel(form,'任务状态',fields.taskStatus)
+ else{memLabel(form,'记忆类型',kind);memLabel(form,'来源',source)}
  const actions=memNode('div','mem-actions')
  const submit=memNode('button','btn','查询');submit.type='submit'
  const reset=memButton('清空筛选',()=>{
   for(const f of Object.values(fields))f.value=''
-  kind.value='all';memSearch(1)
+  kind.value=taskOnly?'tasks':'all';memSearch(1)
  })
  actions.append(submit,reset);form.append(actions)
  form.addEventListener('submit',e=>{e.preventDefault();memSearch(1)})
@@ -509,7 +548,7 @@ function memBuild(root,cap){
  memCategories(cap.categories);memSources(cap.sources)
 }
 function memCategories(categories){
- if(!memoryCenter.cats)return
+ if(!memoryCenter.cats||memoryCenter.fields?.taskStatus)return
  const list=Array.isArray(categories)?categories:[]
  memoryCenter.cats.replaceChildren()
  for(const [key,label] of Object.entries(memoryKinds)){
@@ -524,7 +563,7 @@ function memCategories(categories){
  }
 }
 function memSources(sources){
- if(!Array.isArray(sources)||!memoryCenter.sources)return
+ if(memoryCenter.fields?.taskStatus||!Array.isArray(sources)||!memoryCenter.sources)return
  const select=memoryCenter.sources;const selected=select.value
  select.replaceChildren(memOption('全部来源',''))
  for(const value of new Set(sources.filter(s=>typeof s==='string'&&s!=='')))select.append(memOption(value,value))
@@ -534,6 +573,8 @@ function memSources(sources){
 }
 function memQuery(){
  const f=memoryCenter.fields
+ if(f.taskStatus)return {q:f.q.value.trim(),start:f.start.value||null,end:f.end.value||null,kind:'tasks',
+  ...(f.taskStatus.value?{task_status:f.taskStatus.value}:{}),limit:20}
  return {q:f.q.value.trim(),start:f.start.value||null,end:f.end.value||null,kind:f.kind.value||'all',source:f.source.value||null,limit:20}
 }
 async function memSearch(page,useCurrent=false){
@@ -596,7 +637,7 @@ async function memSearch(page,useCurrent=false){
    memoryCenter.cursorCategories=null;memoryCenter.cursorSources=null;memoryCenter.cursorPage=1
    memoryCenter.query=null
    for(const f of Object.values(memoryCenter.fields))f.value=''
-   memoryCenter.fields.kind.value='all'
+   memoryCenter.fields.kind.value=memoryCenter.fields.taskStatus?'tasks':'all'
    memCategories([]);memSources([])
    memStatus('游标已失效，已清除筛选和正文。请重新从第一页查询。')
    memoryCenter.result.append(memButton('重新查询',()=>memSearch(1)))
@@ -621,7 +662,8 @@ function memRenderResults(data,query,requestedPage){
   const item=memNode('article','mem-record')
   const meta=memNode('div','mem-meta')
   meta.append(memNode('span','tag',memKind(row.category)),memNode('span','tag grey',memRole(row.role)),memNode('span','muted',memTime(row.created_at||row.updated_at)),memNode('span','muted',row.source||'来源未记录'))
-  if(row.record_type)meta.append(memNode('span','muted','类型：'+row.record_type))
+  if(row.category==='tasks')meta.replaceChildren(memNode('span','tag',Object.hasOwn(taskStates,row.record_type)?taskStates[row.record_type]:taskStates.other),memNode('span','muted','更新于 '+memTime(row.updated_at||row.created_at)))
+  else if(row.record_type)meta.append(memNode('span','muted','类型：'+row.record_type))
   if(row.truncated===true)meta.append(memNode('span','tag gold','摘要已截取'))
   const preview=memNode('p','mem-preview')
   memHighlight(preview,row.preview??row.content??'暂无正文',query.q)

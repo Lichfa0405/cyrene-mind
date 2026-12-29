@@ -105,3 +105,14 @@ dialog,.chat-composer textarea {background:var(--surface);color:var(--ink)}
 .activity-refine:not(:empty) {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px;font-size:14px;color:var(--secondary)}
 .activity-refine select {background:var(--surface);color:var(--ink);padding:7px 10px;border:1px solid var(--edge);border-radius:9px}
 .activity-attempt small,.activity-job summary small {overflow-wrap:anywhere;max-width:100%}
+
+.work-counts {display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;margin:14px 0}
+.work-count {border-radius:12px;padding:12px;background:var(--soft);font-size:14px;color:var(--secondary)}
+.work-count strong {display:block;color:var(--ink);font-variant-numeric:tabular-nums;font-size:23px;overflow-wrap:anywhere}
+#work-records {margin-top:18px}
+#work-records .mem-categories {display:none}
+#work-records .mem-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:520px){
+ .work-counts {grid-template-columns:1fr 1fr}
+ #work-records .mem-filters {grid-template-columns:1fr}
+}

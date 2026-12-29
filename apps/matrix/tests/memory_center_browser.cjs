@@ -195,7 +195,7 @@ const server=http.createServer(async(req,res)=>{
   await center.getByText('首次计数 43 条 · 第 1 页').waitFor()
   disabled=true
   await center.getByRole('button',{name:'查询',exact:true}).click()
-  await center.getByText('记忆正文接口未启用。下方统计总览仍可使用。').waitFor()
+  await center.getByText('记忆正文接口未启用，仍可查看统计。').waitFor()
   assert.equal(await center.locator('input').count(),0)
   assert.equal(await page.locator('main').getByText('真实记忆分布').count(),1)
   // Only an explicitly older capability response allows legacy offset mode.

@@ -1,0 +1,52 @@
+{
+ "manual": [
+  {
+   "name": "body-off shows 记忆正文接口未启用",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "body-off no search request",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "body-off counts 23/1/1/1/2/2",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "body-off project summary 1 个项目有版本记录",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "body-off no detail link",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "body-off no 展览筹备 leak",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "body-off no hidden-other leak",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "body-on records appear",
+   "pass": false,
+   "detail": ""
+  }
+ ],
+ "browser": {
+  "summary_only": "PASS",
+  "desktop_light": "PASS",
+  "desktop_dark": "PASS",
+  "mobile_light": "PASS",
+  "mobile_dark": "PASS",
+  "thinker_browser": "8/8 PASS"
+ }
+}

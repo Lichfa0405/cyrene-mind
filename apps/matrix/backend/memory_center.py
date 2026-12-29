@@ -303,7 +303,7 @@ class MemoryCenter:
         }
 
     def records(self, *, q="", start=None, end=None, kind="all", source=None, page=1, limit=20,
-                cursor_mode=False, anchor=None):
+                cursor_mode=False, anchor=None, task_status=None):
         """List bounded records. Cursor mode uses an internal trusted seek anchor.
 
         The HTTP server owns opaque token issuance/validation. No cursor state
@@ -332,6 +332,14 @@ class MemoryCenter:
             raise ValueError("invalid_time_range")
         params = []
         predicates = []
+        if task_status is not None:
+            if kind != "tasks" or task_status not in ("active", "paused", "done", "other"):
+                raise ValueError("invalid_task_status")
+            if task_status == "other":
+                predicates.append("(record_type IS NULL OR record_type COLLATE BINARY NOT IN ('active','paused','done'))")
+            else:
+                predicates.append("record_type COLLATE BINARY=?")
+                params.append(task_status)
         if q:
             # Literal substring, not LIKE pattern; lower is ASCII-insensitive
             # on built-in SQLite, non-ASCII matches exact code points.

@@ -19,6 +19,11 @@ const run=c=>vm.runInContext(c,ctx);
  assert.match(node("main").innerHTML,/实时数据/);assert.match(node("main").innerHTML,/15/);assert.match(node("main").innerHTML,/example_review/);
  assert.doesNotMatch(node("main").innerHTML,/合成示例|>800</);
  for(const id of run("Object.keys(pages)")){location.hash="#"+id;run("render()");const html=node("main").innerHTML;assert.ok(html.includes(run("pages['"+id+"']")));assert.doesNotMatch(html,/NaN|undefined/)}
+ location.hash="#work";run("render()")
+ assert.match(node("main").innerHTML,/任务记忆/)
+ assert.match(node("main").innerHTML,/work-records/)
+ assert.match(run("workView()"),/项目试点/)
+ assert.equal(run("(()=>{const old=memoryCenter.fields;try{memoryCenter.fields={q:{value:' xxx '},start:{value:''},end:{value:''},taskStatus:{value:'paused'}};const q=memQuery();return [q.kind,q.task_status,q.q].join('+')}finally{memoryCenter.fields=old}})()"),"tasks+paused+xxx")
  location.hash="#flag";run("render();fill('next')");assert.match(node("#results").innerHTML,/03B/);assert.doesNotMatch(node("#results").innerHTML,/03A/);
  location.hash="#alert";run("render();fill('P0')");assert.equal((node("#results").innerHTML.match(/class="item"/g)||[]).length,3);
  location.hash="#db";run("render()");assert.match(node("main").innerHTML,/30/);assert.match(node("main").innerHTML,/7/);

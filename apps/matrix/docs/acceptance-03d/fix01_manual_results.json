@@ -1,0 +1,132 @@
+[
+ {
+  "name": "body-off 显示 记忆正文接口未启用",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-off 不发正文搜索请求",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-off 统计 23/1/1/1/2/2",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-off 1 个项目有版本记录",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-off 无查看详情",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-off 无 展览筹备 泄漏",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-off 无 hidden-other 泄漏",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-on 记录出现",
+  "pass": true,
+  "detail": "20"
+ },
+ {
+  "name": "body-on 首次计数 26 条",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-on 首页渲染 20 条",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "body-on 统计仍 23/1/1/1",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "组合筛选 展览筹备+进行中 = 22",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "第 1 页 20 条",
+  "pass": true,
+  "detail": "20"
+ },
+ {
+  "name": "第 1 页均含 展览筹备",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "请求 kind=tasks, task_status=active, q=展览筹备",
+  "pass": true,
+  "detail": "{'q': '展览筹备', 'start': None, 'end': None, 'kind': 'tasks', 'task_status': 'active', 'limit': 20, 'pagination': 'cursor', 'cursor': None}"
+ },
+ {
+  "name": "第 2 页 2 条",
+  "pass": true,
+  "detail": "2"
+ },
+ {
+  "name": "两页合计去重 22",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "第 2 页均含 展览筹备",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "第 2 页详情正文含 展览筹备",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "第 2 页详情正文含 核对展签与展位",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "详情请求携带 kind=tasks",
+  "pass": true,
+  "detail": "{'q': '展览筹备', 'start': None, 'end': None, 'kind': 'tasks', 'task_status': 'active', 'limit': 20, 'pagination': 'cursor', 'cursor': 'fubOzWrAQ6X-DsT0669jiWBBfirTApea.41db34f8bec51c47081999e755961eec40e"
+ },
+ {
+  "name": "返回第 1 页内容一致",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "所有搜索请求 kind=tasks",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "无 hidden-other 泄漏",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "跨页后搜索 kind=all",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "跨页后 work 列表清空",
+  "pass": true,
+  "detail": ""
+ }
+]
