@@ -1,0 +1,7 @@
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('#memory-center').getByText('记忆正文接口未启用。下方统计总览仍可使用。') to be visible[22m
+
+    at <local-path>:198:51 {
+  name: 'TimeoutError'
+}

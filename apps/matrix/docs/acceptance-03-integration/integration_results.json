@@ -1,0 +1,137 @@
+[
+ {
+  "name": "登录进入总览",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "总览正常渲染",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "记忆搜索命中合成记录",
+  "pass": true,
+  "detail": "首次计数 73 条 · 第 1 页"
+ },
+ {
+  "name": "记忆搜索无跨主体泄漏",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "聊天发送并显示回复",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "聊天中切页后总览无聊天残留",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "聊天进行中切换页面后仍可继续使用",
+  "pass": true,
+  "detail": "['Failed to load resource: the server responded with a status of 404 (Not Found)']"
+ },
+ {
+  "name": "切页返回后聊天可发送并收到回复",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "调度中心渲染任务",
+  "pass": true,
+  "detail": "9"
+ },
+ {
+  "name": "项目任务显示记录",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "项目任务统计渲染",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "回到记忆中心关键词已清空",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "回到项目任务无搜索残留",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "调度活动请求无重复",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "切换深色模式生效",
+  "pass": true,
+  "detail": "dark"
+ },
+ {
+  "name": "深色背景实际生效",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "自定义主题色已写入",
+  "pass": true,
+  "detail": "('rgb(133,163,194)', '#336699')"
+ },
+ {
+  "name": "深色整体布局无横向溢出",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "移动端无横向溢出",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "移动端浅色生效",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "刷新后保持登录",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "刷新后聊天可继续使用",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "连续切换 30 次后无页面异常",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "无控制台/页面错误（仅缺省 favicon 404）",
+  "pass": true,
+  "detail": "([], [])"
+ },
+ {
+  "name": "无意外失败请求（仅主动切页中断的 chat/send）",
+  "pass": true,
+  "detail": "([], ['http://127.0.0.1:57951/matrix/api/chat/send'])"
+ },
+ {
+  "name": "无突发重复 API 请求（相邻重复计数 < 10）",
+  "pass": true,
+  "detail": "2"
+ },
+ {
+  "name": "退出登录后回到登录页",
+  "pass": true,
+  "detail": ""
+ }
+]

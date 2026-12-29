@@ -1,0 +1,67 @@
+[
+ {
+  "name": "正文关闭时正文搜索 403",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "聊天关闭时 enabled=false",
+  "pass": true,
+  "detail": "{'ok': True, 'enabled': False}"
+ },
+ {
+  "name": "正文关闭时总览仍正常",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "正文开启时正文搜索 200",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "聊天开启时 enabled=true",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "跨主体隔离 FOREIGN_SENTINEL 无结果",
+  "pass": true,
+  "detail": "0"
+ },
+ {
+  "name": "跨主体隔离 hidden-other 无结果",
+  "pass": true,
+  "detail": "0"
+ },
+ {
+  "name": "授权撤销哨兵生效 → 401/403",
+  "pass": true,
+  "detail": "403"
+ },
+ {
+  "name": "撤销解除后恢复 200",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "令牌轮换后旧令牌 401",
+  "pass": true,
+  "detail": "401"
+ },
+ {
+  "name": "令牌轮换后新令牌 200",
+  "pass": true,
+  "detail": "200"
+ },
+ {
+  "name": "试点库缺失：总览仍 200 且任务可读",
+  "pass": true,
+  "detail": "200"
+ },
+ {
+  "name": "试点库缺失不阻塞任务记录接口",
+  "pass": true,
+  "detail": "404"
+ }
+]
