@@ -75,3 +75,33 @@ dialog,.chat-composer textarea {background:var(--surface);color:var(--ink)}
   #appearance-panel {padding:17px}
   #appearance-panel fieldset button {font-size:13px}
 }
+
+.activity .row,.activity-filters,.activity-attempt {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.activity .row {justify-content:space-between}
+.activity-note,.activity-empty,.activity small {color:var(--secondary);font-size:14px}
+.activity-empty {padding:34px 0;text-align:center}
+.activity-filters {margin:20px 0;overflow:visible}
+.activity-job {border-top:1px solid var(--edge)}
+.activity-job summary {padding:16px 0;cursor:pointer;color:var(--accent)}
+.activity-job summary strong {color:var(--ink);font-size:15px;margin-inline:12px}
+.activity-job summary small {display:inline-block}
+.activity-body {background:var(--soft);padding:18px;border-radius:14px;margin-bottom:16px;font-size:14px}
+.activity-reason {color:var(--warn-fg);background:var(--warn-bg);padding:10px;border-radius:8px;margin:0 0 16px}
+.activity-times {list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 22px}
+.activity-times li {border-left:3px solid var(--edge);padding-left:12px}
+.activity-times .recorded {border-color:var(--accent)}
+.activity-times small {display:block}
+.activity-attempt {padding:12px 0;border-top:1px solid var(--edge);margin-top:8px}
+.activity-attempt small {margin-left:auto}
+@media(max-width:740px){
+ .activity-times {grid-template-columns:1fr;gap:12px}
+ .activity-times li {display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .activity-job summary small {display:block;margin-top:6px}
+ .activity-body {padding:12px}
+ .activity-attempt small {width:100%;margin-left:0}
+ .activity-filters {gap:6px}
+}
+
+.activity-refine:not(:empty) {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px;font-size:14px;color:var(--secondary)}
+.activity-refine select {background:var(--surface);color:var(--ink);padding:7px 10px;border:1px solid var(--edge);border-radius:9px}
+.activity-attempt small,.activity-job summary small {overflow-wrap:anywhere;max-width:100%}

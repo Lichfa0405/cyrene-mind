@@ -1,0 +1,242 @@
+[
+ {
+  "name": "desktop/light thinker page mounts",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light note shows demo + coverage",
+  "pass": true,
+  "detail": "合成演示 · 2026/12/29 12:24:32 · 计数覆盖全部任务，列表最多 50 条，运行和排队优先。时间按本"
+ },
+ {
+  "name": "desktop/light six filter tabs with counts",
+  "pass": true,
+  "detail": "['全部 · 9', '进行中 · 1', '排队 · 1', '需关注 · 5', '已完成 · 1', '已取消 · 1']"
+ },
+ {
+  "name": "desktop/light 9 jobs listed",
+  "pass": true,
+  "detail": "9"
+ },
+ {
+  "name": "desktop/light no overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light review job explains uncertainty",
+  "pass": true,
+  "detail": "待复核思考 · 1299810b17面板 · 2026/12/29 12:14:29\n\n请求可能已经发出，执行结果尚未确认。请核对宿主记录，避免重复提交。\n\n提"
+ },
+ {
+  "name": "desktop/light review job shows attempt with interrupted archive",
+  "pass": true,
+  "detail": "开始\n2026/12/29 12:14:32\n结束\n2026/12/29 12:14:47\n执行尝试 · 最新在前\n第 1 次\n待复核\n运行档案 · 已中断\n2026/12/29 12:14:32 → 2026/12/29 12:14:47"
+ },
+ {
+  "name": "desktop/light three timeline stamps present",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light no raw ids in DOM",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark thinker page mounts",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark note shows demo + coverage",
+  "pass": true,
+  "detail": "合成演示 · 2026/12/29 12:24:35 · 计数覆盖全部任务，列表最多 50 条，运行和排队优先。时间按本"
+ },
+ {
+  "name": "desktop/dark six filter tabs with counts",
+  "pass": true,
+  "detail": "['全部 · 9', '进行中 · 1', '排队 · 1', '需关注 · 5', '已完成 · 1', '已取消 · 1']"
+ },
+ {
+  "name": "desktop/dark 9 jobs listed",
+  "pass": true,
+  "detail": "9"
+ },
+ {
+  "name": "desktop/dark no overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark review job explains uncertainty",
+  "pass": true,
+  "detail": "待复核思考 · 1299810b17面板 · 2026/12/29 12:14:29\n\n请求可能已经发出，执行结果尚未确认。请核对宿主记录，避免重复提交。\n\n提"
+ },
+ {
+  "name": "desktop/dark review job shows attempt with interrupted archive",
+  "pass": true,
+  "detail": "开始\n2026/12/29 12:14:32\n结束\n2026/12/29 12:14:47\n执行尝试 · 最新在前\n第 1 次\n待复核\n运行档案 · 已中断\n2026/12/29 12:14:32 → 2026/12/29 12:14:47"
+ },
+ {
+  "name": "desktop/dark three timeline stamps present",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark no raw ids in DOM",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light thinker page mounts",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light note shows demo + coverage",
+  "pass": true,
+  "detail": "合成演示 · 2026/12/29 12:24:38 · 计数覆盖全部任务，列表最多 50 条，运行和排队优先。时间按本"
+ },
+ {
+  "name": "mobile/light six filter tabs with counts",
+  "pass": true,
+  "detail": "['全部 · 9', '进行中 · 1', '排队 · 1', '需关注 · 5', '已完成 · 1', '已取消 · 1']"
+ },
+ {
+  "name": "mobile/light 9 jobs listed",
+  "pass": true,
+  "detail": "9"
+ },
+ {
+  "name": "mobile/light no overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light review job explains uncertainty",
+  "pass": true,
+  "detail": "待复核思考 · 1299810b17\n面板 · 2026/12/29 12:14:29\n\n请求可能已经发出，执行结果尚未确认。请核对宿主记录，避免重复提交。\n\n"
+ },
+ {
+  "name": "mobile/light review job shows attempt with interrupted archive",
+  "pass": true,
+  "detail": "开始\n2026/12/29 12:14:32\n结束\n2026/12/29 12:14:47\n执行尝试 · 最新在前\n第 1 次\n待复核\n运行档案 · 已中断\n2026/12/29 12:14:32 → 2026/12/29 12:14:47"
+ },
+ {
+  "name": "mobile/light three timeline stamps present",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light no raw ids in DOM",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark thinker page mounts",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark note shows demo + coverage",
+  "pass": true,
+  "detail": "合成演示 · 2026/12/29 12:24:42 · 计数覆盖全部任务，列表最多 50 条，运行和排队优先。时间按本"
+ },
+ {
+  "name": "mobile/dark six filter tabs with counts",
+  "pass": true,
+  "detail": "['全部 · 9', '进行中 · 1', '排队 · 1', '需关注 · 5', '已完成 · 1', '已取消 · 1']"
+ },
+ {
+  "name": "mobile/dark 9 jobs listed",
+  "pass": true,
+  "detail": "9"
+ },
+ {
+  "name": "mobile/dark no overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark review job explains uncertainty",
+  "pass": true,
+  "detail": "待复核思考 · 1299810b17\n面板 · 2026/12/29 12:14:29\n\n请求可能已经发出，执行结果尚未确认。请核对宿主记录，避免重复提交。\n\n"
+ },
+ {
+  "name": "mobile/dark review job shows attempt with interrupted archive",
+  "pass": true,
+  "detail": "开始\n2026/12/29 12:14:32\n结束\n2026/12/29 12:14:47\n执行尝试 · 最新在前\n第 1 次\n待复核\n运行档案 · 已中断\n2026/12/29 12:14:32 → 2026/12/29 12:14:47"
+ },
+ {
+  "name": "mobile/dark three timeline stamps present",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark no raw ids in DOM",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "multi-attempt job shows 第 2 次 before 第 1 次",
+  "pass": true,
+  "detail": "6/12/29 12:16:29\n开始\n2026/12/29 12:16:32\n结束\n2026/12/29 12:16:47\n执行尝试 · 最新在前\n第 2 次\n已完成\n运行档案 · 已完成\n2026/12/29 12:16:38 → 2026/12/29 12:16:47\n第 1 次\n已中断\n运行档案 · 已中断\n2026/12/29 12:16:32 → 2026/12/29 12:16:37"
+ },
+ {
+  "name": "filter 需关注 shows 5 jobs",
+  "pass": true,
+  "detail": "5"
+ },
+ {
+  "name": "filter pressed state",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "refresh triggers one activity request",
+  "pass": true,
+  "detail": "['http://127.0.0.1:8766/matrix/api/thinker/activity']"
+ },
+ {
+  "name": "refresh keeps filter",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "refresh keeps expanded job",
+  "pass": true,
+  "detail": "1"
+ },
+ {
+  "name": "single-job filter shows 1",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "leaving thinker while loading lands on home cleanly",
+  "pass": true,
+  "detail": "矩阵总览"
+ },
+ {
+  "name": "returning to thinker reloads fresh",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "503 shows unavailable + clears list",
+  "pass": true,
+  "detail": "调度记录不可用。请检查宿主数据库与授权，然后刷新。"
+ },
+ {
+  "name": "recover after 503 by refresh",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "read-only: demo thinker.db unchanged",
+  "pass": true,
+  "detail": ""
+ }
+]

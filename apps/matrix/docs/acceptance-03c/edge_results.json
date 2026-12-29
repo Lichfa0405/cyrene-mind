@@ -1,0 +1,57 @@
+[
+ {
+  "name": "thinker loads before revoke",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "revoke (403) sends user to login page",
+  "pass": true,
+  "detail": "CYRENE MATRIX\n登录只读矩阵\n\n本页与矩阵应用分开。未登录时不会加载"
+ },
+ {
+  "name": "thinker list cleared after revoke",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "missing db shows unavailable",
+  "pass": true,
+  "detail": "调度记录不可用。请检查宿主数据库与授权，然后刷新。"
+ },
+ {
+  "name": "missing db has no list",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "malformed db still renders",
+  "pass": true,
+  "detail": "8"
+ },
+ {
+  "name": "unknown labels not leaked",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "cross-subject excluded from counts (全部 8)",
+  "pass": true,
+  "detail": "['全部 · 8', '进行中 · 1', '排队 · 1', '需关注 · 5', '已完成 · 0', '已取消 · 1']"
+ },
+ {
+  "name": "uppercase owner excluded (case-sensitive)",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "unknown status falls back to 未知",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "all other-owner shows empty list",
+  "pass": true,
+  "detail": ""
+ }
+]

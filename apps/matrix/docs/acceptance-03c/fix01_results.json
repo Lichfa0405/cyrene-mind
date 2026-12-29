@@ -1,0 +1,167 @@
+[
+ {
+  "name": "desktop note mentions short id rule",
+  "pass": true,
+  "detail": "任务，列表最多 50 条，运行和排队优先。时间按本机显示。短编号仅用于区分任务。"
+ },
+ {
+  "name": "desktop short-id tooltip present",
+  "pass": true,
+  "detail": "任务短编号，仅用于区分列表项"
+ },
+ {
+  "name": "desktop no overflow (list)",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop completed summary shows 耗时",
+  "pass": true,
+  "detail": "已完成思考 · 91c0454db1面板 · 2026/12/29 13:19:29 · 耗时 15 秒"
+ },
+ {
+  "name": "desktop attempts also show 耗时",
+  "pass": true,
+  "detail": "9:47\n执行尝试 · 最新在前\n第 2 次\n已完成\n运行档案 · 已完成\n2026/12/29 13:19:38 → 2026/12/29 13:19:47 · 耗时 9 秒\n第 1 次\n已中断\n运行档案 · 已中断\n2026/12/29 13:19:32 → 2026/12/29 13:19:37 · 耗时 5 秒"
+ },
+ {
+  "name": "desktop running shows 截至快照",
+  "pass": true,
+  "detail": "6/12/29 13:23:29\n开始\n2026/12/29 13:23:32\n结束\n未记录\n执行尝试 · 最新在前\n第 1 次\n运行中\n运行档案 · 运行中\n2026/12/29 13:23:32 → 未记录 · 截至快照已运行 19 秒"
+ },
+ {
+  "name": "desktop refine select appears under 需关注",
+  "pass": true,
+  "detail": "['全部需关注', '待复核 · 1', '已中断 · 1', '失败 · 1', '超时 · 1', '证据不足 · 1', '未知状态 · 0']"
+ },
+ {
+  "name": "desktop refine review shows 1 job",
+  "pass": true,
+  "detail": "1"
+ },
+ {
+  "name": "desktop refine shows state explanation",
+  "pass": true,
+  "detail": "按状态细分 \n全部需关注\n待复核 · 1\n已中断 · 1\n失败 · 1\n超时 · 1\n证据不足 · 1\n未知状态 · 0\n结果仍需人工核实，请先检查宿主记录。"
+ },
+ {
+  "name": "desktop insufficient help text",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop insufficient row still flagged",
+  "pass": true,
+  "detail": "证据不足思考 · f3d2f97ffe面板 · 2026/12/29 13:15:29 · 耗时 15 秒"
+ },
+ {
+  "name": "desktop 全部需关注 returns 5",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop refine cleared when leaving 需关注",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop no overflow after refine",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile note mentions short id rule",
+  "pass": true,
+  "detail": "任务，列表最多 50 条，运行和排队优先。时间按本机显示。短编号仅用于区分任务。"
+ },
+ {
+  "name": "mobile short-id tooltip present",
+  "pass": true,
+  "detail": "任务短编号，仅用于区分列表项"
+ },
+ {
+  "name": "mobile no overflow (list)",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile completed summary shows 耗时",
+  "pass": true,
+  "detail": "已完成思考 · 91c0454db1\n面板 · 2026/12/29 13:19:29 · 耗时 15 秒"
+ },
+ {
+  "name": "mobile attempts also show 耗时",
+  "pass": true,
+  "detail": "9:47\n执行尝试 · 最新在前\n第 2 次\n已完成\n运行档案 · 已完成\n2026/12/29 13:19:38 → 2026/12/29 13:19:47 · 耗时 9 秒\n第 1 次\n已中断\n运行档案 · 已中断\n2026/12/29 13:19:32 → 2026/12/29 13:19:37 · 耗时 5 秒"
+ },
+ {
+  "name": "mobile running shows 截至快照",
+  "pass": true,
+  "detail": "6/12/29 13:23:29\n开始\n2026/12/29 13:23:32\n结束\n未记录\n执行尝试 · 最新在前\n第 1 次\n运行中\n运行档案 · 运行中\n2026/12/29 13:23:32 → 未记录 · 截至快照已运行 24 秒"
+ },
+ {
+  "name": "mobile refine select appears under 需关注",
+  "pass": true,
+  "detail": "['全部需关注', '待复核 · 1', '已中断 · 1', '失败 · 1', '超时 · 1', '证据不足 · 1', '未知状态 · 0']"
+ },
+ {
+  "name": "mobile refine review shows 1 job",
+  "pass": true,
+  "detail": "1"
+ },
+ {
+  "name": "mobile refine shows state explanation",
+  "pass": true,
+  "detail": "按状态细分 \n全部需关注\n待复核 · 1\n已中断 · 1\n失败 · 1\n超时 · 1\n证据不足 · 1\n未知状态 · 0\n结果仍需人工核实，请先检查宿主记录。"
+ },
+ {
+  "name": "mobile insufficient help text",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile insufficient row still flagged",
+  "pass": true,
+  "detail": "证据不足思考 · f3d2f97ffe\n面板 · 2026/12/29 13:15:29 · 耗时 15 秒"
+ },
+ {
+  "name": "mobile 全部需关注 returns 5",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile refine cleared when leaving 需关注",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile no overflow after refine",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "状态释义 证据不足",
+  "pass": true,
+  "detail": "证据不足思考 · f3d2f97ffe面板 · 2026/12/29 13:15:29 · 耗时 15 秒\n\n已有证据不足以得出结论。\n\n提交\n2026/12/29 13:15:29\n开始\n2026/12/29 13:15:32\n结束\n20"
+ },
+ {
+  "name": "状态释义 超时",
+  "pass": true,
+  "detail": "超时思考 · ab255d68d9面板 · 2026/12/29 13:07:29 · 耗时 15 秒\n\n任务超过宿主设定的时限。\n\n提交\n2026/12/29 13:07:29\n开始\n2026/12/29 13:07:32\n结束\n2026"
+ },
+ {
+  "name": "状态释义 失败",
+  "pass": true,
+  "detail": "失败思考 · 07ae323573面板 · 2026/12/29 13:13:29 · 耗时 15 秒\n\n执行失败，具体原因请核对宿主记录。\n\n提交\n2026/12/29 13:13:29\n开始\n2026/12/29 13:13:32\n结束"
+ },
+ {
+  "name": "待复核 reason text takes precedence",
+  "pass": true,
+  "detail": "待复核思考 · 1299810b17面板 · 2026/12/29 13:17:29 · 耗时 15 秒\n\n请求可能已经发出，执行结果尚未确认。请核对宿主记录，避免重复提交。\n\n提交\n2026/12/"
+ },
+ {
+  "name": "状态释义 已中断（无原因码时）",
+  "pass": true,
+  "detail": "已中断思考 · d8d08e6d03面板 · 2026/12/29 13:11:55 · 耗时 15 秒\n\n本次执行中途停止，未正常结束。\n\n提交\n2026/12/29 13:11:55\n开始\n2026/12/29 13:11:58\n结束\n"
+ }
+]
