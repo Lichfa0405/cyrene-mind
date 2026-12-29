@@ -1,6 +1,6 @@
 # EXP-09 · Agent-Link 与 CLI 调度对比（选型依据 + get-it-for-free CLI 通道只读对照）
 
-> 范围：DEFINING 统一 submit/status/cancel/result 协议，用本地 HTTP 替身与固定无害子进程模拟
+> 范围：定义统一 submit/status/cancel/result 协议，用本地 HTTP 替身与固定无害子进程模拟
 > 两类执行器；对比启动耗时、输出回收、进度、失联、超时、取消、重复提交、迟到结果。
 > **模拟执行器结论不等于真实 Agent-Link / 真实 CLI 的生产结论**；后文标出仍需宿主核验的问题。
 > 只读对照来源：DSH 插件 `dsh-get-it-for-free` v3.8.2（本机 `~/.dsh/profiles/web/node_modules/`），
