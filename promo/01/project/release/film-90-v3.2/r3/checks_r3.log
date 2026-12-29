@@ -1,0 +1,32 @@
+ok: 04 DOM checks done
+ok: 06 DOM checks done
+ok: 07 DOM checks done
+ok: 08 DOM checks done
+ok: 04 last frame text region matches frozen PNG
+ok: 04 '填空题' peak: 18.0% of keyword box recolored, prefix clean, no duplicate layer
+ok: 04 '填空题' fully restored at f535
+ok: 04 '填空题' last frame clean
+ok: 04 '二十分钟' peak: 13.5% of keyword box recolored, prefix clean, no duplicate layer
+ok: 04 '二十分钟' fully restored at f535
+ok: 04 '二十分钟' last frame clean
+ok: 06 last frame text region matches frozen PNG
+ok: 06 '没再看到相关报错' peak: 20.5% of keyword box recolored, prefix clean, no duplicate layer
+ok: 06 '没再看到相关报错' fully restored at f883
+ok: 06 '没再看到相关报错' last frame clean
+ok: 07 last frame text region matches frozen PNG
+ok: 07 '网络出口' peak: 18.8% of keyword box recolored, prefix clean, no duplicate layer
+ok: 07 '网络出口' fully restored at f1075
+ok: 07 '网络出口' last frame clean
+ok: 08 last frame text region matches frozen PNG
+ok: 08 '八份报告' peak: 17.2% of keyword box recolored, prefix clean, no duplicate layer
+ok: 08 '八份报告' fully restored at f1255
+ok: 08 '八份报告' last frame clean
+ok: 08 '值得再查' peak: 21.5% of keyword box recolored, prefix clean, no duplicate layer
+ok: 08 '值得再查' fully restored at f1255
+ok: 08 '值得再查' last frame clean
+ok: comparison written for shot 04
+ok: comparison written for shot 06
+ok: comparison written for shot 07
+ok: comparison written for shot 08
+
+0 failures

@@ -1,0 +1,439 @@
+{
+ "dom": {
+  "04": {
+   "answer_hl_removed": true,
+   "line_y565_count": 1,
+   "line_y565_verbatim": true,
+   "line_y637_count": 1,
+   "line_y637_verbatim": true,
+   "sentence_once_y565": 1,
+   "sentence_once_y637": 1,
+   "kw_once_填空题": 1,
+   "kw_once_二十分钟": 1,
+   "color_cues": [
+    {
+     "id": "t04-k1",
+     "to": "#274B9E",
+     "f_in": [
+      476,
+      484
+     ],
+     "f_out": [
+      523,
+      535
+     ],
+     "restored_by_holdFrom": true
+    },
+    {
+     "id": "t04-k2",
+     "to": "#99466B",
+     "f_in": [
+      510,
+      518
+     ],
+     "f_out": [
+      527,
+      535
+     ],
+     "restored_by_holdFrom": true
+    }
+   ],
+   "fade_frames": {
+    "quote-right": 420,
+    "answer-left": 476,
+    "footer": 526
+   }
+  },
+  "06": {
+   "answer_hl_removed": true,
+   "line_y565_count": 1,
+   "line_y565_verbatim": true,
+   "line_y637_count": 1,
+   "line_y637_verbatim": true,
+   "sentence_once_y565": 1,
+   "sentence_once_y637": 1,
+   "kw_once_没再看到相关报错": 1,
+   "color_cues": [
+    {
+     "id": "t06-k1",
+     "to": "#FFB9D9",
+     "f_in": [
+      858,
+      866
+     ],
+     "f_out": [
+      875,
+      883
+     ],
+     "restored_by_holdFrom": true
+    }
+   ],
+   "fade_frames": {
+    "quote-right": 750,
+    "answer-left": 815,
+    "footer": 874
+   }
+  },
+  "07": {
+   "answer_hl_removed": true,
+   "line_y565_count": 1,
+   "line_y565_verbatim": true,
+   "line_y637_count": 1,
+   "line_y637_verbatim": true,
+   "sentence_once_y565": 1,
+   "sentence_once_y637": 1,
+   "kw_once_网络出口": 1,
+   "color_cues": [
+    {
+     "id": "t07-k1",
+     "to": "#99466B",
+     "f_in": [
+      1050,
+      1058
+     ],
+     "f_out": [
+      1067,
+      1075
+     ],
+     "restored_by_holdFrom": true
+    }
+   ],
+   "fade_frames": {
+    "quote-right": 960,
+    "answer-left": 1016,
+    "footer": 1066
+   }
+  },
+  "08": {
+   "answer_hl_removed": true,
+   "line_y565_count": 1,
+   "line_y565_verbatim": true,
+   "line_y637_count": 1,
+   "line_y637_verbatim": true,
+   "sentence_once_y565": 1,
+   "sentence_once_y637": 1,
+   "kw_once_八份报告": 1,
+   "kw_once_值得再查": 1,
+   "color_cues": [
+    {
+     "id": "t08-k1",
+     "to": "#99466B",
+     "f_in": [
+      1196,
+      1204
+     ],
+     "f_out": [
+      1220,
+      1228
+     ],
+     "restored_by_holdFrom": true
+    },
+    {
+     "id": "t08-k2",
+     "to": "#99466B",
+     "f_in": [
+      1230,
+      1238
+     ],
+     "f_out": [
+      1247,
+      1255
+     ],
+     "restored_by_holdFrom": true
+    }
+   ],
+   "fade_frames": {
+    "quote-right": 1140,
+    "answer-left": 1196,
+    "footer": 1246
+   }
+  }
+ },
+ "pixel": {
+  "04": {
+   "holdFrom": 535,
+   "lastFrame": 599,
+   "keywords": [
+    {
+     "keyword": "填空题",
+     "line_y": 565,
+     "to": "#274B9E",
+     "base": "#111C36",
+     "box": [
+      620,
+      522,
+      753,
+      573
+     ],
+     "kw_width": 129,
+     "note": "own beat f476",
+     "peak_abs": 484,
+     "recover_abs": 535,
+     "end_abs": 599,
+     "peak_hl_pixels": 1220,
+     "peak_base_pixels": 0,
+     "peak_hl_pct": 18.0,
+     "peak_base_pct": 0.0,
+     "peak_prefix_outside_mean": 0.906,
+     "peak_prefix_gt30": 3,
+     "peak_prefix_gt60": 0,
+     "peak_prefix_max": 33,
+     "peak_vs_recover_outside_mean": 0.43,
+     "peak_vs_recover_outside_gt30": 5,
+     "peak_vs_recover_outside_gt60": 0,
+     "peak_vs_recover_outside_max": 35,
+     "recover_hl_pixels": 0,
+     "end_hl_pixels": 0,
+     "end_base_pixels": 1287
+    },
+    {
+     "keyword": "二十分钟",
+     "line_y": 637,
+     "to": "#99466B",
+     "base": "#111C36",
+     "box": [
+      749,
+      594,
+      925,
+      645
+     ],
+     "kw_width": 172,
+     "note": "shares footer f526, early ramp",
+     "peak_abs": 519,
+     "recover_abs": 535,
+     "end_abs": 599,
+     "peak_hl_pixels": 1211,
+     "peak_base_pixels": 0,
+     "peak_hl_pct": 13.5,
+     "peak_base_pct": 0.0,
+     "peak_prefix_outside_mean": 0.151,
+     "peak_prefix_gt30": 0,
+     "peak_prefix_gt60": 0,
+     "peak_prefix_max": 19,
+     "peak_vs_recover_outside_mean": 0.133,
+     "peak_vs_recover_outside_gt30": 0,
+     "peak_vs_recover_outside_gt60": 0,
+     "peak_vs_recover_outside_max": 19,
+     "recover_hl_pixels": 0,
+     "end_hl_pixels": 0,
+     "end_base_pixels": 1171
+    }
+   ],
+   "last_vs_frozen_fullframe": {
+    "mean": 1.488,
+    "max": 105,
+    "pct_over30": 1.667
+   },
+   "last_vs_frozen_textregion": {
+    "mean": 1.488,
+    "max": 105,
+    "pct_over30": 1.667
+   }
+  },
+  "06": {
+   "holdFrom": 883,
+   "lastFrame": 959,
+   "keywords": [
+    {
+     "keyword": "没再看到相关报错",
+     "line_y": 637,
+     "to": "#FFB9D9",
+     "base": "#F8F6FF",
+     "box": [
+      534,
+      594,
+      882,
+      645
+     ],
+     "kw_width": 344,
+     "note": "shares footer f874, early ramp",
+     "peak_abs": 866,
+     "recover_abs": 883,
+     "end_abs": 959,
+     "peak_hl_pixels": 3632,
+     "peak_base_pixels": 5,
+     "peak_hl_pct": 20.5,
+     "peak_base_pct": 0.03,
+     "peak_prefix_outside_mean": 0.216,
+     "peak_prefix_gt30": 0,
+     "peak_prefix_gt60": 0,
+     "peak_prefix_max": 9,
+     "peak_vs_recover_outside_mean": 0.086,
+     "peak_vs_recover_outside_gt30": 0,
+     "peak_vs_recover_outside_gt60": 0,
+     "peak_vs_recover_outside_max": 9,
+     "recover_hl_pixels": 0,
+     "end_hl_pixels": 0,
+     "end_base_pixels": 3727
+    }
+   ],
+   "last_vs_frozen_fullframe": {
+    "mean": 1.658,
+    "max": 138,
+    "pct_over30": 1.953
+   },
+   "last_vs_frozen_textregion": {
+    "mean": 1.658,
+    "max": 138,
+    "pct_over30": 1.953
+   }
+  },
+  "07": {
+   "holdFrom": 1075,
+   "lastFrame": 1139,
+   "keywords": [
+    {
+     "keyword": "网络出口",
+     "line_y": 637,
+     "to": "#99466B",
+     "base": "#111C36",
+     "box": [
+      620,
+      594,
+      796,
+      645
+     ],
+     "kw_width": 172,
+     "note": "shares footer f1066, early ramp",
+     "peak_abs": 1059,
+     "recover_abs": 1075,
+     "end_abs": 1139,
+     "peak_hl_pixels": 1691,
+     "peak_base_pixels": 0,
+     "peak_hl_pct": 18.8,
+     "peak_base_pct": 0.0,
+     "peak_prefix_outside_mean": 0.195,
+     "peak_prefix_gt30": 0,
+     "peak_prefix_gt60": 0,
+     "peak_prefix_max": 15,
+     "peak_vs_recover_outside_mean": 0.084,
+     "peak_vs_recover_outside_gt30": 0,
+     "peak_vs_recover_outside_gt60": 0,
+     "peak_vs_recover_outside_max": 15,
+     "recover_hl_pixels": 0,
+     "end_hl_pixels": 0,
+     "end_base_pixels": 1595
+    }
+   ],
+   "last_vs_frozen_fullframe": {
+    "mean": 1.474,
+    "max": 151,
+    "pct_over30": 1.513
+   },
+   "last_vs_frozen_textregion": {
+    "mean": 1.474,
+    "max": 151,
+    "pct_over30": 1.513
+   }
+  },
+  "08": {
+   "holdFrom": 1255,
+   "lastFrame": 1319,
+   "keywords": [
+    {
+     "keyword": "八份报告",
+     "line_y": 565,
+     "to": "#99466B",
+     "base": "#111C36",
+     "box": [
+      491,
+      522,
+      667,
+      573
+     ],
+     "kw_width": 172,
+     "note": "own beat f1196",
+     "peak_abs": 1204,
+     "recover_abs": 1255,
+     "end_abs": 1319,
+     "peak_hl_pixels": 1545,
+     "peak_base_pixels": 0,
+     "peak_hl_pct": 17.2,
+     "peak_base_pct": 0.0,
+     "peak_prefix_outside_mean": 0.502,
+     "peak_prefix_gt30": 0,
+     "peak_prefix_gt60": 0,
+     "peak_prefix_max": 21,
+     "peak_vs_recover_outside_mean": 0.274,
+     "peak_vs_recover_outside_gt30": 0,
+     "peak_vs_recover_outside_gt60": 0,
+     "peak_vs_recover_outside_max": 29,
+     "recover_hl_pixels": 0,
+     "end_hl_pixels": 0,
+     "end_base_pixels": 1472
+    },
+    {
+     "keyword": "值得再查",
+     "line_y": 637,
+     "to": "#99466B",
+     "base": "#111C36",
+     "box": [
+      878,
+      594,
+      1054,
+      645
+     ],
+     "kw_width": 172,
+     "note": "shares footer f1246, early ramp",
+     "peak_abs": 1242,
+     "recover_abs": 1255,
+     "end_abs": 1319,
+     "peak_hl_pixels": 1926,
+     "peak_base_pixels": 0,
+     "peak_hl_pct": 21.5,
+     "peak_base_pct": 0.0,
+     "peak_prefix_outside_mean": 0.11,
+     "peak_prefix_gt30": 0,
+     "peak_prefix_gt60": 0,
+     "peak_prefix_max": 20,
+     "peak_vs_recover_outside_mean": 0.089,
+     "peak_vs_recover_outside_gt30": 0,
+     "peak_vs_recover_outside_gt60": 0,
+     "peak_vs_recover_outside_max": 20,
+     "recover_hl_pixels": 0,
+     "end_hl_pixels": 0,
+     "end_base_pixels": 1730
+    }
+   ],
+   "last_vs_frozen_fullframe": {
+    "mean": 1.396,
+    "max": 127,
+    "pct_over30": 1.386
+   },
+   "last_vs_frozen_textregion": {
+    "mean": 1.396,
+    "max": 127,
+    "pct_over30": 1.386
+   }
+  }
+ },
+ "deliverables": {
+  "final-frame-shot-04": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/final-frame-shot-04.png",
+  "shot-04-tiankongti-peak.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-04-tiankongti-peak.png",
+  "shot-04-tiankongti-recover.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-04-tiankongti-recover.png",
+  "shot-04-tiankongti-end.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-04-tiankongti-end.png",
+  "shot-04-ershi-fenzhong-peak.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-04-ershi-fenzhong-peak.png",
+  "shot-04-ershi-fenzhong-recover.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-04-ershi-fenzhong-recover.png",
+  "shot-04-ershi-fenzhong-end.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-04-ershi-fenzhong-end.png",
+  "compare-shot-04-textregion.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/compare-shot-04-textregion.png",
+  "final-frame-shot-06": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/final-frame-shot-06.png",
+  "shot-06-meizai-kanbao-cuowu-peak.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-06-meizai-kanbao-cuowu-peak.png",
+  "shot-06-meizai-kanbao-cuowu-recover.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-06-meizai-kanbao-cuowu-recover.png",
+  "shot-06-meizai-kanbao-cuowu-end.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-06-meizai-kanbao-cuowu-end.png",
+  "compare-shot-06-textregion.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/compare-shot-06-textregion.png",
+  "final-frame-shot-07": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/final-frame-shot-07.png",
+  "shot-07-wangluo-chukou-peak.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-07-wangluo-chukou-peak.png",
+  "shot-07-wangluo-chukou-recover.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-07-wangluo-chukou-recover.png",
+  "shot-07-wangluo-chukou-end.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-07-wangluo-chukou-end.png",
+  "compare-shot-07-textregion.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/compare-shot-07-textregion.png",
+  "final-frame-shot-08": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/final-frame-shot-08.png",
+  "shot-08-bafen-baogao-peak.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-08-bafen-baogao-peak.png",
+  "shot-08-bafen-baogao-recover.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-08-bafen-baogao-recover.png",
+  "shot-08-bafen-baogao-end.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-08-bafen-baogao-end.png",
+  "shot-08-zhide-zaicha-peak.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-08-zhide-zaicha-peak.png",
+  "shot-08-zhide-zaicha-recover.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-08-zhide-zaicha-recover.png",
+  "shot-08-zhide-zaicha-end.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/shot-08-zhide-zaicha-end.png",
+  "compare-shot-08-textregion.png": "/root/docker-agents/data/workspace/Cyrene-Promo/inbox/Cyrene-v3.2-r3/out-r3/check/compare-shot-08-textregion.png"
+ },
+ "failures": []
+}

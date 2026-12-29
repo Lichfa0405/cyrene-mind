@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MemoryRipple · 记忆星与水纹预览</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #070d22;
+    --lake: #1c335c;
+    --text: #f8f6ff;
+    --ice: #a9cdff;
+    --memory: #ffb9d9;
+    --panel: #0b1226;
+    --line: rgba(169, 205, 255, 0.22);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(120% 90% at 50% 10%, #0d1730 0%, #05070f 70%);
+    color: var(--text);
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 14px 22px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  header h1 em { color: var(--memory); font-style: normal; }
+  header p { margin: 0; font-size: 12px; color: var(--ice); opacity: 0.85; }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 16px;
+    padding: 16px 22px 22px;
+    min-height: 0;
+  }
+  #viewport {
+    position: relative;
+    min-height: 320px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #02040a;
+  }
+  #stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: center;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  }
+  #stage > * { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  #sky svg { display: block; width: 1920px; height: 1080px; }
+  #guides { pointer-events: none; }
+  #fx { pointer-events: none; }
+  #panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    overflow: auto;
+  }
+  .group {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .group h2 {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ice);
+    opacity: 0.75;
+  }
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .transport input[type="range"] { flex: 1; accent-color: var(--memory); }
+  .transport label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ice); }
+  .transport input[type="number"] {
+    width: 64px;
+    background: #060b18;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 6px;
+  }
+  button {
+    font: inherit;
+    font-size: 12px;
+    color: var(--text);
+    background: #121c36;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--ice); }
+  button[data-frame] { padding: 4px 8px; font-variant-numeric: tabular-nums; }
+  #play { min-width: 92px; }
+  #play[aria-pressed="true"] { background: #2a1830; border-color: var(--memory); color: var(--memory); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 12px; }
+  .toggles label { display: flex; align-items: center; gap: 7px; color: var(--ice); cursor: pointer; }
+  .toggles input { accent-color: var(--memory); }
+  #readout { font-variant-numeric: tabular-nums; }
+  #readout .row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--ice);
+  }
+  #readout .row strong { color: var(--text); font-weight: 600; min-width: 150px; }
+  #readout .row span:last-child { opacity: 0.7; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { text-align: left; padding: 4px 2px; border-bottom: 1px dashed rgba(169, 205, 255, 0.14); }
+  th { color: var(--ice); font-weight: 600; }
+  td:first-child { color: var(--memory); font-variant-numeric: tabular-nums; width: 44px; }
+  td:last-child { color: var(--text); opacity: 0.85; }
+  .footnote { font-size: 11px; color: var(--ice); opacity: 0.65; line-height: 1.7; }
+  body.clean header, body.clean #panel { display: none; }
+  body.clean main { display: block; padding: 0; }
+  body.clean #viewport { border: 0; border-radius: 0; min-height: 100vh; height: 100vh; }
+  @media (max-width: 1080px) {
+    main { grid-template-columns: 1fr; }
+    #panel { max-height: 46vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MemoryRipple · <em>记忆星与水纹</em></h1>
+    <p>1920×1080 · 30 fps · 450 帧 · seed 405 · 逐帧纯函数渲染 · 与主工程共用同一份 memoryRippleCore.ts</p>
+  </div>
+  <p>空格播放 / 暂停 · ← → 逐帧 · 点击画面播放 · 地址栏 <code>#201</code> 直达帧</p>
+</header>
+<main>
+  <section id="viewport">
+    <div id="stage">
+      <div id="sky"><svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#070D22"/><stop offset=".69" stop-color="#1C335C"/><stop offset="1" stop-color="#070D22"/></linearGradient><radialGradient id="halo"><stop stop-color="#FFB9D9" stop-opacity=".66"/><stop offset="1" stop-color="#AC80EE" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#bg)"/><ellipse cx="960" cy="785" rx="1100" ry="155" opacity="0.37" fill="url(#halo)"/><circle cx="6" cy="202" r="2.4" fill="#F8F6FF" opacity="0.02"/><circle cx="1303" cy="39" r="1" fill="#F8F6FF" opacity="0.94"/><circle cx="221" cy="407" r="1" fill="#F8F6FF" opacity="0.32"/><circle cx="3" cy="482" r="1" fill="#F8F6FF" opacity="0.53"/><circle cx="1566" cy="87" r="1" fill="#F8F6FF" opacity="0.28"/><circle cx="137" cy="61" r="1" fill="#F8F6FF" opacity="0.14"/><circle cx="1028" cy="612" r="2.4" fill="#F8F6FF" opacity="0.70"/><circle cx="780" cy="182" r="1" fill="#F8F6FF" opacity="0.84"/><circle cx="921" cy="727" r="1" fill="#F8F6FF" opacity="0.68"/><circle cx="1325" cy="217" r="1" fill="#F8F6FF" opacity="0.22"/><circle cx="217" cy="692" r="1" fill="#F8F6FF" opacity="0.22"/><circle cx="665" cy="274" r="1" fill="#F8F6FF" opacity="0.96"/><circle cx="97" cy="690" r="1" fill="#F8F6FF" opacity="0.68"/><circle cx="209" cy="640" r="1" fill="#F8F6FF" opacity="0.44"/><circle cx="1559" cy="227" r="2.4" fill="#F8F6FF" opacity="0.45"/><circle cx="924" cy="221" r="1" fill="#F8F6FF" opacity="0.34"/><circle cx="76" cy="408" r="1" fill="#F8F6FF" opacity="0.23"/><circle cx="1015" cy="285" r="1" fill="#F8F6FF" opacity="0.33"/><circle cx="189" cy="154" r="1" fill="#F8F6FF" opacity="0.59"/><circle cx="116" cy="584" r="1" fill="#F8F6FF" opacity="0.75"/><circle cx="1621" cy="643" r="2.4" fill="#F8F6FF" opacity="0.79"/><circle cx="1109" cy="161" r="1" fill="#F8F6FF" opacity="0.10"/><circle cx="1052" cy="74" r="1" fill="#F8F6FF" opacity="0.10"/><circle cx="1791" cy="197" r="1" fill="#F8F6FF" opacity="0.77"/><circle cx="819" cy="610" r="1" fill="#F8F6FF" opacity="0.64"/><circle cx="1853" cy="126" r="1" fill="#F8F6FF" opacity="0.79"/><circle cx="1498" cy="645" r="1" fill="#F8F6FF" opacity="0.44"/><circle cx="116" cy="119" r="2.4" fill="#F8F6FF" opacity="0.88"/><circle cx="1714" cy="601" r="1" fill="#F8F6FF" opacity="0.07"/><circle cx="973" cy="238" r="1" fill="#F8F6FF" opacity="0.22"/><circle cx="1871" cy="286" r="1" fill="#F8F6FF" opacity="0.45"/><circle cx="1698" cy="682" r="1" fill="#F8F6FF" opacity="0.06"/><circle cx="123" cy="19" r="1" fill="#F8F6FF" opacity="0.71"/><circle cx="1580" cy="630" r="1" fill="#F8F6FF" opacity="0.21"/><circle cx="1699" cy="353" r="1" fill="#F8F6FF" opacity="0.85"/><circle cx="315" cy="195" r="1" fill="#F8F6FF" opacity="0.60"/><circle cx="444" cy="62" r="1" fill="#F8F6FF" opacity="0.89"/><circle cx="1815" cy="189" r="2.4" fill="#F8F6FF" opacity="0.03"/><circle cx="1908" cy="696" r="1" fill="#F8F6FF" opacity="0.24"/><circle cx="3" cy="177" r="1" fill="#F8F6FF" opacity="0.55"/><circle cx="213" cy="628" r="1" fill="#F8F6FF" opacity="0.93"/><circle cx="468" cy="31" r="1" fill="#F8F6FF" opacity="0.90"/><circle cx="569" cy="632" r="2.4" fill="#F8F6FF" opacity="0.32"/><circle cx="470" cy="278" r="1" fill="#F8F6FF" opacity="0.95"/><circle cx="1291" cy="234" r="1" fill="#F8F6FF" opacity="0.49"/><circle cx="339" cy="97" r="1" fill="#F8F6FF" opacity="0.69"/><circle cx="1499" cy="712" r="2.4" fill="#F8F6FF" opacity="0.49"/><circle cx="1381" cy="131" r="1" fill="#F8F6FF" opacity="0.40"/><circle cx="1070" cy="134" r="1" fill="#F8F6FF" opacity="0.62"/><circle cx="630" cy="678" r="1" fill="#F8F6FF" opacity="0.18"/><circle cx="451" cy="84" r="1" fill="#F8F6FF" opacity="0.30"/><circle cx="1245" cy="637" r="1" fill="#F8F6FF" opacity="0.91"/><circle cx="306" cy="83" r="1" fill="#F8F6FF" opacity="0.12"/><circle cx="402" cy="225" r="1" fill="#F8F6FF" opacity="0.26"/><circle cx="1783" cy="2" r="2.4" fill="#F8F6FF" opacity="0.04"/><circle cx="664" cy="659" r="1" fill="#F8F6FF" opacity="0.68"/><circle cx="1095" cy="7" r="1" fill="#F8F6FF" opacity="0.22"/><circle cx="1052" cy="38" r="1" fill="#F8F6FF" opacity="0.84"/><circle cx="560" cy="109" r="1" fill="#F8F6FF" opacity="0.39"/><circle cx="1406" cy="624" r="2.4" fill="#F8F6FF" opacity="0.62"/><circle cx="1797" cy="16" r="1" fill="#F8F6FF" opacity="0.41"/><circle cx="879" cy="221" r="1" fill="#F8F6FF" opacity="0.37"/><circle cx="1674" cy="323" r="2.4" fill="#F8F6FF" opacity="0.01"/><circle cx="171" cy="259" r="1" fill="#F8F6FF" opacity="0.69"/><circle cx="1707" cy="492" r="1" fill="#F8F6FF" opacity="0.64"/><circle cx="403" cy="257" r="1" fill="#F8F6FF" opacity="0.62"/><circle cx="463" cy="263" r="1" fill="#F8F6FF" opacity="0.21"/><circle cx="1096" cy="198" r="1" fill="#F8F6FF" opacity="0.18"/><circle cx="252" cy="555" r="1" fill="#F8F6FF" opacity="0.11"/><circle cx="1203" cy="216" r="2.4" fill="#F8F6FF" opacity="0.10"/><circle cx="810" cy="723" r="1" fill="#F8F6FF" opacity="0.61"/><circle cx="934" cy="614" r="1" fill="#F8F6FF" opacity="0.47"/><circle cx="1710" cy="24" r="1" fill="#F8F6FF" opacity="0.33"/><circle cx="66" cy="467" r="1" fill="#F8F6FF" opacity="0.47"/><circle cx="185" cy="202" r="1" fill="#F8F6FF" opacity="0.56"/><circle cx="404" cy="623" r="2.4" fill="#F8F6FF" opacity="0.99"/><circle cx="507" cy="184" r="1" fill="#F8F6FF" opacity="0.41"/><circle cx="1692" cy="85" r="1" fill="#F8F6FF" opacity="0.15"/><circle cx="1167" cy="121" r="1" fill="#F8F6FF" opacity="0.86"/><circle cx="116" cy="653" r="1" fill="#F8F6FF" opacity="0.88"/><circle cx="1878" cy="696" r="1" fill="#F8F6FF" opacity="0.16"/><circle cx="1035" cy="635" r="1" fill="#F8F6FF" opacity="0.28"/><circle cx="1801" cy="78" r="2.4" fill="#F8F6FF" opacity="0.43"/><circle cx="1079" cy="622" r="1" fill="#F8F6FF" opacity="0.08"/><circle cx="641" cy="100" r="1" fill="#F8F6FF" opacity="0.51"/><circle cx="1365" cy="691" r="1" fill="#F8F6FF" opacity="0.48"/><circle cx="1069" cy="290" r="1" fill="#F8F6FF" opacity="0.37"/><circle cx="996" cy="217" r="1" fill="#F8F6FF" opacity="0.98"/><circle cx="1554" cy="46" r="1" fill="#F8F6FF" opacity="0.85"/><circle cx="361" cy="610" r="1" fill="#F8F6FF" opacity="0.49"/><circle cx="1596" cy="697" r="2.4" fill="#F8F6FF" opacity="0.17"/><circle cx="1883" cy="546" r="1" fill="#F8F6FF" opacity="0.07"/><circle cx="218" cy="515" r="1" fill="#F8F6FF" opacity="0.75"/><circle cx="1610" cy="54" r="1" fill="#F8F6FF" opacity="0.88"/><circle cx="277" cy="64" r="1" fill="#F8F6FF" opacity="0.91"/><circle cx="1471" cy="172" r="1" fill="#F8F6FF" opacity="0.48"/><circle cx="852" cy="628" r="1" fill="#F8F6FF" opacity="0.74"/><circle cx="1746" cy="288" r="1" fill="#F8F6FF" opacity="0.25"/><circle cx="1616" cy="41" r="1" fill="#F8F6FF" opacity="0.05"/><circle cx="780" cy="137" r="1" fill="#F8F6FF" opacity="0.73"/><circle cx="1879" cy="655" r="1" fill="#F8F6FF" opacity="0.93"/><circle cx="1555" cy="59" r="1" fill="#F8F6FF" opacity="0.58"/><circle cx="1778" cy="698" r="1" fill="#F8F6FF" opacity="0.10"/><circle cx="1610" cy="652" r="1" fill="#F8F6FF" opacity="0.44"/><circle cx="388" cy="233" r="1" fill="#F8F6FF" opacity="0.33"/><circle cx="703" cy="35" r="1" fill="#F8F6FF" opacity="0.84"/><circle cx="215" cy="300" r="1" fill="#F8F6FF" opacity="0.75"/><circle cx="1091" cy="621" r="1" fill="#F8F6FF" opacity="0.98"/><circle cx="142" cy="244" r="2.4" fill="#F8F6FF" opacity="0.84"/><circle cx="786" cy="175" r="1" fill="#F8F6FF" opacity="0.88"/><circle cx="1760" cy="203" r="1" fill="#F8F6FF" opacity="0.16"/><circle cx="1197" cy="645" r="1" fill="#F8F6FF" opacity="0.62"/><circle cx="1509" cy="28" r="1" fill="#F8F6FF" opacity="0.99"/><circle cx="445" cy="279" r="1" fill="#F8F6FF" opacity="0.39"/><circle cx="1166" cy="674" r="1" fill="#F8F6FF" opacity="0.12"/><circle cx="981" cy="111" r="1" fill="#F8F6FF" opacity="0.60"/><circle cx="1590" cy="648" r="1" fill="#F8F6FF" opacity="0.81"/><circle cx="1919" cy="645" r="1" fill="#F8F6FF" opacity="0.13"/><circle cx="1455" cy="658" r="1" fill="#F8F6FF" opacity="0.91"/><circle cx="593" cy="259" r="2.4" fill="#F8F6FF" opacity="0.28"/><circle cx="249" cy="139" r="1" fill="#F8F6FF" opacity="0.41"/><circle cx="1181" cy="155" r="1" fill="#F8F6FF" opacity="0.25"/><circle cx="159" cy="2" r="1" fill="#F8F6FF" opacity="0.91"/><circle cx="1729" cy="643" r="1" fill="#F8F6FF" opacity="0.86"/><circle cx="110" cy="37" r="1" fill="#F8F6FF" opacity="0.42"/><circle cx="1920" cy="567" r="1" fill="#F8F6FF" opacity="0.53"/><circle cx="406" cy="646" r="1" fill="#F8F6FF" opacity="0.04"/><circle cx="1772" cy="307" r="1" fill="#F8F6FF" opacity="0.40"/><circle cx="1" cy="491" r="1" fill="#F8F6FF" opacity="0.07"/><circle cx="394" cy="2" r="2.4" fill="#F8F6FF" opacity="0.54"/><circle cx="542" cy="232" r="1" fill="#F8F6FF" opacity="0.66"/><circle cx="858" cy="89" r="1" fill="#F8F6FF" opacity="0.07"/><circle cx="1639" cy="231" r="1" fill="#F8F6FF" opacity="0.73"/><circle cx="852" cy="33" r="2.4" fill="#F8F6FF" opacity="0.65"/><circle cx="902" cy="148" r="1" fill="#F8F6FF" opacity="0.36"/><circle cx="1348" cy="217" r="1" fill="#F8F6FF" opacity="0.11"/><circle cx="179" cy="387" r="1" fill="#F8F6FF" opacity="0.18"/><circle cx="514" cy="286" r="1" fill="#F8F6FF" opacity="0.36"/><circle cx="222" cy="552" r="1" fill="#F8F6FF" opacity="0.86"/><circle cx="901" cy="244" r="2.4" fill="#F8F6FF" opacity="0.76"/><circle cx="836" cy="198" r="1" fill="#F8F6FF" opacity="0.60"/><circle cx="50" cy="121" r="1" fill="#F8F6FF" opacity="0.41"/><circle cx="1671" cy="436" r="1" fill="#F8F6FF" opacity="0.76"/><circle cx="305" cy="123" r="1" fill="#F8F6FF" opacity="0.83"/><circle cx="1610" cy="198" r="1" fill="#F8F6FF" opacity="0.68"/><circle cx="1012" cy="730" r="2.4" fill="#F8F6FF" opacity="0.59"/><circle cx="217" cy="66" r="1" fill="#F8F6FF" opacity="0.82"/><circle cx="1484" cy="199" r="1" fill="#F8F6FF" opacity="0.64"/><circle cx="959" cy="225" r="1" fill="#F8F6FF" opacity="0.69"/><circle cx="1420" cy="232" r="1" fill="#F8F6FF" opacity="0.36"/><circle cx="1675" cy="574" r="1" fill="#F8F6FF" opacity="0.72"/><circle cx="82" cy="597" r="1" fill="#F8F6FF" opacity="0.20"/><circle cx="597" cy="87" r="1" fill="#F8F6FF" opacity="0.99"/><circle cx="382" cy="150" r="1" fill="#F8F6FF" opacity="0.66"/><circle cx="399" cy="212" r="1" fill="#F8F6FF" opacity="0.32"/><circle cx="284" cy="235" r="2.4" fill="#F8F6FF" opacity="0.43"/><circle cx="890" cy="671" r="1" fill="#F8F6FF" opacity="0.21"/><circle cx="808" cy="625" r="1" fill="#F8F6FF" opacity="0.86"/><circle cx="178" cy="489" r="1" fill="#F8F6FF" opacity="0.00"/><circle cx="610" cy="226" r="1" fill="#F8F6FF" opacity="0.31"/><circle cx="1628" cy="31" r="2.4" fill="#F8F6FF" opacity="0.37"/><circle cx="224" cy="241" r="1" fill="#F8F6FF" opacity="0.02"/><circle cx="358" cy="176" r="1" fill="#F8F6FF" opacity="0.26"/><circle cx="282" cy="578" r="1" fill="#F8F6FF" opacity="0.78"/><circle cx="58" cy="643" r="1" fill="#F8F6FF" opacity="0.13"/><circle cx="1562" cy="26" r="1" fill="#F8F6FF" opacity="0.59"/><circle cx="1904" cy="218" r="2.4" fill="#F8F6FF" opacity="0.40"/><circle cx="865" cy="641" r="1" fill="#F8F6FF" opacity="0.60"/><circle cx="893" cy="254" r="1" fill="#F8F6FF" opacity="0.20"/><circle cx="188" cy="20" r="1" fill="#F8F6FF" opacity="0.01"/><circle cx="1465" cy="177" r="1" fill="#F8F6FF" opacity="0.32"/><circle cx="1894" cy="357" r="1" fill="#F8F6FF" opacity="0.83"/><circle cx="1229" cy="698" r="1" fill="#F8F6FF" opacity="0.64"/><circle cx="188" cy="76" r="1" fill="#F8F6FF" opacity="0.07"/><circle cx="770" cy="26" r="1" fill="#F8F6FF" opacity="0.35"/><circle cx="1683" cy="173" r="1" fill="#F8F6FF" opacity="0.75"/><circle cx="1443" cy="58" r="1" fill="#F8F6FF" opacity="0.85"/><circle cx="1896" cy="39" r="1" fill="#F8F6FF" opacity="0.77"/><circle cx="1817" cy="249" r="1" fill="#F8F6FF" opacity="0.76"/><circle cx="1282" cy="671" r="2.4" fill="#F8F6FF" opacity="0.75"/><circle cx="89" cy="234" r="1" fill="#F8F6FF" opacity="0.87"/><circle cx="635" cy="679" r="1" fill="#F8F6FF" opacity="0.66"/><circle cx="295" cy="245" r="1" fill="#F8F6FF" opacity="0.78"/><circle cx="720" cy="242" r="1" fill="#F8F6FF" opacity="0.62"/><circle cx="1280" cy="169" r="1" fill="#F8F6FF" opacity="0.92"/><circle cx="298" cy="341" r="2.4" fill="#F8F6FF" opacity="0.24"/><circle cx="1737" cy="322" r="1" fill="#F8F6FF" opacity="0.86"/><circle cx="382" cy="209" r="1" fill="#F8F6FF" opacity="0.41"/><circle cx="196" cy="363" r="2.4" fill="#F8F6FF" opacity="0.85"/><circle cx="1291" cy="611" r="1" fill="#F8F6FF" opacity="0.11"/><circle cx="579" cy="210" r="1" fill="#F8F6FF" opacity="0.05"/><circle cx="334" cy="231" r="1" fill="#F8F6FF" opacity="0.73"/><circle cx="673" cy="31" r="1" fill="#F8F6FF" opacity="0.24"/><circle cx="849" cy="640" r="1" fill="#F8F6FF" opacity="0.85"/><circle cx="1906" cy="250" r="1" fill="#F8F6FF" opacity="0.47"/><circle cx="1878" cy="86" r="2.4" fill="#F8F6FF" opacity="0.70"/><circle cx="7" cy="427" r="1" fill="#F8F6FF" opacity="0.60"/><circle cx="498" cy="142" r="1" fill="#F8F6FF" opacity="0.31"/><circle cx="1586" cy="639" r="1" fill="#F8F6FF" opacity="0.95"/><circle cx="104" cy="383" r="1" fill="#F8F6FF" opacity="0.80"/><circle cx="1855" cy="544" r="1" fill="#F8F6FF" opacity="0.26"/><circle cx="1218" cy="223" r="2.4" fill="#F8F6FF" opacity="0.45"/><circle cx="597" cy="619" r="1" fill="#F8F6FF" opacity="0.10"/><circle cx="1838" cy="385" r="1" fill="#F8F6FF" opacity="0.14"/><circle cx="1038" cy="4" r="1" fill="#F8F6FF" opacity="0.36"/><circle cx="1173" cy="123" r="1" fill="#F8F6FF" opacity="0.20"/><circle cx="1526" cy="732" r="1" fill="#F8F6FF" opacity="0.69"/><circle cx="1209" cy="280" r="1" fill="#F8F6FF" opacity="0.45"/><circle cx="1116" cy="108" r="2.4" fill="#F8F6FF" opacity="0.90"/><circle cx="1486" cy="711" r="1" fill="#F8F6FF" opacity="0.77"/><circle cx="1675" cy="265" r="1" fill="#F8F6FF" opacity="0.84"/><circle cx="1907" cy="643" r="1" fill="#F8F6FF" opacity="0.17"/><circle cx="1837" cy="196" r="1" fill="#F8F6FF" opacity="0.15"/><circle cx="1570" cy="663" r="1" fill="#F8F6FF" opacity="0.65"/><circle cx="222" cy="625" r="1" fill="#F8F6FF" opacity="0.40"/><circle cx="1378" cy="684" r="1" fill="#F8F6FF" opacity="0.77"/><circle cx="1855" cy="120" r="1" fill="#F8F6FF" opacity="0.06"/><circle cx="37" cy="406" r="1" fill="#F8F6FF" opacity="0.39"/><circle cx="103" cy="185" r="2.4" fill="#F8F6FF" opacity="0.86"/><path d="M-30 510 Q720 935 1960 195" fill="none" stroke="#A9CDFF" stroke-width="1.4" opacity="0.24"/><path d="M-30 526 Q720 968 1960 217" fill="none" stroke="#A9CDFF" stroke-width="1.4" opacity="0.19999999999999998"/><path d="M-30 542 Q720 1001 1960 239" fill="none" stroke="#A9CDFF" stroke-width="1.4" opacity="0.15999999999999998"/><path d="M-30 558 Q720 1034 1960 261" fill="none" stroke="#A9CDFF" stroke-width="1.4" opacity="0.12"/><path d="M545 897h63" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.07"/><path d="M177 939h7" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.22"/><path d="M1692 1055h51" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M217 750h49" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M764 788h28" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.18"/><path d="M1700 750h81" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M1311 909h81" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M1860 849h40" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.00"/><path d="M1539 850h26" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.16"/><path d="M1018 990h36" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.16"/><path d="M153 852h27" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.12"/><path d="M969 789h20" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.09"/><path d="M381 783h17" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M103 1039h30" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.12"/><path d="M264 920h16" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M1744 784h61" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.25"/><path d="M596 971h86" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M1169 979h89" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.21"/><path d="M757 1019h72" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M147 750h49" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M1749 773h97" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.19"/><path d="M375 834h100" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.24"/><path d="M1205 797h7" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.20"/><path d="M976 873h18" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.03"/><path d="M1381 898h96" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M1738 780h88" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M495 750h95" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M404 774h94" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.28"/><path d="M584 944h18" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.00"/><path d="M1311 799h83" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M1372 820h58" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.08"/><path d="M966 789h49" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.05"/><path d="M673 751h102" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M681 817h56" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.12"/><path d="M1402 923h70" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.06"/><path d="M1622 1034h88" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M992 756h7" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.01"/><path d="M489 978h47" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.16"/><path d="M1200 1067h102" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.01"/><path d="M307 949h10" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M924 827h77" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.23"/><path d="M1605 754h11" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M1163 823h55" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.08"/><path d="M1292 751h7" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M868 1079h62" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.27"/><path d="M793 896h7" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.16"/><path d="M1670 775h85" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.00"/><path d="M1548 887h14" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.17"/><path d="M133 783h35" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M1684 818h33" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M374 773h49" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M738 1035h67" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.10"/><path d="M1588 784h62" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.22"/><path d="M1869 1006h32" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M652 862h97" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M318 823h42" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.04"/><path d="M98 982h93" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M1579 939h27" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.15"/><path d="M504 1063h30" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.18"/><path d="M1054 765h98" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.21"/><path d="M1740 809h65" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.16"/><path d="M1141 807h103" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M903 830h76" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.04"/><path d="M1445 756h24" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.21"/><path d="M533 1004h34" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.06"/><path d="M1243 779h53" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.17"/><path d="M1723 1035h9" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.18"/><path d="M861 752h40" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.25"/><path d="M1446 1001h34" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M1602 752h68" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M1573 832h70" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M282 831h78" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M720 1046h88" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.06"/><path d="M146 779h67" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M296 778h10" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.12"/><path d="M1359 766h36" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.19"/><path d="M287 765h45" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.21"/><path d="M752 1034h43" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M239 752h91" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M332 764h36" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M667 887h81" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M944 753h58" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.19"/><path d="M1122 896h65" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.12"/><path d="M1731 953h6" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M628 906h45" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.01"/><path d="M467 866h59" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M862 751h92" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.03"/><path d="M799 808h103" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M1889 751h9" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.04"/><path d="M1848 928h89" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M84 1077h103" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M1854 955h71" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.19"/><path d="M764 813h45" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.01"/><path d="M341 824h18" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.19"/><path d="M1293 792h79" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M1889 832h93" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.21"/><path d="M1266 761h82" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M918 793h87" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.04"/><path d="M468 884h41" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M1665 753h100" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M195 839h87" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M1386 971h101" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M1018 937h19" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.04"/><path d="M1788 893h91" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.25"/><path d="M1488 770h79" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.24"/><path d="M140 751h88" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M347 1003h80" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M1864 797h19" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M1405 751h9" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M1200 809h67" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M422 774h66" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.07"/><path d="M390 774h52" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.19"/><path d="M191 750h79" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.19"/><path d="M1264 753h7" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.10"/><path d="M618 909h53" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M1015 916h38" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.12"/><path d="M214 772h35" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M660 831h6" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M1710 891h74" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M1410 750h9" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M1109 1080h67" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.10"/><path d="M1271 876h63" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.08"/><path d="M1620 1039h69" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.04"/><path d="M139 971h29" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.22"/><path d="M715 905h44" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M255 936h55" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.12"/><path d="M1684 753h13" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.25"/><path d="M940 1010h39" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.02"/><path d="M245 1039h99" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M1676 852h68" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M122 800h16" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.22"/><path d="M796 789h69" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.06"/><path d="M1538 820h13" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M145 759h40" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.25"/><path d="M1404 830h46" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M774 906h44" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M1159 979h59" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M1020 795h8" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.08"/><path d="M1499 750h73" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.24"/><path d="M897 787h80" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.02"/><path d="M115 956h19" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M1028 795h78" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.01"/><path d="M331 757h51" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.25"/><path d="M969 750h35" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.11"/><path d="M929 954h49" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.23"/><path d="M911 941h50" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.07"/><path d="M1465 759h28" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.18"/><path d="M1880 756h59" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M291 765h69" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.04"/><path d="M1114 1066h17" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M1777 842h32" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.24"/><path d="M151 833h39" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.19"/><path d="M1123 1074h55" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.28"/><path d="M343 776h30" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.10"/><path d="M816 895h21" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.25"/><path d="M1867 992h73" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.25"/><path d="M488 983h37" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.04"/><path d="M590 751h15" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.16"/><path d="M1624 936h12" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M1249 1039h11" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M1216 881h44" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.07"/><path d="M39 780h97" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M291 989h12" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M1465 769h72" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M833 796h41" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.16"/><path d="M891 895h40" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.26"/><path d="M1504 1040h70" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.18"/><path d="M1441 988h15" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M184 762h54" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M904 926h79" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.26"/><path d="M502 920h71" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M1736 864h39" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M1418 994h71" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M1636 1043h101" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M1900 755h21" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.27"/><path d="M359 750h30" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.03"/><path d="M188 762h46" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M840 786h95" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.15"/><path d="M1598 1031h35" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.17"/><path d="M1301 936h35" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M1711 779h97" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.19"/><path d="M685 864h91" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.24"/><path d="M959 894h70" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.24"/><path d="M86 914h95" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.22"/><path d="M71 788h46" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.06"/><path d="M1530 1076h94" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.08"/><path d="M187 1059h10" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.20"/><path d="M431 858h80" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M1034 787h71" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.08"/><path d="M1731 750h88" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.00"/><path d="M1609 783h45" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.10"/><path d="M223 862h37" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.08"/><path d="M666 764h58" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.04"/><path d="M1719 956h76" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.06"/><path d="M979 752h14" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.27"/><path d="M1108 918h55" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.24"/><path d="M1767 821h46" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.22"/><path d="M340 969h81" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M821 925h29" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.08"/><path d="M524 853h77" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M813 868h81" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.24"/><path d="M1803 1064h14" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.22"/><path d="M937 759h47" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.22"/><path d="M1089 945h8" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.07"/><path d="M759 907h85" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M999 926h62" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.11"/><path d="M517 1066h37" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M843 756h15" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.22"/><path d="M985 839h92" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.01"/><path d="M201 831h81" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M876 830h41" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.17"/><path d="M1203 990h54" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M972 786h52" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.01"/><path d="M1475 956h62" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M31 830h36" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.20"/><path d="M1643 894h81" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.28"/><path d="M1034 842h6" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.04"/><path d="M832 834h49" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.25"/><path d="M68 750h76" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M1339 1008h44" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M803 832h59" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.01"/><path d="M1295 758h73" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.01"/><path d="M973 904h98" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.07"/><path d="M1639 870h34" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.04"/><path d="M407 750h61" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M1113 1018h73" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.21"/><path d="M1026 1042h95" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.10"/><path d="M819 874h99" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M1715 803h85" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.07"/><path d="M710 756h12" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.25"/><path d="M1309 759h44" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.20"/><path d="M1869 762h14" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.18"/><path d="M1444 963h9" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.11"/><path d="M793 901h58" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.21"/><path d="M1276 1070h66" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.14"/><path d="M448 912h5" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.28"/><path d="M652 763h68" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.01"/><path d="M232 888h53" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.21"/><path d="M993 755h43" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.20"/><path d="M191 1047h88" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.07"/><path d="M1792 750h56" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M1409 750h43" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.23"/><path d="M477 914h32" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.01"/><path d="M189 758h101" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.10"/><path d="M1799 817h77" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M1835 973h68" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.15"/><path d="M1612 760h55" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.20"/><path d="M1888 862h97" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.15"/><path d="M169 868h25" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.08"/><path d="M204 1058h27" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.13"/><path d="M1109 813h15" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M122 854h75" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M981 1044h26" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.28"/><path d="M125 868h7" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.20"/><path d="M553 753h69" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.16"/><path d="M1245 778h16" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.12"/><path d="M1454 1048h66" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.24"/><path d="M1120 752h91" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.17"/><path d="M1217 969h98" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.10"/><path d="M1521 782h12" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.20"/><path d="M963 754h67" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.07"/><path d="M1133 946h59" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/><path d="M315 1024h85" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M1171 913h16" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.01"/><path d="M693 789h94" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.09"/><path d="M1348 782h76" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.26"/><path d="M1002 1063h95" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.24"/><path d="M1346 975h17" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.02"/><path d="M971 984h89" fill="none" stroke="#FFB9D9" stroke-width="1.5" opacity="0.07"/><path d="M385 950h74" fill="none" stroke="#A9CDFF" stroke-width="1.5" opacity="0.05"/></svg></div>
+      <svg id="guides" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" style="display:none">
+        <g fill="none" stroke="#A9CDFF" stroke-width="1.5" stroke-dasharray="7 9" opacity="0.55">
+          <rect x="297" y="341" width="1326" height="305" rx="42" />
+          <rect x="500" y="430" width="920" height="160" rx="10" />
+        </g>
+        <g stroke="#FFB9D9" stroke-width="1.5" opacity="0.85">
+          <path d="M936 646h48M960 622v48" />
+          <path d="M936 768h48M960 744v48" />
+          <path d="M557 493h48M581 469v48" />
+        </g>
+        <g font-family="monospace" font-size="19" fill="#A9CDFF" opacity="0.85">
+          <text x="305" y="326">消息框 297,341 · 1326×305</text>
+          <text x="508" y="416">组合标 500,430 · 920×160</text>
+          <text x="1004" y="640">星位 960,646</text>
+          <text x="1004" y="812">波心 960,768</text>
+          <text x="620" y="486">标志星 581,493</text>
+        </g>
+      </svg>
+      <svg id="fx" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </section>
+  <aside id="panel">
+    <div class="group">
+      <h2>时间轴</h2>
+      <div class="transport">
+        <button id="play" aria-pressed="false">▶ 播放</button>
+        <input id="frame-slider" type="range" min="0" max="449" step="1" value="0" />
+        <label>帧 <input id="frame-input" type="number" min="0" max="449" value="0" /></label>
+      </div>
+    </div>
+    <div class="group">
+      <h2>关键帧</h2>
+      <div class="chips">
+        <button data-frame="0">0</button>
+        <button data-frame="60">60</button>
+        <button data-frame="96">96</button>
+        <button data-frame="120">120</button>
+        <button data-frame="201">201</button>
+        <button data-frame="245">245</button>
+        <button data-frame="270">270</button>
+        <button data-frame="299">299</button>
+        <button data-frame="330">330</button>
+        <button data-frame="359">359</button>
+        <button data-frame="408">408</button>
+      </div>
+    </div>
+    <div class="group">
+      <h2>图层</h2>
+      <div class="toggles">
+        <label><input type="checkbox" data-layer="sky" checked /> 深夜底图</label>
+        <label><input type="checkbox" data-layer="guides" /> 构图参考线</label>
+        <label><input type="checkbox" data-layer="star" checked /> 星点与光晕</label>
+        <label><input type="checkbox" data-layer="rings" checked /> 水纹</label>
+        <label><input type="checkbox" data-layer="particles" checked /> 星屑粒子</label>
+      </div>
+    </div>
+    <div class="group">
+      <h2>当前帧</h2>
+      <div id="readout"></div>
+    </div>
+    <div class="group">
+      <h2>导演稿核对点</h2>
+      <table>
+        <thead><tr><th>帧</th><th>应为</th></tr></thead>
+        <tbody>
+          <tr><td>60</td><td>星点 (960,646)，亮度 1，无水纹</td></tr>
+          <tr><td>120</td><td>星点 (960,768)，水纹半径 0，透明度 0</td></tr>
+          <tr><td>201</td><td>水纹 685，四圈比例 1 / 0.73 / 0.42 / 0.18</td></tr>
+          <tr><td>299</td><td>星点 (581,493)，亮度 0</td></tr>
+          <tr><td>330</td><td>水纹 273，四圈满透明度</td></tr>
+          <tr><td>359</td><td>水纹归零，组件完全透明</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="footnote">
+      预览由 build-preview.mjs 生成，内联 assets/brand/sky.svg 作为底图。
+      核对帧值请运行 <code>node --test video/src/effects/MemoryRipple.test.mjs</code>。
+      加 <code>?clean=1</code> 可隐藏界面，仅保留 1920×1080 画面。
+    </p>
+  </aside>
+</main>
+<script type="module">
+/**
+ * MemoryRipple · 记忆星光与水纹（纯数学核心）
+ *
+ * 输入绝对帧 frame（0–449）与固定随机种子 seed，输出可直接绘制的场景数据。
+ * 不读取时间、窗口或任何外部状态；同参数永远得到同一结果。
+ *
+ * 时间轴（依据 storyboards/teaser.md 导演稿 v1）：
+ *   0–17     星光渐亮，停在消息框下沿 (960, 646)
+ *   18–95    停住，让观众读完第一句
+ *   96–120   平方曲线加速下坠，落到水面 (960, 768)
+ *   120–201  水纹半径 0 → 685，减速增长；246–269 星光变暗
+ *   201–245  水纹保持 685
+ *   245–330  水纹平滑收至 273
+ *   270–299  星点沿二次贝塞尔（控制点 730,720）飞至组合标星位 (581, 493)，末六帧隐去
+ *   330–359  水纹收至 0 并淡出，359 帧彻底消失
+ *   360+     组件完全透明
+ *
+ * 坐标、颜色与尺寸均取自 assets/brand/tokens.json 与 assets/brand/README.md。
+ */
+
+                                 
+                    
+                
+                       
+               
+  
+
+const MEMORY_RIPPLE_WIDTH = 1920;
+const MEMORY_RIPPLE_HEIGHT = 1080;
+const MEMORY_RIPPLE_FRAME_COUNT = 450;
+
+/** 星点停在消息框下沿的位置 */
+const STAR_PATH = "M0 -37 Q3 -4 29 0 Q3 4 0 37 Q-3 4 -29 0 Q-3 -4 0 -37";
+const STAR_REST = { x: 960, y: 646 }         ;
+/** 触水点，也是水纹的波心 */
+const IMPACT = { x: 960, y: 768 }         ;
+/** 组合标 lockup.svg 中粉色四角星的中心 */
+const LOCKUP_STAR = { x: 581, y: 493 }         ;
+/** 270–299 帧飞行弧线的二次贝塞尔控制点 */
+const FLIGHT_CONTROL = { x: 730, y: 720 }         ;
+
+/** 四圈水纹的横半径比例，外 → 内 */
+const RING_RATIOS = [1, 0.73, 0.42, 0.18]         ;
+/** 外 → 内冰蓝、粉色交替 */
+const RING_COLORS = ["#A9CDFF", "#FFB9D9", "#A9CDFF", "#FFB9D9"]         ;
+const RING_WIDTHS = [2, 3, 4, 5]         ;
+const RING_OPACITIES = [0.3, 0.48, 0.66, 0.84]         ;
+/** 纵半径 = 横半径 × 0.135，贴合水面透视 */
+const RING_ASPECT = 0.135;
+/** 201 帧水纹最外圈半径 */
+const MAX_RING_RADIUS = 685;
+/** 330 帧水纹最外圈半径 */
+const SETTLE_RING_RADIUS = 273;
+
+/** 星光光晕的两层半径（外层 / 内层） */
+const HALO_RADII = { outer: 125, inner: 44 }         ;
+
+                                             
+
+                                 
+                 
+                  
+                                
+                    
+  
+
+                         
+                
+             
+             
+                
+                      
+                  
+  
+
+                                
+            
+                
+                  
+  
+
+                                 
+                
+               
+                                  
+                     
+                  
+                     
+                        
+  
+
+                                        
+                     
+                         
+                     
+                        
+  
+
+const EPSILON = 0.0005;
+
+const clamp = (value        , min        , max        )         =>
+  Math.min(max, Math.max(min, value));
+
+const lerp = (from        , to        , t        )         => from + (to - from) * t;
+
+const smoothstep = (t        )         => {
+  const x = clamp(t, 0, 1);
+  return x * x * (3 - 2 * x);
+};
+
+const smootherstep = (t        )         => {
+  const x = clamp(t, 0, 1);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+};
+
+const easeOutQuad = (t        )         => {
+  const x = clamp(t, 0, 1);
+  return 1 - (1 - x) * (1 - x);
+};
+
+/** 二次贝塞尔曲线上的一点 */
+const quadraticBezier = (p0       , p1       , p2       , t        )        => {
+  const u = 1 - t;
+  return {
+    x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+    y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+  };
+};
+
+/** 确定性伪随机数生成器（mulberry32），保证同一种子复现同一画面 */
+const createRandom = (seed        )                 => {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const normalizeFrame = (frame        )         => clamp(frame, 0, MEMORY_RIPPLE_FRAME_COUNT - 1);
+
+/** 星点整体亮度 */
+const starOpacityAt = (frame        )         => {
+  const f = normalizeFrame(frame);
+  if (f >= 300) return 0;
+  if (f <= 17) return smoothstep(f / 17);
+  if (f <= 245) return 1;
+  if (f <= 269) return lerp(1, 0.55, smoothstep((f - 246) / 23));
+  if (f <= 293) return 0.55;
+  return lerp(0.55, 0, smoothstep((f - 294) / 5));
+};
+
+/** 星点位置：停留 → 平方曲线下坠 → 水面 → 贝塞尔飞行 */
+const starPositionAt = (frame        )        => {
+  const f = normalizeFrame(frame);
+  if (f <= 95) return { x: STAR_REST.x, y: STAR_REST.y };
+  if (f <= 120) {
+    const t = clamp((f - 96) / 24, 0, 1);
+    return { x: STAR_REST.x, y: lerp(STAR_REST.y, IMPACT.y, t * t) };
+  }
+  if (f <= 269) return { x: IMPACT.x, y: IMPACT.y };
+  const t = clamp((f - 270) / 29, 0, 1);
+  return quadraticBezier(IMPACT, FLIGHT_CONTROL, LOCKUP_STAR, t);
+};
+
+const starStateAt = (frame        )            => ({
+  ...starPositionAt(frame),
+  opacity: starOpacityAt(frame),
+  haloScale: lerp(0.72, 1, smoothstep(normalizeFrame(frame) / 17)),
+});
+
+/** 水纹最外圈半径 */
+const rippleRadiusAt = (frame        )         => {
+  const f = normalizeFrame(frame);
+  if (f < 120 || f >= 359) return 0;
+  if (f <= 201) return MAX_RING_RADIUS * easeOutQuad((f - 120) / 81);
+  if (f <= 245) return MAX_RING_RADIUS;
+  if (f <= 330) {
+    return lerp(MAX_RING_RADIUS, SETTLE_RING_RADIUS, smootherstep((f - 245) / 85));
+  }
+  return SETTLE_RING_RADIUS * (1 - (f - 330) / 29);
+};
+
+/** 水纹整体不透明度系数 */
+const rippleOpacityAt = (frame        )         => {
+  const f = normalizeFrame(frame);
+  if (f < 120 || f >= 359) return 0;
+  if (f <= 201) return easeOutQuad((f - 120) / 81);
+  if (f <= 330) return 1;
+  return 1 - smootherstep((f - 330) / 29);
+};
+
+/** 四圈水纹；不可见的圈仍会返回，opacity 为 0 */
+const ringsAt = (frame        )              => {
+  const radius = rippleRadiusAt(frame);
+  const fade = rippleOpacityAt(frame);
+  return RING_RATIOS.map((ratio, index) => {
+    const rx = radius * ratio;
+    return {
+      ratio,
+      rx,
+      ry: rx * RING_ASPECT,
+      color: RING_COLORS[index],
+      strokeWidth: RING_WIDTHS[index],
+      opacity: RING_OPACITIES[index] * fade,
+    };
+  });
+};
+
+const MOTE_COUNT = 14;
+const MOTE_COLORS = ["#F8F6FF", "#FFB9D9", "#A9CDFF"]         ;
+
+/** 环绕星点的微尘：缓慢漂移、呼吸闪烁，属于星点与光晕的一部分 */
+const motesAt = (frame        , star           , seed        )             => {
+  if (star.opacity <= 0) return [];
+  const random = createRandom(seed * 7919 + 13);
+  const motes             = [];
+  for (let index = 0; index < MOTE_COUNT; index += 1) {
+    const angle0 = random() * Math.PI * 2;
+    const distance = lerp(30, 92, random());
+    const radius = lerp(0.8, 1.6, random());
+    const phase = random() * Math.PI * 2;
+    const twinkleSpeed = lerp(0.045, 0.11, random());
+    const drift = lerp(0.0015, 0.005, random());
+    const baseOpacity = lerp(0.12, 0.28, random());
+    const angle = angle0 + drift * frame;
+    const twinkle = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(phase + twinkleSpeed * frame));
+    motes.push({
+      x: star.x + Math.cos(angle) * distance,
+      y: star.y + Math.sin(angle) * distance,
+      r: radius,
+      color: MOTE_COLORS[index % MOTE_COLORS.length],
+      opacity: star.opacity * baseOpacity * twinkle,
+    });
+  }
+  return motes;
+};
+
+/** 96–120 帧下坠时拖在身后的星屑 */
+const fallTrailAt = (frame        , star           )             => {
+  if (frame < 96 || frame > 120 || star.opacity <= 0) return [];
+  const trail             = [];
+  for (let step = 1; step <= 5; step += 1) {
+    const at = frame - step;
+    if (at < 96) break;
+    const point = starPositionAt(at);
+    trail.push({
+      x: point.x,
+      y: point.y,
+      r: 2.8 - step * 0.4,
+      color: step % 2 === 0 ? "#FFB9D9" : "#F8F6FF",
+      opacity: star.opacity * (1 - step / 6) * 0.5,
+    });
+  }
+  return trail;
+};
+
+/** 270–299 帧飞行时沿弧线留下的星屑 */
+const flightTrailAt = (frame        , star           )             => {
+  if (frame < 270 || frame > 299 || star.opacity <= 0) return [];
+  const trail             = [];
+  for (let step = 1; step <= 6; step += 1) {
+    const at = frame - step;
+    if (at < 270) break;
+    const point = starPositionAt(at);
+    trail.push({
+      x: point.x,
+      y: point.y,
+      r: 2.6 - step * 0.3,
+      color: step % 2 === 0 ? "#A9CDFF" : "#FFB9D9",
+      opacity: star.opacity * (1 - step / 7) * 0.55,
+    });
+  }
+  return trail;
+};
+
+/** 120–150 帧触水时向上溅起的细小星屑，压低亮度，避免闪白 */
+const impactBurstAt = (frame        , seed        )             => {
+  if (frame < 120 || frame > 150) return [];
+  const t = (frame - 120) / 30;
+  const random = createRandom(seed * 104729 + 7);
+  const burst             = [];
+  for (let index = 0; index < 12; index += 1) {
+    const angle = lerp(-Math.PI * 0.92, -Math.PI * 0.08, random());
+    const distance = lerp(10, 58, random()) * (0.12 + 0.88 * easeOutQuad(t));
+    burst.push({
+      x: IMPACT.x + Math.cos(angle) * distance,
+      y: IMPACT.y + Math.sin(angle) * distance * 0.55,
+      r: lerp(1.1, 2.3, random()) * (1 - 0.35 * t),
+      color: index % 3 === 0 ? "#A9CDFF" : index % 3 === 1 ? "#FFB9D9" : "#F8F6FF",
+      opacity: 0.42 * (1 - t),
+    });
+  }
+  return burst;
+};
+
+const particlesAt = (frame        , star           , seed        )             => [
+  ...motesAt(frame, star, seed),
+  ...fallTrailAt(frame, star),
+  ...flightTrailAt(frame, star),
+  ...impactBurstAt(frame, seed),
+];
+
+const buildMemoryRippleScene = (frame        , seed        )                    => {
+  const f = normalizeFrame(frame);
+  const star = starStateAt(f);
+  return {
+    frame: f,
+    seed,
+    gradientId: `memory-ripple-${seed}-halo`,
+    star,
+    rings: ringsAt(f),
+    particles: particlesAt(f, star, seed),
+  };
+};
+
+/** 过滤掉透明元素，供渲染层使用 */
+const selectVisibleScene = (scene                   )                           => {
+  const star = scene.star.opacity > EPSILON ? scene.star : null;
+  return {
+    gradientId: scene.gradientId,
+    star,
+    rings: scene.rings.filter((ring) => ring.opacity > EPSILON && ring.rx > 0.05),
+    particles: scene.particles.filter((particle) => particle.opacity > EPSILON),
+  };
+};
+
+const formatNumber = (value        )         => {
+  const fixed = value.toFixed(2);
+  if (fixed.endsWith(".00")) return fixed.slice(0, -3);
+  return fixed.endsWith("0") ? fixed.slice(0, -1) : fixed;
+};
+
+                                        
+                 
+                  
+                      
+  
+
+/** 序列化为 SVG 内部标记；无可见内容时返回空字符串 */
+const memoryRippleMarkup = (
+  frame        ,
+  seed        ,
+  options                           = {},
+)         => {
+  const { star: showStar = true, rings: showRings = true, particles: showParticles = true } = options;
+  const scene = selectVisibleScene(buildMemoryRippleScene(frame, seed));
+  const star = showStar ? scene.star : null;
+  const rings = showRings ? scene.rings : [];
+  const particles = showParticles ? scene.particles : [];
+  if (star === null && rings.length === 0 && particles.length === 0) return "";
+
+  const parts           = [
+    `<defs><radialGradient id="${scene.gradientId}">`,
+    `<stop offset="0" stop-color="#FFB9D9" stop-opacity="0.66"/>`,
+    `<stop offset="1" stop-color="#AC80EE" stop-opacity="0"/>`,
+    `</radialGradient></defs>`,
+  ];
+
+  for (const ring of rings) {
+    parts.push(
+      `<ellipse cx="${IMPACT.x}" cy="${IMPACT.y}" rx="${formatNumber(ring.rx)}" ry="${formatNumber(
+        ring.ry,
+      )}" fill="none" stroke="${ring.color}" stroke-width="${formatNumber(
+        ring.strokeWidth,
+      )}" opacity="${formatNumber(ring.opacity)}"/>`,
+    );
+  }
+
+  if (star) {
+    const { x, y, opacity, haloScale } = star;
+    parts.push(
+      `<circle cx="${formatNumber(x)}" cy="${formatNumber(y)}" r="${formatNumber(
+        HALO_RADII.outer * haloScale,
+      )}" fill="url(#${scene.gradientId})" opacity="${formatNumber(0.9 * opacity)}"/>`,
+      `<circle cx="${formatNumber(x)}" cy="${formatNumber(y)}" r="${formatNumber(
+        HALO_RADII.inner * haloScale,
+      )}" fill="url(#${scene.gradientId})" opacity="${formatNumber(opacity)}"/>`,
+      `<path d="${STAR_PATH}" fill="#FFF9FD" opacity="${formatNumber(opacity)}" transform="translate(${formatNumber(x)} ${formatNumber(y)})"/>`,
+    );
+  }
+
+  for (const particle of particles) {
+    parts.push(
+      `<circle cx="${formatNumber(particle.x)}" cy="${formatNumber(particle.y)}" r="${formatNumber(
+        particle.r,
+      )}" fill="${particle.color}" opacity="${formatNumber(particle.opacity)}"/>`,
+    );
+  }
+
+  return parts.join("");
+};
+
+/** 完整的 1920×1080 透明 SVG 文档，供独立预览与帧值核对 */
+const memoryRippleSvg = (
+  frame        ,
+  seed        ,
+  options                           = {},
+)         =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${MEMORY_RIPPLE_WIDTH}" height="${MEMORY_RIPPLE_HEIGHT}" viewBox="0 0 ${MEMORY_RIPPLE_WIDTH} ${MEMORY_RIPPLE_HEIGHT}">${memoryRippleMarkup(
+    frame,
+    seed,
+    options,
+  )}</svg>`;
+
+/*
+ * MemoryRipple 独立预览播放器。
+ * 本文件由 build-preview.mjs 内联进 index.html，不能直接在浏览器中打开。
+ * 运行时依赖同作用域内的 memoryRipple 核心（memoryRippleCore.ts 剥离类型后的代码）。
+ */
+const SEED = 405;
+const TOTAL_FRAMES = 450;
+const FPS = 30;
+
+const stage = document.getElementById("stage");
+const fx = document.getElementById("fx");
+const sky = document.getElementById("sky");
+const guides = document.getElementById("guides");
+const viewport = document.getElementById("viewport");
+const slider = document.getElementById("frame-slider");
+const frameInput = document.getElementById("frame-input");
+const playButton = document.getElementById("play");
+const readout = document.getElementById("readout");
+
+const layers = { sky: true, guides: false, star: true, rings: true, particles: true };
+let frame = 0;
+let playing = false;
+let lastTime = 0;
+let carry = 0;
+let rafId = 0;
+
+const clampFrame = (value) => Math.max(0, Math.min(TOTAL_FRAMES - 1, value));
+
+function readFrameFromHash() {
+  const raw = window.location.hash.replace(/^#/, "").replace(/^frame=/, "");
+  const value = Number.parseInt(raw, 10);
+  return Number.isFinite(value) ? clampFrame(value) : 0;
+}
+
+function render() {
+  fx.innerHTML = memoryRippleMarkup(frame, SEED, {
+    star: layers.star,
+    rings: layers.rings,
+    particles: layers.particles,
+  });
+  const scene = buildMemoryRippleScene(frame, SEED);
+  const radius = rippleRadiusAt(frame);
+  const fade = rippleOpacityAt(frame);
+  const rings = scene.rings.filter((ring) => ring.opacity > 0.0005 && ring.rx > 0.05);
+
+  readout.innerHTML = [
+    `<div class="row"><span>帧</span><strong>${frame}</strong><span>/ ${TOTAL_FRAMES - 1}</span></div>`,
+    `<div class="row"><span>星点</span><strong>${scene.star.opacity > 0 ? `(${scene.star.x.toFixed(1)}, ${scene.star.y.toFixed(1)})` : "—"}</strong><span>亮度 ${scene.star.opacity.toFixed(2)}</span></div>`,
+    `<div class="row"><span>水纹</span><strong>${radius > 0 ? radius.toFixed(1) : "0"}</strong><span>系数 ${fade.toFixed(2)} · ${rings.length} 圈</span></div>`,
+    `<div class="row"><span>星屑</span><strong>${scene.particles.filter((p) => p.opacity > 0.0005).length}</strong><span>seed ${SEED}</span></div>`,
+  ].join("");
+
+  slider.value = String(frame);
+  frameInput.value = String(frame);
+  try {
+    window.history.replaceState(null, "", `#${frame}`);
+  } catch (error) {
+    /* file:// 下部分浏览器不允许改写历史，忽略即可 */
+  }
+}
+
+function setFrame(next) {
+  frame = clampFrame(Math.round(next));
+  render();
+}
+
+function tick(now) {
+  if (!playing) return;
+  if (!lastTime) lastTime = now;
+  const delta = Math.min(now - lastTime, 120);
+  lastTime = now;
+  carry += (delta * FPS) / 1000;
+  const steps = Math.floor(carry);
+  if (steps > 0) {
+    carry -= steps;
+    frame = (frame + steps) % TOTAL_FRAMES;
+    render();
+  }
+  rafId = window.requestAnimationFrame(tick);
+}
+
+function setPlaying(next) {
+  playing = next;
+  playButton.textContent = playing ? "❚❚ 暂停" : "▶ 播放";
+  playButton.setAttribute("aria-pressed", String(playing));
+  lastTime = 0;
+  carry = 0;
+  if (playing) {
+    rafId = window.requestAnimationFrame(tick);
+  } else {
+    window.cancelAnimationFrame(rafId);
+  }
+}
+
+function fitStage() {
+  const rect = viewport.getBoundingClientRect();
+  const scale = Math.min(rect.width / 1920, rect.height / 1080);
+  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+
+playButton.addEventListener("click", () => setPlaying(!playing));
+stage.addEventListener("click", () => setPlaying(!playing));
+
+slider.addEventListener("input", (event) => {
+  setPlaying(false);
+  setFrame(Number(event.target.value));
+});
+
+frameInput.addEventListener("change", (event) => {
+  setPlaying(false);
+  setFrame(Number(event.target.value));
+});
+
+for (const button of document.querySelectorAll("[data-frame]")) {
+  button.addEventListener("click", () => {
+    setPlaying(false);
+    setFrame(Number(button.dataset.frame));
+  });
+}
+
+for (const toggle of document.querySelectorAll("[data-layer]")) {
+  toggle.addEventListener("change", () => {
+    layers[toggle.dataset.layer] = toggle.checked;
+    if (toggle.dataset.layer === "sky") {
+      sky.style.display = toggle.checked ? "" : "none";
+    }
+    if (toggle.dataset.layer === "guides") {
+      guides.style.display = toggle.checked ? "" : "none";
+    }
+    render();
+  });
+}
+
+window.addEventListener("keydown", (event) => {
+  if (event.target instanceof HTMLInputElement) return;
+  if (event.code === "Space") {
+    event.preventDefault();
+    setPlaying(!playing);
+  } else if (event.code === "ArrowLeft") {
+    setPlaying(false);
+    setFrame(frame - 1);
+  } else if (event.code === "ArrowRight") {
+    setPlaying(false);
+    setFrame(frame + 1);
+  } else if (event.code === "Home") {
+    setPlaying(false);
+    setFrame(0);
+  } else if (event.code === "End") {
+    setPlaying(false);
+    setFrame(TOTAL_FRAMES - 1);
+  }
+});
+
+window.addEventListener("hashchange", () => {
+  setPlaying(false);
+  setFrame(readFrameFromHash());
+});
+
+new ResizeObserver(fitStage).observe(viewport);
+
+if (window.location.search.includes("clean")) {
+  document.body.classList.add("clean");
+}
+
+fitStage();
+setFrame(readFrameFromHash());
+
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "cyrene-teaser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cyrene Mind 宣传片 15 秒无声概念样片 · Remotion 主工程",
+  "scripts": {
+    "sync-assets": "node scripts/sync-assets.mjs && node scripts/fetch-fonts.mjs",
+    "prepreview": "npm run sync-assets",
+    "preview": "remotion studio src/index.ts",
+    "render": "npm run sync-assets && remotion render src/index.ts CyreneTeaser ../renders/teaser.mp4",
+    "stills": "npm run sync-assets && node scripts/stills.mjs",
+    "film:stills": "node scripts/film-stills.mjs",
+    "film:render": "node scripts/film-render.mjs",
+    "film:preview": "node scripts/film-render.mjs --preview",
+    "film:tests": "node --test src/film/timeline90.test.mjs && node --test src/effects/MemoryRipple.test.mjs",
+    "film:scan": "node scripts/film-scan.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "@types/react": "18.3.12",
+    "typescript": "5.6.3"
+  }
+}

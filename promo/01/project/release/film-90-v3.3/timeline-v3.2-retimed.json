@@ -1,0 +1,178 @@
+{
+ "fps": 30,
+ "totalFrames": 2851,
+ "preRoll": 0.25,
+ "postRoll": 0.35,
+ "shots": [
+  {
+   "id": "01",
+   "startFrame": 0,
+   "endExclusive": 120,
+   "durationInFrames": 120,
+   "origFrames": 120,
+   "extendedFrames": 0,
+   "effectiveSeconds": 2.92,
+   "audioStartFrame": 7.5
+  },
+  {
+   "id": "02",
+   "startFrame": 120,
+   "endExclusive": 270,
+   "durationInFrames": 150,
+   "origFrames": 150,
+   "extendedFrames": 0,
+   "effectiveSeconds": 3.56,
+   "audioStartFrame": 127.5
+  },
+  {
+   "id": "03",
+   "startFrame": 270,
+   "endExclusive": 420,
+   "durationInFrames": 150,
+   "origFrames": 150,
+   "extendedFrames": 0,
+   "effectiveSeconds": 1.94,
+   "audioStartFrame": 277.5
+  },
+  {
+   "id": "04",
+   "startFrame": 420,
+   "endExclusive": 600,
+   "durationInFrames": 180,
+   "origFrames": 180,
+   "extendedFrames": 0,
+   "effectiveSeconds": 4.04,
+   "audioStartFrame": 427.5
+  },
+  {
+   "id": "05",
+   "startFrame": 600,
+   "endExclusive": 750,
+   "durationInFrames": 150,
+   "origFrames": 150,
+   "extendedFrames": 0,
+   "effectiveSeconds": 3.34,
+   "audioStartFrame": 607.5
+  },
+  {
+   "id": "06",
+   "startFrame": 750,
+   "endExclusive": 960,
+   "durationInFrames": 210,
+   "origFrames": 210,
+   "extendedFrames": 0,
+   "effectiveSeconds": 5.24,
+   "audioStartFrame": 757.5
+  },
+  {
+   "id": "07",
+   "startFrame": 960,
+   "endExclusive": 1140,
+   "durationInFrames": 180,
+   "origFrames": 180,
+   "extendedFrames": 0,
+   "effectiveSeconds": 5.12,
+   "audioStartFrame": 967.5
+  },
+  {
+   "id": "08",
+   "startFrame": 1140,
+   "endExclusive": 1340,
+   "durationInFrames": 200,
+   "origFrames": 180,
+   "extendedFrames": 20,
+   "effectiveSeconds": 6.06,
+   "audioStartFrame": 1147.5
+  },
+  {
+   "id": "09",
+   "startFrame": 1340,
+   "endExclusive": 1547,
+   "durationInFrames": 207,
+   "origFrames": 180,
+   "extendedFrames": 27,
+   "effectiveSeconds": 6.3,
+   "audioStartFrame": 1347.5
+  },
+  {
+   "id": "10",
+   "startFrame": 1547,
+   "endExclusive": 1747,
+   "durationInFrames": 200,
+   "origFrames": 150,
+   "extendedFrames": 50,
+   "effectiveSeconds": 6.04,
+   "audioStartFrame": 1554.5
+  },
+  {
+   "id": "11",
+   "startFrame": 1747,
+   "endExclusive": 1930,
+   "durationInFrames": 183,
+   "origFrames": 180,
+   "extendedFrames": 3,
+   "effectiveSeconds": 5.48,
+   "audioStartFrame": 1754.5
+  },
+  {
+   "id": "12",
+   "startFrame": 1930,
+   "endExclusive": 2080,
+   "durationInFrames": 150,
+   "origFrames": 150,
+   "extendedFrames": 0,
+   "effectiveSeconds": 4.38,
+   "audioStartFrame": 1937.5
+  },
+  {
+   "id": "13",
+   "startFrame": 2080,
+   "endExclusive": 2260,
+   "durationInFrames": 180,
+   "origFrames": 180,
+   "extendedFrames": 0,
+   "effectiveSeconds": 3.94,
+   "audioStartFrame": 2087.5
+  },
+  {
+   "id": "14",
+   "startFrame": 2260,
+   "endExclusive": 2440,
+   "durationInFrames": 180,
+   "origFrames": 180,
+   "extendedFrames": 0,
+   "effectiveSeconds": 4.62,
+   "audioStartFrame": 2267.5
+  },
+  {
+   "id": "15",
+   "startFrame": 2440,
+   "endExclusive": 2591,
+   "durationInFrames": 151,
+   "origFrames": 150,
+   "extendedFrames": 1,
+   "effectiveSeconds": 4.42,
+   "audioStartFrame": 2447.5
+  },
+  {
+   "id": "16A",
+   "startFrame": 2591,
+   "endExclusive": 2711,
+   "durationInFrames": 120,
+   "origFrames": 120,
+   "extendedFrames": 0,
+   "effectiveSeconds": 3.0,
+   "audioStartFrame": 2598.5
+  },
+  {
+   "id": "16B",
+   "startFrame": 2711,
+   "endExclusive": 2851,
+   "durationInFrames": 140,
+   "origFrames": 90,
+   "extendedFrames": 50,
+   "effectiveSeconds": 4.06,
+   "audioStartFrame": 2718.5
+  }
+ ]
+}

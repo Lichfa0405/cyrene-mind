@@ -1,0 +1,363 @@
+{
+  "fps": 30,
+  "totalFrames": 2700,
+  "shots": [
+    {
+      "id": "01",
+      "startFrame": 0,
+      "endExclusive": 120,
+      "durationInFrames": 120,
+      "holdFrom": 80,
+      "cues": [
+        {
+          "frame": 0,
+          "action": "引语淡入"
+        },
+        {
+          "frame": 37,
+          "action": "亮起「跑完了」"
+        },
+        {
+          "frame": 71,
+          "action": "浮出下方疑问"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "startFrame": 120,
+      "endExclusive": 270,
+      "durationInFrames": 150,
+      "holdFrom": 217,
+      "cues": [
+        {
+          "frame": 120,
+          "action": "保留原句，移入右侧气泡"
+        },
+        {
+          "frame": 166,
+          "action": "左侧回答分两行出现"
+        },
+        {
+          "frame": 208,
+          "action": "强调「关键帧」，带出上次聊到的事"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "startFrame": 270,
+      "endExclusive": 420,
+      "durationInFrames": 150,
+      "holdFrom": 367,
+      "cues": [
+        {
+          "frame": 270,
+          "action": "品牌标志显现"
+        },
+        {
+          "frame": 316,
+          "action": "显出「接得上上一次」"
+        },
+        {
+          "frame": 358,
+          "action": "接入说明淡入"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "startFrame": 420,
+      "endExclusive": 600,
+      "durationInFrames": 180,
+      "holdFrom": 535,
+      "cues": [
+        {
+          "frame": 420,
+          "action": "先显示选卷问题"
+        },
+        {
+          "frame": 476,
+          "action": "回答落下，突出「填空题」"
+        },
+        {
+          "frame": 526,
+          "action": "点亮「二十分钟」，显示复习计划"
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "startFrame": 600,
+      "endExclusive": 750,
+      "durationInFrames": 150,
+      "holdFrom": 697,
+      "cues": [
+        {
+          "frame": 600,
+          "action": "左侧问题出现"
+        },
+        {
+          "frame": 646,
+          "action": "依次展开考点和题型"
+        },
+        {
+          "frame": 688,
+          "action": "停在「二十分钟做填空」"
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "startFrame": 750,
+      "endExclusive": 960,
+      "durationInFrames": 210,
+      "holdFrom": 883,
+      "cues": [
+        {
+          "frame": 750,
+          "action": "右侧重启问题出现"
+        },
+        {
+          "frame": 815,
+          "action": "先显「先不用」再展开依据"
+        },
+        {
+          "frame": 874,
+          "action": "突出「没再看到相关报错」，保留日志说明"
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "startFrame": 960,
+      "endExclusive": 1140,
+      "durationInFrames": 180,
+      "holdFrom": 1075,
+      "cues": [
+        {
+          "frame": 960,
+          "action": "上次的连接问题入场"
+        },
+        {
+          "frame": 1016,
+          "action": "依次显示客户端和连接状态"
+        },
+        {
+          "frame": 1066,
+          "action": "强调「网络出口」"
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "startFrame": 1140,
+      "endExclusive": 1320,
+      "durationInFrames": 180,
+      "holdFrom": 1255,
+      "cues": [
+        {
+          "frame": 1140,
+          "action": "先出现进度询问"
+        },
+        {
+          "frame": 1196,
+          "action": "显示「八份报告」"
+        },
+        {
+          "frame": 1246,
+          "action": "点亮「值得再查」，保留本镜分工说明"
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "startFrame": 1320,
+      "endExclusive": 1500,
+      "durationInFrames": 180,
+      "holdFrom": 1435,
+      "cues": [
+        {
+          "frame": 1320,
+          "action": "第一行 AstrBot 亮起"
+        },
+        {
+          "frame": 1376,
+          "action": "第二行外部 Agent 亮起"
+        },
+        {
+          "frame": 1426,
+          "action": "第三行 Cyrene Mind 亮起，三行同屏保留"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "startFrame": 1500,
+      "endExclusive": 1650,
+      "durationInFrames": 150,
+      "holdFrom": 1597,
+      "cues": [
+        {
+          "frame": 1500,
+          "action": "回放开场原句"
+        },
+        {
+          "frame": 1546,
+          "action": "突出没有项目名，展开当前任务"
+        },
+        {
+          "frame": 1588,
+          "action": "亮起「复查关键帧」"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "startFrame": 1650,
+      "endExclusive": 1830,
+      "durationInFrames": 180,
+      "holdFrom": 1765,
+      "cues": [
+        {
+          "frame": 1650,
+          "action": "先显示授权私聊范围和确认条件"
+        },
+        {
+          "frame": 1706,
+          "action": "出现重启后换窗找回的结果"
+        },
+        {
+          "frame": 1756,
+          "action": "补出其他账号及群聊限制，保留到本镜末帧"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "startFrame": 1830,
+      "endExclusive": 1980,
+      "durationInFrames": 150,
+      "holdFrom": 1927,
+      "cues": [
+        {
+          "frame": 1830,
+          "action": "首帧显示规划标注和主句"
+        },
+        {
+          "frame": 1876,
+          "action": "左侧即时对话显现"
+        },
+        {
+          "frame": 1918,
+          "action": "右侧后台整理显现，两侧并列"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "startFrame": 1980,
+      "endExclusive": 2160,
+      "durationInFrames": 180,
+      "holdFrom": 2095,
+      "cues": [
+        {
+          "frame": 1980,
+          "action": "委托原句显现"
+        },
+        {
+          "frame": 2036,
+          "action": "先亮主对话里的高数题"
+        },
+        {
+          "frame": 2086,
+          "action": "再亮后台宣传片进度，两线停留"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "startFrame": 2160,
+      "endExclusive": 2340,
+      "durationInFrames": 180,
+      "holdFrom": 2275,
+      "cues": [
+        {
+          "frame": 2160,
+          "action": "问题和临时决定出现"
+        },
+        {
+          "frame": 2216,
+          "action": "原计划降亮，新提议亮起"
+        },
+        {
+          "frame": 2266,
+          "action": "强调「等你确认」，不演成已执行"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "startFrame": 2340,
+      "endExclusive": 2490,
+      "durationInFrames": 150,
+      "holdFrom": 2437,
+      "cues": [
+        {
+          "frame": 2340,
+          "action": "先亮进展标题"
+        },
+        {
+          "frame": 2386,
+          "action": "展示已整理的分镜"
+        },
+        {
+          "frame": 2428,
+          "action": "突出待选择的开场画面"
+        }
+      ]
+    },
+    {
+      "id": "16A",
+      "startFrame": 2490,
+      "endExclusive": 2610,
+      "durationInFrames": 120,
+      "holdFrom": 2561,
+      "cues": [
+        {
+          "frame": 2490,
+          "action": "第一行淡入"
+        },
+        {
+          "frame": 2527,
+          "action": "补出下半句"
+        },
+        {
+          "frame": 2561,
+          "action": "完整保留两行提问，不出现网址"
+        }
+      ]
+    },
+    {
+      "id": "16B",
+      "startFrame": 2610,
+      "endExclusive": 2700,
+      "durationInFrames": 90,
+      "holdFrom": 2634,
+      "cues": [
+        {
+          "frame": 2610,
+          "action": "标志和网址首帧可见"
+        },
+        {
+          "frame": 2619,
+          "action": "邀请语轻淡入"
+        },
+        {
+          "frame": 2634,
+          "action": "静置到末帧，网址不淡出"
+        }
+      ]
+    }
+  ]
+}

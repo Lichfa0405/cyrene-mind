@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111A33"/><stop offset="1" stop-color="#30274D"/></linearGradient></defs><rect x="0" y="0" width="1920" height="1080" rx="0" fill="url(#bg)"/><g transform="translate(130 80) scale(0.43)">
+<title>Cyrene Mind · 星落成涟</title>
+<g fill="none" stroke-linecap="round">
+<path stroke="#F8F6FF" stroke-width="6" d="M108 24A54 54 0 1 0 125 106"/>
+<path stroke="#A9CDFF" stroke-width="4" d="M57 86C4 99 9 121 79 121S154 95 104 86"/>
+<path stroke="#FFB9D9" stroke-width="4" d="M63 96C39 103 65 109 83 108S116 102 99 96"/>
+</g>
+<path fill="#FFB9D9" d="M81 28Q84 60 111 63Q84 66 81 96Q78 66 51 63Q78 60 81 28Z"/>
+<circle cx="126" cy="44" r="5" fill="#F8F6FF"/>
+</g><text x="224" y="130" font-family="Noto Sans CJK SC" font-weight="400" font-size="37" fill="#F8F6FF" text-anchor="start">项目协作</text><text x="1780" y="130" font-family="Noto Sans CJK SC" font-weight="400" font-size="36" fill="#ACCFFF" text-anchor="end">未来预览  ·  规划中</text><text x="960" y="362" font-family="Noto Serif CJK SC" font-weight="700" font-size="58" fill="#F8F6FF" text-anchor="middle">“我先去复习，帮我盯一下宣传片。”</text><text x="211" y="631" font-family="Noto Sans CJK SC" font-weight="400" font-size="36" fill="#FFB9D9" text-anchor="start">主对话</text><text x="211" y="730" font-family="Noto Sans CJK SC" font-weight="400" font-size="47" fill="#F8F6FF" text-anchor="start">继续讨论高数题。</text><text x="1040" y="631" font-family="Noto Sans CJK SC" font-weight="400" font-size="36" fill="#FFB9D9" text-anchor="start">后台任务</text><text x="1040" y="730" font-family="Noto Sans CJK SC" font-weight="400" font-size="47" fill="#F8F6FF" text-anchor="start">跟踪渲染进度，检查成片。</text><path d="M912 550 L912 825" stroke="#746E94" stroke-width="3"/></svg>
