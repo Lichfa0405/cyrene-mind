@@ -15,3 +15,19 @@
 .mem-results,.mem-detail{scroll-margin-top:84px}
 
 .mem-paging-note{font-size:12px;color:var(--muted);margin:0 0 10px}
+
+/* Chat */
+.chat-panel .row{flex-wrap:wrap}
+.chat-tools:not([hidden]){display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.chat-tools select{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:white}
+.chat-status{margin:14px 0;font-size:14px}
+.chat-thread{height:clamp(240px,46dvh,700px);overflow:auto;overscroll-behavior:contain;background:#f8f8fd;border-radius:14px;padding:18px}
+.chat-empty{text-align:center;margin-top:8vh;color:#6c6589}
+.chat-user,.chat-assistant{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:14px}
+.chat-user{align-items:flex-end}
+.chat-bubble{max-width:86%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;border-radius:4px 14px 14px 14px;padding:11px 15px;background:white;border:1px solid #ebeaf5}
+.chat-user .chat-bubble{color:white;background:#684bce;border:0;border-radius:14px 4px 14px 14px}
+.chat-composer textarea{width:100%;resize:vertical;min-height:75px;font:inherit;padding:12px;border:1px solid #dad7eb;border-radius:12px;margin:14px 0 6px}
+.chat-composer .btn{margin:0}
+.chat-panel :disabled{opacity:.6;cursor:wait}
+@media(max-width:600px){.chat-thread{padding:12px;height:40dvh}.chat-composer small{font-size:12px;max-width:68%}.chat-bubble{max-width:95%}}

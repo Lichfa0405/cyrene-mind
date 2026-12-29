@@ -21,14 +21,17 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 try:
+    from . import chat
     from .aggregator import DataSourceUnavailable, MatrixAggregator
 except ImportError:  # direct execution: python3 apps/matrix/backend/server.py
+    import chat
     from aggregator import DataSourceUnavailable, MatrixAggregator
 
 
 STATIC_FILES = {
     "/": "index.html",
     "/index.html": "index.html",
+    "/chat.js": "chat.js",
     "/matrix.js": "matrix.js",
     "/matrix.css": "matrix.css",
     "/landscape.js": "landscape.js",
@@ -160,16 +163,17 @@ class MatrixServer(ThreadingHTTPServer):
 
     def __init__(self, address, handler, *, static_dir, aggregator, token,
                  allowed_hosts, build_commit="unknown", token_file=None,
-                 secure_cookie=None, revoke_file=None, memory_body_enabled=False):
+                 secure_cookie=None, revoke_file=None, memory_body_enabled=False, chat_config=None):
         if not isinstance(memory_body_enabled, bool):
             raise ValueError("memory_body_enabled must be boolean")
         if secure_cookie is None:
             secure_cookie = _secure_cookie_setting()
-        if memory_body_enabled and (secure_cookie is not True or not _loopback_bind(address[0])):
+        if (memory_body_enabled or chat_config) and (secure_cookie is not True or not _loopback_bind(address[0])):
             raise ValueError("Memory body requires Secure cookies and a literal IPv4 loopback bind; use a trusted HTTPS reverse proxy.")
         self.memory_body_enabled = memory_body_enabled
         self.memory_center = None
-        if memory_body_enabled:
+        self.chat = None
+        if memory_body_enabled or chat_config:
             try:
                 from .memory_center import MemoryCenter
             except ImportError:  # direct execution
@@ -180,7 +184,10 @@ class MatrixServer(ThreadingHTTPServer):
             self.memory_owner = owner
             self.memory_owner_config = Path(aggregator.prod_config).absolute()
             self.memory_owner_invalid = False
-            self.memory_center = MemoryCenter(Path(aggregator.db_dir).resolve(), owner)
+            if memory_body_enabled:
+                self.memory_center = MemoryCenter(Path(aggregator.db_dir).resolve(), owner)
+            if chat_config:
+                self.chat = chat.MemoryChat(chat_config, owner, token)
         super().__init__(address, handler)
         self.static_dir = Path(static_dir).resolve()
         self.aggregator = aggregator
@@ -381,7 +388,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
             path = urlsplit(getattr(self, "path", "") or "").path
         except ValueError:
             path = ""
-        if path not in (*STATIC_FILES, *API_ROUTES, *MEMORY_ROUTES,
+        if path not in (*STATIC_FILES, *API_ROUTES, *MEMORY_ROUTES, *chat.ROUTES,
                         "/matrix/auth/login", "/matrix/auth/logout", "/matrix/auth/logout-all"):
             path = "unregistered"
         method = getattr(self, "command", "")
@@ -631,7 +638,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
     def _memory_error(self, status, code):
         self._json(status, {"ok": False, "error": code})
 
-    def _memory_json_body(self):
+    def _memory_json_body(self, maximum=MEMORY_MAX_BODY):
         lengths = self.headers.get_all("Content-Length", [])
         types = self.headers.get_all("Content-Type", [])
         if len(lengths) != 1 or len(types) != 1 or self.headers.get("Transfer-Encoding"):
@@ -639,7 +646,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if not lengths[0].isascii() or not lengths[0].isdigit():
             raise ValueError("invalid length")
         length = int(lengths[0])
-        if not 0 < length <= MEMORY_MAX_BODY:
+        if not 0 < length <= maximum:
             raise ValueError("invalid length")
         if types[0].strip().lower() not in {"application/json", "application/json; charset=utf-8", "application/json;charset=utf-8"}:
             raise ValueError("invalid content type")
@@ -683,6 +690,44 @@ class MatrixHandler(BaseHTTPRequestHandler):
             raise RuntimeError("invalid internal cursor result")
         result["next_cursor"] = self.server.issue_cursor(next_anchor, fingerprint, auth) if has_more else None
         return result
+
+    def _handle_chat(self, path):
+        self.close_connection = True
+        if not self._host_ok() or not self._memory_origin_ok():
+            return self._memory_error(403, "forbidden_origin")
+        auth, status, code = self._memory_auth_generation()
+        if code:
+            return self._memory_error(status, code)
+        if self.path != path:
+            return self._memory_error(400, "invalid_request")
+        op = path.removeprefix(chat.PREFIX)
+        if self.command != ("GET" if op == "status" else "POST"):
+            return self._memory_error(405, "method_not_allowed")
+        client = self.server.chat
+        if client is None:
+            if op == "status":
+                return self._json(200, {"ok": True, "enabled": False})
+            return self._memory_error(403, "chat_disabled")
+
+        def authorized():
+            self.server.refresh_token()
+            return (self.server.secure_cookie and self.server.memory_owner_current()
+                    and client.current() and self._memory_auth_generation()[0] == auth)
+
+        if not authorized():
+            return self._memory_error(403, "chat_revoked")
+        if op == "status":
+            return self._json(200, {"ok": True, "enabled": True})
+        try:
+            body = self._memory_json_body(65536)
+            data = client.perform(op, body, auth, authorized)
+        except chat.ChatError as exc:
+            return self._memory_error(exc.status, exc.code)
+        except (OSError, ValueError, RecursionError):
+            return self._memory_error(400, "invalid_request")
+        if not authorized():
+            return self._memory_error(403, "chat_revoked")
+        self._json(200, {"ok": True, **data})
 
     def _handle_memory_center(self, path):
         # Early response must not leave unread bytes on a keep-alive socket.
@@ -802,6 +847,8 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if path == "/matrix/auth/logout-all":
             self._handle_logout(all_sessions=True)
             return
+        if path in chat.ROUTES:
+            return self._handle_chat(path)
         if path in MEMORY_ROUTES:
             self._handle_memory_center(path)
             return
@@ -841,6 +888,8 @@ class MatrixHandler(BaseHTTPRequestHandler):
             self._handle_logout()
         elif path == "/matrix/auth/logout-all":
             self._handle_logout(all_sessions=True)
+        elif path in chat.ROUTES:
+            self._handle_chat(path)
         elif path in MEMORY_ROUTES:
             self._handle_memory_center(path)
         else:
@@ -862,7 +911,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
 
 def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None,
                 build_commit="unknown", token_file=None, secure_cookie=None,
-                revoke_file=None, memory_body_enabled=False):
+                revoke_file=None, memory_body_enabled=False, chat_config=None):
     if allowed_hosts is None:
         actual = port
         allowed_hosts = [f"127.0.0.1:{actual}", f"localhost:{actual}"]
@@ -870,7 +919,7 @@ def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None
                           aggregator=aggregator, token=token,
                           allowed_hosts=allowed_hosts, build_commit=build_commit,
                           token_file=token_file, secure_cookie=secure_cookie,
-                          revoke_file=revoke_file, memory_body_enabled=memory_body_enabled)
+                          revoke_file=revoke_file, memory_body_enabled=memory_body_enabled, chat_config=chat_config)
     if port == 0:
         actual = server.server_address[1]
         server.allowed_hosts = {f"127.0.0.1:{actual}", f"localhost:{actual}"}
@@ -915,7 +964,8 @@ def main(argv=None):
     server = make_server(host=args.host, port=args.port, static_dir=args.static_dir,
                          aggregator=aggregator, token=token, allowed_hosts=allowed,
                          build_commit=args.build_commit, token_file=watch_token_file,
-                         revoke_file=revoke_path, memory_body_enabled=args.memory_body_enabled)
+                         revoke_file=revoke_path, memory_body_enabled=args.memory_body_enabled,
+                         chat_config=os.environ.get("MATRIX_CHAT_CONFIG"))
     if args.port == 0:
         aggregator.listen_port = server.server_address[1]
     print(f"Matrix listening on http://{args.host}:{server.server_address[1]}/", flush=True)
