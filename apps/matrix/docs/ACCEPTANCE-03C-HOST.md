@@ -1,7 +1,7 @@
 # Matrix-03C-Host 思考任务 实机验收
 
 - 仓库：Lichfa0405/cyrene-mind；PR #34；分支 `agent/codex/matrix-03c-thinker`；验收提交 `78f581ac12a89d5a30b31fa594e74d12af45f8ca`
-- 环境：按 `apps/matrix/docs/MATRIX-03C.md` 生成全新隔离演示（`make_memory_demo.py work/demo --thinker` + 独立 `server.py`，127.0.0.1:8766，临时 token 文件，`env -i` 清空继承配置）。未接触生产库，未合并、未部署。
+- 环境：按 `apps/matrix/docs/MATRIX-03C.md` 生成全新隔离演示（`make_memory_demo.py work/demo --thinker` + 独立 `server.py`，127.0.0.1:8766，临时 token 文件，`env -i` 清空继承配置）。演示使用合成库，另行只读核对生产结构。未合并、未部署。
 
 ## 一、自动化复验（全部通过）
 
@@ -46,7 +46,7 @@
 
 - 三张表齐全；03C 读取的列全部存在：`thinker_jobs(job_id, owner, source, job_type, status, created_at REAL, started_at REAL, completed_at REAL, recovery_reason, priority INTEGER)`、`thinker_job_attempts(job_id, attempt_no, run_id, status, started_at, completed_at)`、`thinker_runs(run_id, owner, created_at TEXT, status)`。
 - 敏感列 `payload` / `question` / `details` / `token` / `worker` 均未被读取；主体匹配为 `typeof(owner)='text' AND owner COLLATE BINARY = ?`。
-- 生产 `owner_user_id = 110016396`；生产 `thinker.db` 当前 0 行 → 03C 将显示「暂无调度任务」，属正常空态，不会报错。
+- 已核对授权主体配置。当前没有调度任务，03C 将显示「暂无调度任务」，属正常空态，不会报错。
 - 差异：演示库 owner 带 `COLLATE NOCASE`，生产为默认 BINARY；聚合层显式 BINARY 比较，两者都按大小写敏感处理。生产 `recovery_reason` 为 NOT NULL 默认空串 → 显示为无原因。
 - 结论：**结构兼容，无需迁移**；生产库当前为空，真实状态分布无法采样。
 
