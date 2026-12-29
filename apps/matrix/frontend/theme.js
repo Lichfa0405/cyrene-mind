@@ -42,7 +42,10 @@
     }
     root.style.setProperty('--accent','rgb('+accent.join(',')+')')
     root.style.setProperty('--tint','rgb('+tint.join(',')+')')
-    root.style.setProperty('--on-accent',dark ? '#151521' : '#ffffff')
+    const lightRatio = 1.05/(luminance(accent)+.05)
+    const darkRatio = (luminance(accent)+.05)/(luminance([21,21,33])+.05)
+    root.style.setProperty('--on-accent',darkRatio > lightRatio ? '#151521' : '#ffffff')
+    root.style.setProperty('--picker-color',prefs.color)
   }
   apply()
   system.addEventListener('change',apply)
@@ -52,20 +55,23 @@
     const picker = get('theme-picker')
     const buttons = []
     function display() {
-      picker.value = prefs.color
+      if (picker.value !== prefs.color) picker.value = prefs.color
       get('theme-hex').textContent = prefs.color.toUpperCase()
       get('theme-note').textContent = saved
-        ? '偏好仅保存在此浏览器。文字和按钮颜色会自动调整以便阅读。'
+        ? '色块显示原色，按钮和文字会自动调整对比度。偏好仅保存在此浏览器。'
         : '浏览器无法保存偏好，当前设置仅本页有效。'
       for (const [button,field,value] of buttons)
         button.setAttribute('aria-pressed',String(prefs[field] === value))
     }
-    function update(next) {
-      prefs = next
+    function persist() {
       try { localStorage.setItem(key,JSON.stringify(prefs)); saved = true }
       catch { saved = false }
-      apply()
       display()
+    }
+    function update(next) {
+      prefs = next
+      apply()
+      persist()
     }
     for (const [field,options] of [['mode',modes],['color',presets]]) {
       for (const [label,value] of options) {
@@ -81,12 +87,21 @@
         buttons.push([button,field,value])
       }
     }
-    get('appearance').onclick = () => panel.showModal()
+    const trigger = get('appearance')
+    trigger.onclick = () => {
+      panel.showModal()
+      trigger.setAttribute('aria-expanded','true')
+    }
+    panel.onclose = () => trigger.setAttribute('aria-expanded','false')
     get('theme-close').onclick = get('theme-done').onclick = () => panel.close()
     get('theme-reset').onclick = () => update(defaults)
     picker.oninput = () => {
-      if (/^#[a-f0-9]{6}$/i.test(picker.value)) update({...prefs,color:picker.value.toLowerCase()})
+      if (!/^#[a-f0-9]{6}$/i.test(picker.value)) return
+      prefs = {...prefs,color:picker.value.toLowerCase()}
+      apply()
+      display()
     }
+    picker.onchange = () => { picker.oninput(); persist() }
     display()
   })
 })()
