@@ -82,3 +82,11 @@ python -X utf8 -m unittest experiments.exp09_agent_transport.test_transport -v
 - Agent-Link 与 CLI：各实现一个 `ExecutorTransport` 适配器；CLI 侧复用 `CliAgentAdapter` 的隔离
   工作目录、超时与回执字段，并参考 get-it-for-free 的分层看门狗与 `CLI_*` 失败码分类。
 - 回归：`samples/comparison_results.json` 可作为矩阵基准（耗时字段需容忍波动）。
+
+## 6. 远端干净检出记录
+
+- 远端分支：`Lichfa0405/cyrene-mind` · `agent/external/dsh/exp-09-agent-transport`，提交 `bd2eccc84006a850914e077e45fd3894e94e7559`（本记录追加后 SHA 以远端分支最新提交为准）。
+- 干净检出（`git clone --depth=1 --no-checkout --branch ...` → `git checkout`，全新临时目录），在仓库根执行：
+  - `python3 -X utf8 -m experiments.exp09_agent_transport.verify` → 退出码 0，`Ran 25 tests`，`OK`，`summary: total=25 failures=0 errors=0 skipped=0`；
+  - 环境：Python 3.12.14，Linux。
+- 变更范围核对：`git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD` 仅 `experiments/exp09_agent_transport/`；`git diff --check` 无输出。
