@@ -126,7 +126,17 @@ result(job)   → JobResult { known, state, output, error, exit_code }
 与 Cyrene `CliAgentAdapter` 的映射：`execute → receipt` 对应本协议 `submit/status/result`；
 `cancel()` 如实返回未确认，与本实验 `lost_contact` 场景一致。
 
-## 8. 边界与未做事项
+## 8. Fix02 补充（P0/P1）
+
+- 后续尝试（第 2、3 次）创建时同步登记幂等键与完整身份；重放 duplicate、不增加执行次数。
+- 子进程已退出但尚未 poll 时 cancel：先结算真实结果（0 → SUCCEEDED，非 0 → FAILED）。
+- 所有结果结算入口先检查截止时间；超时后未轮询收到结果仍是 TIMED_OUT。
+- 迟到注入绑定 job_id + attempt_id（`inject_late_result` 为可验证模拟机制）。
+- `child_timeout_s` 真实生效（运行超过该秒数 → TIMED_OUT 并回收子进程）。
+- 新增场景 `late_injection_attempt_binding`、`child_cancel_after_exit`、`child_timeout_effective`；
+  场景矩阵 16×2=32。
+
+## 9. 边界与未做事项
 
 - 未取得 Agent-Link 源码；「Agent-Link 式」只是本地 HTTP 替身的传输形态，不是对真实实现的结论。
 - 只使用合成任务与固定无害脚本；未接入真实 Agent、真实聊天/凭据/生产服务/付费模型。
@@ -135,12 +145,12 @@ result(job)   → JobResult { known, state, output, error, exit_code }
 - 只比较启动/回收/进度/失联/超时/取消/重复提交/迟到结果；未做吞吐与并发压测。
 - 不宣称生产可用；真实接入结论、错误码映射与安全边界需宿主核验（`comparison.md` §5）。
 
-## 9. 移除办法
+## 10. 移除办法
 
 - 删除整个目录 `experiments/exp09_agent_transport/` 即可；无共享依赖、无根配置改动、无数据库/外部状态。
 - 若已提交：`git revert <commit>` 或在独立分支丢弃该提交；不影响 `src/`、`tests/`、CI 或其他实验。
 
-## 10. 建议接入点（仅提案，本单未改）
+## 11. 建议接入点（仅提案，本单未改）
 
 - Cyrene 主控：以本协议作为统一执行器端口；`JobState.UNKNOWN` 与 `known=false` 映射到既有
   「取消未确认 / 结果未知」策略，调度器在此状态下不自动重派。

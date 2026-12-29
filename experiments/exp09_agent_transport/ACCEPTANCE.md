@@ -133,3 +133,48 @@ python -X utf8 -m unittest experiments.exp09_agent_transport.test_transport -v
 
 - 真实 Agent-Link 与真实 CLI 的协议/实现仍未核验；本实验只读 get-it-for-free 源码，未调用其 CLI/凭据。
 - 单机合成数据、本地替身；不宣称生产可用。
+
+## 8. Fix02 整改记录（对应独立复查 P0/P1 与对比真实性）
+
+### 8.1 改动
+
+1. **P0 后续尝试幂等索引**：`InMemoryJobTable.submit_record` 创建第 2、3 次 attempt 时同步登记
+   `_by_idempotency` 与 `_by_attempt[(job_id, attempt_id)]`；同 job + 同 attempt 用新键 → 拒绝；
+   原样重放返回 duplicate 且不增加 `exec_count`；跨项目/跨任务复用键拒绝；旧键仍解析到原始 attempt；
+   UNKNOWN 不触发自动重派（反复 status/result 后 `exec_count` 不变）。
+2. **P1 取消竞争**：子进程已退出但尚未 poll 时 cancel，先 `_settle_ended_child` 结算真实结果：
+   退出码 0 → `SUCCEEDED`，非 0 → `FAILED`，保留 `exit_code` 与输出；不再用
+   `{CANCELLED, SUCCEEDED}` 宽松断言。
+3. **P1 超时与迟到结果**：`InMemoryJobTable.settle_deadline` 作为所有结果结算入口的前置检查；
+   超时后未轮询直接收到结果仍为 `TIMED_OUT`；迟到注入绑定 `job_id + attempt_id`；旧尝试结果
+   不改写新尝试；所有终态（含 UNKNOWN）不可改写。
+4. **对比场景真实性**：子进程侧新增 `inject_late_result(job_id, attempt_id)` 可验证模拟注入
+   （明确标注为模拟机制，不是重复查询状态）；新增场景 `late_injection_attempt_binding`、
+   `child_cancel_after_exit`、`child_timeout_effective`；`child_timeout_s` 经参数校验并真实生效
+   （`_check_child_timeout` → `TIMED_OUT` + 回收）。
+5. **回归证据**：见 8.3。
+
+### 8.2 复验结果（本机 Python 3.12.14，Linux）
+
+- `python -X utf8 -m experiments.exp09_agent_transport.verify` → `Ran 66 tests`，`OK`，
+  `summary: total=66 failures=0 errors=0 skipped=0`；
+- `python -X utf8 -m experiments.exp09_agent_transport.cli --format json` → 32 个场景（16×2）
+  全部通过，退出码 0；`samples/comparison_matrix.md` 与 `comparison_results.json` 已更新；
+- `python -m ruff check experiments/` → `All checks passed!`
+
+### 8.3 修复前失败证据（Fix01 代码 `d299e38` 跑 Fix02 测试）
+
+将 Fix02 的 `test_transport.py` 放到 Fix01 代码（`git worktree add ... d299e38`）运行：
+`Ran 66 tests`，`FAILED (failures=5, errors=5)`，共 10 项新增反例失败：
+
+- FAIL（宽松断言被严格断言取代）：`test_cancel_race_child_exited_before_poll_strict`、
+  `test_cancel_race_child_exited_nonzero_is_failed`、`test_child_timeout_s_is_effective`、
+  `test_child_timeout_s_validation`、`test_timeout_then_late_injection_still_timed_out`；
+- ERROR（缺少 Fix02 新增接口/绑定）：`test_late_injection_binds_job_and_attempt`、
+  `test_second_and_third_attempt_replay_duplicate_no_reexec`（Http/Child 各一）、
+  `test_timeout_without_poll_then_late_is_still_timed_out`、`test_late_injection_binds_attempt`。
+
+### 8.4 未验证项（不变）
+
+- 真实 Agent-Link 与真实 CLI 的协议/实现仍未核验；本实验只读 get-it-for-free 源码，未调用其 CLI/凭据。
+- 迟到注入为可验证的模拟机制，不代表真实执行器的迟到行为；单机合成数据，不宣称生产可用。

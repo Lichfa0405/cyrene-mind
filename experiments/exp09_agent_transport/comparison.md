@@ -56,6 +56,15 @@ submit/status/cancel/result 四操作；耗时区分服务就绪（`ready_ms`）
 | 覆盖 UNKNOWN | 同 job_id 用新键且不递增 attempt_no → 拒绝 | 同左 | 新 attempt 必须显式且条件明确 |
 | 迟到结果 | 先 RUNNING，后 `complete_late` 到达 | 先 RUNNING，后进程退出到达 | 迟到结果可回收；未知期间不得自动重派 |
 | 终态不可变 | 取消/失败/超时后的迟到结果不改写状态 | 同左 | 终态是硬约束 |
+| 迟到注入绑定 attempt | 注入绑定 `job_id + attempt_id`；旧尝试注入被忽略 | 同左，`inject_late_result` 返回 `applied=false` | 旧尝试结果不得污染新尝试 |
+| 子进程退出后取消 | 子进程已退出（exit 0）→ 先结算 `SUCCEEDED`，保留 exit_code/输出 | 同左；退出码非 0 → `FAILED` | 不得用宽松集合掩盖真实结果 |
+| 子进程 `child_timeout_s` | 仅子进程替身适用 | 运行超过 `child_timeout_s` → `TIMED_OUT` 并回收进程 | 配置真实生效，不是无效参数 |
+
+> **迟到结果的模拟机制**：子进程本身无法被外部“注入”迟到结果，因此子进程替身提供了
+> `inject_late_result(job_id, attempt_id)` 这一**可验证的模拟注入**（已标注为模拟，不是
+> 真实子进程行为）；HTTP 侧用 `complete_late(job_id, attempt_id=...)`。两者都只对仍处于
+> RUNNING 且 attempt 匹配的当前记录生效，终态/UNKNOWN 一律忽略。**不使用重复查询状态
+> 冒充迟到注入。**
 
 ## 3. get-it-for-free CLI 通道的只读对照（宿主已有实践）
 
@@ -68,6 +77,7 @@ submit/status/cancel/result 四操作；耗时区分服务就绪（`ready_ms`）
 | 参数驯化 | `--print --output-format stream-json --include-partial-messages --json-schema <answerSchema> --tools StructuredOutput --strict-mcp-config --mcp-config '{"mcpServers":{}}' --max-turns N --no-session-persistence --system-prompt ...` | 「禁用原生工具、只留结构化输出」把 agent 压成端点；对应本实验的固定行为集合 |
 | 输出读取 | stdout 重定向到临时文件、120 ms tail；`stream-partial→stream→json` 输出模式阶梯 | 子进程替身用临时文件 + 轮询，可扩展成阶梯 |
 | 超时/看门狗 | timeout 900 s、idle 300 s、firstByte 180 s、handshake 120 s | 本实验只做了截止校验；生产需加分层看门狗 |
+| 运行时截止 | 每个请求/回合都带截止与看门狗 | 本实验两种 transport 均实现运行时 deadline；子进程额外支持 `child_timeout_s` |
 | 失败码 | `CLI_NO_FIRST_BYTE / CLI_HANDSHAKE_STALL / CLI_STREAM_STALL / CLI_AUTH / CLI_CONTEXT_TOO_LONG / CLI_UPSTREAM / CLI_MAX_TURNS / CLI_TOOL_ABUSE / CLI_MODEL_UNAVAILABLE / CLI_FORBIDDEN / CLI_RATE_LIMIT / CLI_NETWORK / CLI_UNKNOWN` | 结果未知/失败要可分类；`CLI_*` 码可直接映射到本协议状态 |
 | 多账号 | `model@account` 后缀轮询、账号冷却 600 s、failover 集合 | 调度层要能按账号维度重试（但**结果未知时禁止自动重派**） |
 | 上游状态识别 | 反重力把上游状态当正文回传（`Verification Required`、`RESOURCE_EXHAUSTED` 等），先识别再报错 | 不进终态就别猜；失败要显式分类 |

@@ -1,4 +1,4 @@
-"""EXP-09 统一执行器传输协议（submit/status/cancel/result）· Fix01。
+"""EXP-09 统一执行器传输协议（submit/status/cancel/result）· Fix02。
 
 ⚠️ 说明：本实验**未取得 Agent-Link 源码**。下文“Agent-Link 式”只是指
 “本地 loopback HTTP 替身”这一传输形态，不构成对真实 Agent-Link 协议或实现的结论。
@@ -6,7 +6,7 @@
 协议词汇与内存状态机，不碰网络、不碰子进程、不碰真实任务。两个执行器
 （本地 HTTP 替身、固定无害子进程替身）实现同一组操作。
 
-身份与幂等（Fix01）：
+身份与幂等（Fix01 / Fix02）：
 - **幂等键绑定任务身份**：同一个幂等键 + 不同的 job_id / attempt_id /
   project_scope / payload / deadline 一律 **拒绝**（`TransportError`），不会
   返回旧记录冒充成功；
@@ -15,12 +15,18 @@
 - **attempt 合法创建条件**：`attempt_id = f"{attempt_no}"`，首尝试 `attempt_no=1`。
   只有前一次尝试处于终态或 UNKNOWN 时，才允许以 ≥ 上次 attempt_no + 1 的
   新 attempt 提交（重派/继续由调度器显式发起，**绝不自动**）；
+- **attempt 幂等索引（Fix02）**：每一次 attempt 的幂等键与其完整身份同步登记；
+  新 attempt 的原样重放返回 duplicate、不增加执行次数；跨项目/跨任务复用键
+  一律拒绝；旧键仍能查到它第一次提交的那次尝试；
 - **终态不可变**：SUCCEEDED / FAILED / CANCELLED / TIMED_OUT 一旦到达不可
   再转移、不可被迟到结果改写；UNKNOWN 也不可被结果改写（`known=False`）。
 
-运行时（Fix01）：
+运行时（Fix01 / Fix02）：
 - 两种 transport 都实现真实运行截止时间：提交前已过截止 → 拒收；
   运行中越过截止 → 回收进程并标 `TIMED_OUT`；
+- **所有结果结算入口先检查截止时间（Fix02）**：`settle_deadline` 在任何
+  状态/结果/取消结算前调用；超时后未轮询就收到结果，也仍须 `TIMED_OUT`；
+  迟到结果绑定 `job_id` + 具体 `attempt_id`，旧尝试结果不得污染新尝试。
 - SUBTLE：`lost_contact` 与 `unknown` 是“通知信息失联”，不是超时。
 
 边界：不接收任意 shell 命令；不访问用户工作目录；不联网（HTTP 仅 127.0.0.1）；
@@ -278,7 +284,10 @@ class InMemoryJobTable:
     """
 
     def __init__(self) -> None:
+        # 每个 job_id 保留**当前**尝试记录；旧尝试按 (job_id, attempt_id) 留档
         self._by_job: dict[str, JobRecord] = {}
+        self._by_attempt: dict[tuple[str, str], JobRecord] = {}
+        # 幂等键 -> 记录：每次 attempt 创建时同步登记（Fix02：覆盖第 2、3 次尝试）
         # 幂等键 -> 记录（不同 job_id 的同键重复要能被识别为冲突）
         self._by_idempotency: dict[str, JobRecord] = {}
         # 每个 job 最近一次提交的身份 + attempt_no，用于拒绝“新键覆盖历史”
@@ -287,6 +296,9 @@ class InMemoryJobTable:
     # --- 查询 ---------------------------------------------------------
     def lookup(self, job_id: str) -> JobRecord | None:
         return self._by_job.get(job_id)
+
+    def lookup_attempt(self, job_id: str, attempt_id: str) -> JobRecord | None:
+        return self._by_attempt.get((job_id, attempt_id))
 
     def lookup_idempotency(self, key: str) -> JobRecord | None:
         return self._by_idempotency.get(key)
@@ -318,6 +330,12 @@ class InMemoryJobTable:
             )
 
         existing_job = self._by_job.get(task.job_id)
+        if existing_job is not None and existing_job.attempt_id == task.attempt_id:
+            # 同 job + 同 attempt 但用了新的幂等键：拒绝，不得覆盖历史记录
+            raise TransportError(
+                "attempt_id already exists for this job; use a new attempt_no "
+                "and a new idempotency key to submit another attempt"
+            )
         if existing_job is not None:
             latest = self._latest_identity.get(task.job_id)
             previous_attempt = latest[1] if latest is not None else existing_job.attempt_no
@@ -331,14 +349,20 @@ class InMemoryJobTable:
             # 记录历史，便于审计；旧记录引用仍可读
             self._latest_identity[task.job_id] = (task.identity, task.attempt_no)
             record = self._new_record(task)
+            self._register(record)
             self._by_job[task.job_id] = record
             return record, self.ack(record, duplicate=False, accepted=True)
 
         record = self._new_record(task)
+        self._register(record)
         self._by_job[task.job_id] = record
-        self._by_idempotency[task.idempotency_key] = record
         self._latest_identity[task.job_id] = (task.identity, task.attempt_no)
         return record, self.ack(record, duplicate=False, accepted=True)
+
+    def _register(self, record: JobRecord) -> None:
+        """登记一次 attempt 的幂等键与按 attempt 的索引（Fix02）。"""
+        self._by_attempt[(record.job_id, record.attempt_id)] = record
+        self._by_idempotency[record.idempotency_key] = record
 
     def _attempt_allowed(
         self, existing: JobRecord, task: TaskEnvelope, previous_attempt: int
@@ -433,6 +457,22 @@ class InMemoryJobTable:
             error=record.error,
             exit_code=record.exit_code,
         )
+
+    # --- 截止时间结算（Fix02） ----------------------------------------
+    def settle_deadline(self, record: JobRecord) -> bool:
+        """所有结果结算入口的公共前置：越过 deadline 的未终态任务标 TIMED_OUT。
+
+        返回 True 表示本次调用把记录结算成了 TIMED_OUT。终态（含 UNKNOWN）
+        一律不动，保证终态不可变。
+        """
+        if record.state in FINAL_STATES:
+            return False
+        if utc_now() > record.deadline:
+            self.transition_to_final(
+                record, JobState.TIMED_OUT, detail="deadline exceeded while running"
+            )
+            return record.state is JobState.TIMED_OUT
+        return False
 
 
 def utc_now() -> datetime:

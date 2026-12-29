@@ -560,5 +560,291 @@ class ScenarioMatrixTests(unittest.TestCase):
         self.assertEqual(shape(first), shape(second))
 
 
+class _Fix02IdempotencyIndexMixin:
+    """Fix02 P0：后续尝试（第 2、3 次）幂等索引与身份绑定。"""
+
+    def make_transport(self):  # pragma: no cover - override
+        raise NotImplementedError
+
+    def _wait_final(self, transport, job_id: str, timeout_s: float = 3.0) -> None:
+        deadline = time.time() + timeout_s
+        while time.time() < deadline:
+            if transport.status(job_id).state in (
+                JobState.SUCCEEDED, JobState.FAILED, JobState.CANCELLED, JobState.TIMED_OUT
+            ):
+                return
+            time.sleep(0.02)
+        raise AssertionError(f"{job_id} did not settle in {timeout_s}s")
+
+    def test_second_and_third_attempt_replay_duplicate_no_reexec(self) -> None:
+        transport = self.make_transport()
+        try:
+            first = make_task(job_id="f2-1", attempt_id="a1", idempotency_key="f2k-1", payload="ok")
+            transport.submit(first)
+            self._wait_final(transport, "f2-1")
+            second = make_task(
+                job_id="f2-1", attempt_id="a2", idempotency_key="f2k-2", payload="ok", attempt_no=2
+            )
+            a2 = transport.submit(second)
+            self.assertFalse(a2.duplicate)
+            self._wait_final(transport, "f2-1")
+            third = make_task(
+                job_id="f2-1", attempt_id="a3", idempotency_key="f2k-3", payload="ok", attempt_no=3
+            )
+            a3 = transport.submit(third)
+            self.assertFalse(a3.duplicate)
+            count = transport.exec_count
+            # 原样重放第 2、3 次 → duplicate，且不增加执行次数
+            r2 = transport.submit(second)
+            r3 = transport.submit(third)
+            self.assertTrue(r2.duplicate)
+            self.assertTrue(r3.duplicate)
+            self.assertEqual(r2.attempt_id, "a2")
+            self.assertEqual(r3.attempt_id, "a3")
+            self.assertEqual(transport.exec_count, count)
+        finally:
+            transport.close()
+
+    def test_old_key_still_resolves_to_original_attempt(self) -> None:
+        transport = self.make_transport()
+        try:
+            first = make_task(job_id="f2-old", attempt_id="a1", idempotency_key="f2old-1", payload="ok")
+            transport.submit(first)
+            self._wait_final(transport, "f2-old")
+            second = make_task(
+                job_id="f2-old", attempt_id="a2", idempotency_key="f2old-2", payload="ok", attempt_no=2
+            )
+            transport.submit(second)
+            replay = transport.submit(first)
+            self.assertTrue(replay.duplicate)
+            self.assertEqual(replay.attempt_id, "a1")
+            self.assertEqual(replay.idempotency_key, "f2old-1")
+        finally:
+            transport.close()
+
+    def test_cross_project_and_cross_task_key_reuse_rejected(self) -> None:
+        transport = self.make_transport()
+        try:
+            first = make_task(
+                job_id="f2-x", attempt_id="a1", idempotency_key="f2x", payload="ok",
+                project_scope="proj-a",
+            )
+            transport.submit(first)
+            # 跨项目复用键
+            with self.assertRaises(TransportError):
+                transport.submit(
+                    make_task(
+                        job_id="f2-x", attempt_id="a2", idempotency_key="f2x",
+                        payload="ok", project_scope="proj-b", attempt_no=2,
+                    )
+                )
+            # 跨任务复用键
+            with self.assertRaises(TransportError):
+                transport.submit(
+                    make_task(job_id="f2-y", attempt_id="a3", idempotency_key="f2x", payload="ok")
+                )
+        finally:
+            transport.close()
+
+    def test_unknown_attempt_does_not_auto_dispatch(self) -> None:
+        transport = self.make_transport()
+        try:
+            task = make_task(
+                job_id="f2-u", attempt_id="a1", idempotency_key="f2u-1", payload="hang"
+            )
+            transport.submit(task)
+            before = transport.exec_count
+            # 反复查询状态/结果不得触发任何自动重派
+            for _ in range(3):
+                self.assertIs(transport.status("f2-u").state, JobState.UNKNOWN)
+                self.assertFalse(transport.result("f2-u").known)
+            self.assertEqual(transport.exec_count, before)
+            # 只有显式新 attempt 才允许继续
+            retry = make_task(
+                job_id="f2-u", attempt_id="a2", idempotency_key="f2u-2", payload="ok", attempt_no=2
+            )
+            ack = transport.submit(retry)
+            self.assertTrue(ack.accepted)
+            self.assertFalse(ack.duplicate)
+        finally:
+            transport.close()
+
+
+class HttpStubFix02Tests(_Fix02IdempotencyIndexMixin, unittest.TestCase):
+    def make_transport(self):
+        stub = LocalHttpStubTransport()
+        stub.start()
+        return stub
+
+    def test_cancel_running_http_slow_is_cancelled(self) -> None:
+        """Fix02：HTTP 替身 slow 运行中取消应进入 CANCELLED（不依赖宽松集合）。"""
+        transport = self.make_transport()
+        try:
+            task = make_task(
+                job_id="f2-race-http", attempt_id="a1", idempotency_key="f2rh", payload="slow"
+            )
+            transport.submit(task)
+            self.assertIs(transport.status(task.job_id).state, JobState.RUNNING)
+            cancelled = transport.cancel(task.job_id)
+            self.assertIs(cancelled.state, JobState.CANCELLED)
+            self.assertIs(transport.result(task.job_id).state, JobState.CANCELLED)
+        finally:
+            transport.close()
+
+    def test_timeout_then_late_injection_still_timed_out(self) -> None:
+        transport = self.make_transport()
+        try:
+            task = make_task(
+                job_id="f2-late-http",
+                attempt_id="a1",
+                idempotency_key="f2lh",
+                payload="slow",
+            )
+            task = TaskEnvelope(
+                job_id=task.job_id,
+                attempt_id=task.attempt_id,
+                idempotency_key=task.idempotency_key,
+                deadline=utc_now() + timedelta(milliseconds=50),
+                project_scope=task.project_scope,
+                payload=task.payload,
+            )
+            transport.submit(task)
+            time.sleep(0.2)
+            # 不先 poll，直接收到迟到结果 → 结算入口先检查截止时间，仍须 TIMED_OUT
+            result = transport.complete_late(task.job_id, ok=True)
+            self.assertIs(result.state, JobState.TIMED_OUT)
+        finally:
+            transport.close()
+
+    def test_late_injection_binds_attempt(self) -> None:
+        transport = self.make_transport()
+        try:
+            first = make_task(
+                job_id="f2-bind-http", attempt_id="a1", idempotency_key="f2bh-1", payload="hang"
+            )
+            second = make_task(
+                job_id="f2-bind-http", attempt_id="a2", idempotency_key="f2bh-2",
+                payload="slow", attempt_no=2,
+            )
+            transport.submit(first)
+            transport.submit(second)
+            # 旧 attempt 注入不得改写当前 attempt
+            result = transport.complete_late("f2-bind-http", attempt_id="a1", ok=True)
+            self.assertIs(result.state, JobState.RUNNING)
+            self.assertEqual(result.attempt_id, "a2")
+            # 当前 attempt 注入才生效
+            result2 = transport.complete_late("f2-bind-http", attempt_id="a2", ok=True)
+            self.assertIs(result2.state, JobState.SUCCEEDED)
+        finally:
+            transport.close()
+
+
+class ChildStubFix02Tests(_Fix02IdempotencyIndexMixin, unittest.TestCase):
+    def make_transport(self):
+        return FixedChildProcessTransport()
+
+    def test_cancel_race_child_exited_before_poll_strict(self) -> None:
+        """Fix02 P1：子进程已退出（exit 0）→ 取消前必须结算 SUCCEEDED，保留 exit_code/输出。"""
+        transport = self.make_transport()
+        try:
+            task = make_task(job_id="f2-race", attempt_id="a1", idempotency_key="f2r", payload="ok")
+            transport.submit(task)
+            time.sleep(0.6)  # 子进程已退出，尚未 poll
+            cancelled = transport.cancel(task.job_id)
+            self.assertIs(cancelled.state, JobState.SUCCEEDED)
+            result = transport.result(task.job_id)
+            self.assertIs(result.state, JobState.SUCCEEDED)
+            self.assertEqual(result.exit_code, 0)
+            self.assertEqual(result.output, "child-ok")
+        finally:
+            transport.close()
+
+    def test_cancel_race_child_exited_nonzero_is_failed(self) -> None:
+        """退出码非 0 → FAILED，保留退出码，不得宽松断言为 CANCELLED 或 SUCCEEDED。"""
+        transport = self.make_transport()
+        try:
+            task = make_task(
+                job_id="f2-race-fail", attempt_id="a1", idempotency_key="f2rf", payload="fail"
+            )
+            transport.submit(task)
+            time.sleep(0.6)
+            cancelled = transport.cancel(task.job_id)
+            self.assertIs(cancelled.state, JobState.FAILED)
+            self.assertEqual(transport.result(task.job_id).exit_code, 1)
+        finally:
+            transport.close()
+
+    def test_child_timeout_s_is_effective(self) -> None:
+        """Fix02：child_timeout_s 真实生效，不是无效配置。"""
+        transport = FixedChildProcessTransport(child_timeout_s=0.1)
+        try:
+            task = make_task(
+                job_id="f2-ct", attempt_id="a1", idempotency_key="f2ct", payload="slow"
+            )
+            transport.submit(task)
+            time.sleep(0.45)
+            status = transport.status(task.job_id)
+            self.assertIs(status.state, JobState.TIMED_OUT)
+            self.assertEqual(status.detail, "child_timeout_s exceeded")
+            self.assertGreater(transport.reaped_count, 0)
+        finally:
+            transport.close()
+
+    def test_child_timeout_s_validation(self) -> None:
+        with self.assertRaises(TransportError):
+            FixedChildProcessTransport(child_timeout_s=0)
+        with self.assertRaises(TransportError):
+            FixedChildProcessTransport(child_timeout_s=-1)
+
+    def test_late_injection_binds_job_and_attempt(self) -> None:
+        """Fix02：迟到注入绑定 job_id + attempt；旧尝试不污染新尝试；终态不可改写。"""
+        transport = self.make_transport()
+        try:
+            first = make_task(
+                job_id="f2-bind", attempt_id="a1", idempotency_key="f2b-1", payload="hang"
+            )
+            second = make_task(
+                job_id="f2-bind", attempt_id="a2", idempotency_key="f2b-2",
+                payload="slow", attempt_no=2,
+            )
+            transport.submit(first)
+            transport.submit(second)
+            stale = transport.inject_late_result("f2-bind", "a1", ok=True)
+            self.assertFalse(stale["applied"])
+            self.assertEqual(stale["reason"], "attempt_mismatch")
+            self.assertIs(transport.status("f2-bind").state, JobState.RUNNING)
+            current = transport.inject_late_result("f2-bind", "a2", ok=True)
+            self.assertTrue(current["applied"])
+            self.assertIs(transport.status("f2-bind").state, JobState.SUCCEEDED)
+            # 终态之后再注入不得改写
+            after = transport.inject_late_result("f2-bind", "a2", ok=False)
+            self.assertFalse(after["applied"])
+            self.assertIs(transport.status("f2-bind").state, JobState.SUCCEEDED)
+        finally:
+            transport.close()
+
+    def test_timeout_without_poll_then_late_is_still_timed_out(self) -> None:
+        transport = self.make_transport()
+        try:
+            task = make_task(
+                job_id="f2-late-to", attempt_id="a1", idempotency_key="f2lto", payload="slow"
+            )
+            task = TaskEnvelope(
+                job_id=task.job_id,
+                attempt_id=task.attempt_id,
+                idempotency_key=task.idempotency_key,
+                deadline=utc_now() + timedelta(milliseconds=50),
+                project_scope=task.project_scope,
+                payload=task.payload,
+            )
+            transport.submit(task)
+            time.sleep(0.2)
+            injected = transport.inject_late_result("f2-late-to", "a1", ok=True)
+            self.assertFalse(injected["applied"])
+            self.assertIs(transport.status("f2-late-to").state, JobState.TIMED_OUT)
+        finally:
+            transport.close()
+
+
 if __name__ == "__main__":
     unittest.main()

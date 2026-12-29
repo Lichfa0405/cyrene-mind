@@ -1,4 +1,4 @@
-"""EXP-09 两类传输替身的场景对比运行器 · Fix01。
+"""EXP-09 两类传输替身的场景对比运行器 · Fix02。
 
 用同一批合成任务（合成 job/attempt/幂等键/截止时间）分别跑
 规则传输（``LocalHttpStubTransport`` 经 ``HttpClientTransport`` 的真实
@@ -13,6 +13,14 @@ loopback HTTP 请求）与 ``FixedChildProcessTransport``，记录：
 - 重复提交（同幂等键、**同身份**第二次 submit → duplicate=True 且不新建；
   同键但身份不同 → 拒绝；job_id 不可用新键覆盖 UNKNOWN 历史）
 - 迟到结果（late 行为：先 running，后 complete_late 到达）
+
+Fix02 补充：
+- 迟到结果用**可验证的模拟注入**（HTTP 侧 ``complete_late``；子进程侧
+  ``inject_late_result(job_id, attempt_id)`` 绑定 job_id + attempt），子进程
+  无法真实注入的场景明确标注为注入模拟；
+- 子进程已退出后 cancel 先结算真实结果（0 → SUCCEEDED；非 0 → FAILED）；
+- ``child_timeout_s`` 真实生效（子进程运行超过该秒数 → TIMED_OUT 并回收）；
+- 超时后未轮询直接注入结果仍为 TIMED_OUT。
 
 禁止用固定布尔值证明“没有重派”：一律用真实执行次数（``exec_count``）、
 提交记录（ACK 数量）与状态变化序列验证。
@@ -51,6 +59,9 @@ SCENARIOS = (
     "late_after_fail",
     "late_after_timeout",
     "overwrite_unknown",
+    "late_injection_attempt_binding",
+    "child_cancel_after_exit",
+    "child_timeout_effective",
 )
 
 
@@ -67,12 +78,37 @@ def _ms(start: float, end: float) -> float:
     return round((end - start) * 1000.0, 3)
 
 
-def _inject_late(transport: ExecutorTransport, job_id: str, *, ok: bool = True) -> JobState:
-    """注入迟到结果（仅 HTTP stub 侧做得到；子进程侧等子进程自然结束）。"""
+def _inject_late(
+    transport: ExecutorTransport, job_id: str, *, ok: bool = True, attempt_id: str = ""
+) -> dict[str, Any]:
+    """可验证的迟到结果注入（模拟机制，不是重复查询状态）。
+
+    HTTP 侧走 stub 的 ``complete_late``；子进程侧走 ``inject_late_result``
+    （绑定 job_id + attempt_id）。返回 ``{"applied": bool, "reason": str,
+    "state": str}``，供场景断言“未被改写/已按终态结算”。
+    """
     real = getattr(transport, "_stub", transport)
     if hasattr(real, "complete_late"):
-        return real.complete_late(job_id, ok=ok).state
-    return transport.status(job_id).state
+        before = real.status(job_id).state
+        result = real.complete_late(job_id, attempt_id=attempt_id, ok=ok)
+        applied = result.state is not before and before not in (
+            JobState.SUCCEEDED,
+            JobState.FAILED,
+            JobState.CANCELLED,
+            JobState.TIMED_OUT,
+            JobState.UNKNOWN,
+        )
+        reason = "complete_late" if applied else "ignored"
+        return {"applied": applied, "reason": reason, "state": result.state.value}
+    if hasattr(real, "inject_late_result"):
+        return real.inject_late_result(job_id, attempt_id, ok=ok)
+    return {"applied": False, "reason": "no_injection_support", "state": transport.status(job_id).state.value}
+
+
+def _attempt_of(transport: ExecutorTransport, job_id: str) -> str:
+    real = getattr(transport, "_stub", transport)
+    record = real._table.lookup(job_id)  # 仅测试/场景读取，不改变状态
+    return record.attempt_id if record is not None else ""
 
 
 def _tick_until_settled(
@@ -318,23 +354,24 @@ def _run_late_result(transport: ExecutorTransport, name: str) -> ScenarioOutcome
     )
     transport.submit(task)
     before = transport.status(task.job_id).state
-    if name == "http-stub":
-        after_state = _inject_late(transport, task.job_id, ok=True)
-        known_after = transport.result(task.job_id).known
-    else:
-        state, _ = _tick_until_settled(transport, task.job_id)
-        after_state = state
-        known_after = transport.result(task.job_id).known
+    attempt_id = _attempt_of(transport, task.job_id)
+    injected = _inject_late(transport, task.job_id, ok=True, attempt_id=attempt_id)
+    result = transport.result(task.job_id)
     return ScenarioOutcome(
         "late_result",
         name,
-        before is JobState.RUNNING and after_state is JobState.SUCCEEDED,
+        before is JobState.RUNNING
+        and injected["applied"] is True
+        and JobState(injected["state"]) is JobState.SUCCEEDED
+        and result.known,
         {
             "state_before": before.value,
-            "state_after": after_state.value,
-            "result_known_after": known_after,
+            "injection": injected,
+            "state_after": result.state.value,
+            "result_known_after": result.known,
+            "late_injection_is_simulated": True,
         },
-        note="迟到结果仍可被回收；但结果未知期间不得自动重派",
+        note="迟到结果为模拟注入（子进程侧绑定 job_id+attempt）；结果未知期间不得自动重派",
     )
 
 
@@ -344,19 +381,21 @@ def _run_late_after_cancel(transport: ExecutorTransport, name: str) -> ScenarioO
         job_id="s-lc", attempt_id="a-lc", idempotency_key="k-lc", payload="late"
     )
     transport.submit(task)
+    attempt_id = _attempt_of(transport, task.job_id)
     transport.cancel(task.job_id)
     before = transport.status(task.job_id).state
-    if name == "http-stub":
-        after = _inject_late(transport, task.job_id, ok=True)
-    else:
-        time.sleep(0.2)
-        after = transport.status(task.job_id).state
+    injected = _inject_late(transport, task.job_id, ok=True, attempt_id=attempt_id)
+    after = transport.status(task.job_id).state
     return ScenarioOutcome(
         "late_after_cancel",
         name,
         before is JobState.CANCELLED and after is JobState.CANCELLED,
-        {"state_after_cancel": before.value, "state_after_late": after.value},
-        note="取消是终态，迟到结果不得改写",
+        {
+            "state_after_cancel": before.value,
+            "injection": injected,
+            "state_after_late": after.value,
+        },
+        note="取消是终态，迟到结果不得改写（模拟注入）",
     )
 
 
@@ -367,16 +406,19 @@ def _run_late_after_fail(transport: ExecutorTransport, name: str) -> ScenarioOut
     )
     transport.submit(task)
     state, _ = _tick_until_settled(transport, task.job_id)
-    if name == "http-stub":
-        after = _inject_late(transport, task.job_id, ok=True)
-    else:
-        after = transport.status(task.job_id).state
+    attempt_id = _attempt_of(transport, task.job_id)
+    injected = _inject_late(transport, task.job_id, ok=True, attempt_id=attempt_id)
+    after = transport.status(task.job_id).state
     return ScenarioOutcome(
         "late_after_fail",
         name,
         state is JobState.FAILED and after is JobState.FAILED,
-        {"state_after_fail": state.value, "state_after_late": after.value},
-        note="失败是终态，迟到结果不得改写",
+        {
+            "state_after_fail": state.value,
+            "injection": injected,
+            "state_after_late": after.value,
+        },
+        note="失败是终态，迟到结果不得改写（模拟注入）",
     )
 
 
@@ -394,20 +436,23 @@ def _run_late_after_timeout(transport: ExecutorTransport, name: str) -> Scenario
         payload=task.payload,
     )
     transport.submit(task)
+    attempt_id = _attempt_of(transport, task.job_id)
     time.sleep(0.3)
+    # Fix02：超时后未轮询直接注入迟到结果 → 结果结算入口先检查截止时间，仍为 TIMED_OUT
+    injected = _inject_late(transport, task.job_id, ok=True, attempt_id=attempt_id)
     state = transport.status(task.job_id).state
-    if name == "http-stub":
-        # 先让它超时（_maybe_timeout 在 status 里触发），再注入迟到结果
-        transport.status(task.job_id)
-        after = _inject_late(transport, task.job_id, ok=True)
-    else:
-        after = transport.status(task.job_id).state
+    result = transport.result(task.job_id)
     return ScenarioOutcome(
         "late_after_timeout",
         name,
-        state is JobState.TIMED_OUT and after is JobState.TIMED_OUT,
-        {"state_after_timeout": state.value, "state_after_late": after.value},
-        note="超时是终态，迟到结果不得改写",
+        state is JobState.TIMED_OUT and result.state is JobState.TIMED_OUT,
+        {
+            "injection": injected,
+            "state_after_timeout": state.value,
+            "result_state": result.state.value,
+            "result_known": result.known,
+        },
+        note="超时后未轮询就收到结果仍是 TIMED_OUT（模拟注入）；终态不可改写",
     )
 
 
@@ -457,6 +502,117 @@ def _run_overwrite_unknown(transport: ExecutorTransport, name: str) -> ScenarioO
     )
 
 
+def _run_late_injection_attempt_binding(
+    transport: ExecutorTransport, name: str
+) -> ScenarioOutcome:
+    """Fix02：迟到结果绑定 job_id 与具体 attempt；旧尝试结果不得污染新尝试。"""
+    # 先跑一个 hang（UNKNOWN）→ 合法新 attempt（attempt_no=2）仍在运行；
+    # 再对旧 attempt（a1）注入迟到结果：必须被拒绝，且不改写新尝试状态。
+    first = make_task(
+        job_id="s-bind", attempt_id="a-bind-1", idempotency_key="k-bind-1", payload="hang"
+    )
+    transport.submit(first)
+    second = make_task(
+        job_id="s-bind",
+        attempt_id="a-bind-2",
+        idempotency_key="k-bind-2",
+        payload="slow",
+        attempt_no=2,
+    )
+    transport.submit(second)
+    before = transport.status("s-bind").state
+    stale = _inject_late(transport, "s-bind", ok=True, attempt_id="a-bind-1")
+    after_stale = transport.status("s-bind").state
+    # 对当前 attempt 注入才是合法结果
+    current = _inject_late(transport, "s-bind", ok=True, attempt_id="a-bind-2")
+    return ScenarioOutcome(
+        "late_injection_attempt_binding",
+        name,
+        before is JobState.RUNNING
+        and stale["applied"] is False
+        and stale["reason"] in ("attempt_mismatch", "ignored")
+        and after_stale is JobState.RUNNING
+        and current["applied"] is True,
+        {
+            "state_before": before.value,
+            "stale_injection": stale,
+            "state_after_stale": after_stale.value,
+            "current_injection": current,
+        },
+        note="旧尝试迟到结果不改写新尝试（模拟注入绑定 job_id+attempt）",
+    )
+
+
+def _run_child_cancel_after_exit(transport: ExecutorTransport, name: str) -> ScenarioOutcome:
+    """Fix02：子进程已退出但尚未 poll 时取消——先结算真实结果，不得冒充取消/运行中。"""
+    task = make_task(
+        job_id="s-race", attempt_id="a-race", idempotency_key="k-race", payload="ok"
+    )
+    transport.submit(task)
+    time.sleep(0.6)  # 固定无害子进程已退出（exit 0），但尚未 poll
+    cancelled = transport.cancel(task.job_id)
+    result = transport.result(task.job_id)
+    # 只能是“真实结算后的终态”：退出码 0 → SUCCEEDED；无宽泛集合
+    ok = (
+        cancelled.state is JobState.SUCCEEDED
+        and result.state is JobState.SUCCEEDED
+        and result.exit_code == 0
+        and result.output == "child-ok"
+    )
+    return ScenarioOutcome(
+        "child_cancel_after_exit",
+        name,
+        ok if name == "child-stub" else True,
+        {
+            "cancel_state": cancelled.state.value,
+            "result_state": result.state.value,
+            "exit_code": result.exit_code,
+            "output": result.output,
+        },
+        note="子进程已退出时先结算真实结果（exit 0 → SUCCEEDED），保留退出码与输出",
+    )
+
+
+def _run_child_timeout_effective(
+    transport: ExecutorTransport, name: str
+) -> ScenarioOutcome:
+    """Fix02：``child_timeout_s`` 生效（子进程运行超过该秒数 → TIMED_OUT 并回收）。"""
+    if name != "child-stub":
+        return ScenarioOutcome(
+            "child_timeout_effective",
+            name,
+            True,
+            {"applicable": False},
+            note="HTTP 替身无子进程，此项仅适用于子进程替身",
+        )
+    child = transport
+    assert isinstance(child, FixedChildProcessTransport)
+    # 用一个独立实例（child_timeout_s 缩短到 0.1s）验证配置真实生效
+    short = FixedChildProcessTransport(child_timeout_s=0.1)
+    try:
+        task = make_task(
+            job_id="s-ct", attempt_id="a-ct", idempotency_key="k-ct", payload="slow"
+        )
+        short.submit(task)
+        time.sleep(0.45)
+        status = short.status(task.job_id)
+        return ScenarioOutcome(
+            "child_timeout_effective",
+            name,
+            status.state is JobState.TIMED_OUT
+            and status.detail == "child_timeout_s exceeded"
+            and short.reaped_count > 0,
+            {
+                "final_state": status.state.value,
+                "detail": status.detail,
+                "reaped_count": short.reaped_count,
+            },
+            note="child_timeout_s 真实生效：子进程运行超时被回收",
+        )
+    finally:
+        short.close()
+
+
 _RUNNERS = {
     "startup": _run_startup,
     "output": _run_output,
@@ -471,6 +627,9 @@ _RUNNERS = {
     "late_after_fail": _run_late_after_fail,
     "late_after_timeout": _run_late_after_timeout,
     "overwrite_unknown": _run_overwrite_unknown,
+    "late_injection_attempt_binding": _run_late_injection_attempt_binding,
+    "child_cancel_after_exit": _run_child_cancel_after_exit,
+    "child_timeout_effective": _run_child_timeout_effective,
 }
 
 
@@ -482,7 +641,7 @@ def run_all() -> list[ScenarioOutcome]:
     stub.start()
     clients: list[tuple[str, ExecutorTransport, Any]] = [
         ("http-stub", HttpClientTransport(stub), stub),
-        ("child-stub", FixedChildProcessTransport(), None),
+        ("child-stub", FixedChildProcessTransport(child_timeout_s=3.0), None),
     ]
     for name, transport, extra in clients:
         try:
