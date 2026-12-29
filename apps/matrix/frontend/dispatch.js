@@ -28,7 +28,7 @@
       '<small>'+label(kinds,a.kind)+' · 并发上限 '+num(a.slots)+'</small><small>最近心跳 '+date(a.heartbeat)+'</small></li>'
   }
   window.mountDispatch=root=>{
-    let current,closed=false,filter='all',snapshot
+    let orders,current,closed=false,filter='all',snapshot
     function select(next){
       filter=next
       const keys=next==='all'?Object.keys(groups):[next]
@@ -54,14 +54,18 @@
         '<div class="card ad-summary"><div><strong>项目任务</strong><small>快照 '+date(d.generated_at)+'</small></div>'+
         '<div class="ad-filters">'+keys.map(k=>'<button data-ad="'+k+'" aria-pressed="false">'+groups[k]+'<b>'+num(d.counts[k])+'</b></button>').join('')+'</div></div>'+
         '<div class="ad-columns"><div class="card"><div class="ad-title"><h2>任务进度</h2><button data-ad="all">全部</button></div>'+
-        '<small class="ad-count" aria-live="polite"></small><ul class="ad-list"></ul><small>按更新时间排列，每组最多 40 项。审核请在调度端完成。</small></div>'+
+        '<small class="ad-count" aria-live="polite"></small><ul class="ad-list"></ul><small>按更新时间排列，每组最多 40 项。快照仅供查看。</small></div>'+
         '<div class="card"><h2>执行器 · '+num(d.agents.length)+'</h2><small>仅显示本项目授权的执行器。心跳超过 120 秒标为过期。</small>'+
         '<ul class="ad-agents">'+(agents||'<li>暂无授权执行器</li>')+'</ul></div></div>'
       for(const b of root.querySelectorAll('[data-ad]'))b.onclick=()=>select(b.dataset.ad)
       select(filter)
+      if(d.management===true&&window.mountOrders){
+        orders=window.mountOrders(root.querySelector('.ad-summary'),refresh)
+      }
     }
     async function refresh(){
       if(closed)return
+      orders?.();orders=null
       current?.abort()
       const controller=current=new AbortController()
       snapshot=null
@@ -77,7 +81,7 @@
         if(!controller.signal.aborted)root.innerHTML='<div class="card rf-empty" role="alert">调度记录不可用，请核对数据源和授权后刷新。</div>'
       }
     }
-    const dispose=()=>{closed=true;current?.abort();snapshot=null;root.replaceChildren()}
+    const dispose=()=>{closed=true;orders?.();orders=null;current?.abort();snapshot=null;root.replaceChildren()}
     dispose.refresh=refresh
     refresh()
     return dispose

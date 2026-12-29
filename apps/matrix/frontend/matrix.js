@@ -319,8 +319,8 @@ function render(){
  if(!previousCenter)clearMemoryCenter()
  main.innerHTML='<section><div class="heading"><h1>'+pages[k]+'</h1><div class="date">'+icon('date',17)+esc(mi.label)+'　'+stamp+'</div></div>'+views[k]()+'<footer>Cyrene Matrix　·　'+(live?'只读聚合 · 最近成功 '+fmtTime(state.lastSuccess):'等待实时数据')+'　·　正文需单独授权，不提供写回</footer></section>'
  if(k==='dispatch'&&state.error!=='authentication_required'&&window.mountDispatch){
-  main.querySelector('.heading .date').textContent='调度快照 · 只读'
-  main.querySelector('footer').textContent='短编号仅用于本次服务运行期间对照。任务正文、模型输出与领取凭证均不展示。'
+  main.querySelector('.heading .date').textContent='调度快照'
+  main.querySelector('footer').textContent='短编号仅供本次服务运行期间对照。快照不含任务正文或领取凭证。'
   disposeDispatch=window.mountDispatch($('#dispatch-root'))
  }
  if(k==='reflect'&&state.error!=='authentication_required'&&window.mountReflection){
