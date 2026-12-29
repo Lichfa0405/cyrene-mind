@@ -319,7 +319,7 @@ $('#foot').innerHTML=navLink('book')+'<div class="data" id="data-state"></div>'
 $('#find').innerHTML=icon('search',17)+'<span>搜索矩阵</span><kbd>/</kbd>'
 $('#info').innerHTML=icon('info');$('#menu').innerHTML=icon('menu');$('#refresh').innerHTML=icon('refresh',18)
 $('#find').onclick=search;$('#info').onclick=()=>location.hash='book';$('#menu').onclick=()=>$('aside').classList.toggle('open');$('#refresh').onclick=()=>{if(disposeChat){if(!disposeChat.refresh()){clearChat();render()}return}if(memoryCenter.root){clearMemoryCenter();render()}return loadData()}
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!$('dialog').open&&!e.target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();search()}if(e.key==='Escape')$('aside').classList.remove('open')})
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!document.querySelector('dialog[open]')&&!e.target?.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();search()}if(e.key==='Escape')$('aside').classList.remove('open')})
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button,a')
  if(e.target===$('dialog'))$('dialog').close()
