@@ -53,7 +53,7 @@ python -X utf8 -m experiments.exp09_agent_transport.cli --no-files --format both
 | `compare.py` | 场景对比运行器（启动/输出/进度/失联/超时/取消/重复提交/迟到结果）与矩阵渲染 |
 | `cli.py` | 命令行入口：跑矩阵并写 `samples/` |
 | `verify.py` | 一条命令验收入口 |
-| `test_transport.py` | 25 项验收测试（`unittest`，仅标准库）：协议校验、两个替身的契约、HTTP 路由、子进程回收、场景矩阵 |
+| `test_transport.py` | 49 项验收测试（`unittest`，仅标准库）：协议校验、两个替身的契约、HTTP 真实请求、子进程回收、场景矩阵 |
 | `comparison.md` | 选型依据 + 维护成本 / 适用场景 / 宿主核验问题 + get-it-for-free CLI 通道只读对照 |
 | `samples/comparison_matrix.md` | 最近一次运行的对比矩阵（Markdown） |
 | `samples/comparison_results.json` | 最近一次运行的对比结果（JSON，逐场景 observed 字段） |
@@ -71,22 +71,29 @@ result(job)   → JobResult { known, state, output, error, exit_code }
 ```
 
 - 状态机：`accepted → running → {succeeded | failed | cancelled | timed_out | unknown}`，终态不可回退。
-- 幂等：同 `idempotency_key` 再次 submit 返回 `duplicate=true` 并复用同一条记录。
-- 失联：状态 `unknown`、`result.known=false`；**结果未知时禁止自动重派**（测试断言）。
-- 截止时间已过：`submit` 直接返回 `accepted=false, reason=deadline_already_passed`。
+- 幂等：同 `idempotency_key` + **同身份**（job_id/attempt_id/项目/载荷/截止时间）
+  再次 submit 返回 `duplicate=true` 并复用同一条记录；**同键但身份不同一律拒绝**。
+- 同一 `job_id` 不得被新幂等键覆盖已有历史（含 `UNKNOWN`）；只有前一次尝试已到
+  终态/`UNKNOWN`、且 `attempt_no` 递增、使用新幂等键时，才允许显式新 attempt。
+- 失联：状态 `unknown`、`result.known=false`；**结果未知时禁止自动重派**（用执行计数
+  `exec_count` 与提交记录验证，不是写死的布尔值）。
+- 截止时间：提交前已过 → 拒收（`deadline_already_passed`）；运行中越过 → `TIMED_OUT`
+  （子进程 transport 会回收子进程并清理临时目录）。
+- 终态不可变：`succeeded/failed/cancelled/timed_out` 与 `unknown` 不会被迟到结果改写。
 
 ## 5. 对比矩阵（本机实测，模拟执行器）
 
-| 场景 | HTTP 替身 | 子进程替身 |
+| 场景 | HTTP 替身（真实 loopback HTTP） | 子进程替身 |
 | --- | --- | --- |
-| 启动耗时 | submit ~0.01–0.04 ms，立即 succeeded | submit ~0.8 ms + 进程收尾 ~20 ms |
+| 启动耗时 | 区分 `ready_ms` / `submit_ms` / `end_to_end_ms` | 同左（含子进程创建开销） |
 | 输出回收 | `stub-ok`，exit=0 | `child-ok`，exit=0 |
 | 进度 | 状态级 RUNNING | 状态级 spawned/RUNNING |
 | 失联 | `unknown`，`known=false`，取消未确认 | 同左 |
-| 超时 | 截止已过 submit 拒收 | 截止已过 submit 拒收 |
-| 取消 | RUNNING → CANCELLED | 终止子进程 → CANCELLED |
-| 重复提交 | `duplicate=true` 复用记录 | 同左 |
+| 超时 | 提交前过期拒收；运行中越过 → TIMED_OUT | 同左，并回收子进程 |
+| 取消 | RUNNING → CANCELLED | 终止/回收子进程 → CANCELLED |
+| 重复提交 | 同键同身份 `duplicate=true`；同键异身份拒绝 | 同左 |
 | 迟到结果 | 先 RUNNING，后 `complete_late` 到达 | 先 RUNNING，后进程退出到达 |
+| 终态不可变 | 取消/失败/超时后迟到结果不改写 | 同左 |
 
 完整逐字段结果见 `samples/comparison_results.json`。
 
@@ -123,7 +130,8 @@ result(job)   → JobResult { known, state, output, error, exit_code }
 
 - 未取得 Agent-Link 源码；「Agent-Link 式」只是本地 HTTP 替身的传输形态，不是对真实实现的结论。
 - 只使用合成任务与固定无害脚本；未接入真实 Agent、真实聊天/凭据/生产服务/付费模型。
-- 时间为单机测量；未覆盖真实网络、跨机、时钟偏差与运行中强制超时（替身只做 submit 截止校验）。
+- 时间为单机测量；未覆盖真实网络、跨机、时钟偏差；运行中截止超时由替身在 `status/result`
+  时检查（真实环境的看门狗仍需宿主实现）。
 - 只比较启动/回收/进度/失联/超时/取消/重复提交/迟到结果；未做吞吐与并发压测。
 - 不宣称生产可用；真实接入结论、错误码映射与安全边界需宿主核验（`comparison.md` §5）。
 

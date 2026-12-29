@@ -90,3 +90,46 @@ python -X utf8 -m unittest experiments.exp09_agent_transport.test_transport -v
   - `python3 -X utf8 -m experiments.exp09_agent_transport.verify` → 退出码 0，`Ran 25 tests`，`OK`，`summary: total=25 failures=0 errors=0 skipped=0`；
   - 环境：Python 3.12.14，Linux。
 - 变更范围核对：`git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD` 仅 `experiments/exp09_agent_transport/`；`git diff --check` 无输出。
+
+## 7. Fix01 独立复查整改（`agent/external/dsh/exp-09-agent-transport`）
+
+### 7.1 整改清单（对应复查第 1–8 条）
+
+1. **幂等与身份绑定**：`TaskEnvelope.identity`（job_id/attempt_id/project_scope/payload/deadline）
+   与幂等键绑定；同键异身份拒绝（`TransportError`）；同一 `job_id` 不得被新键覆盖历史
+   （含 `UNKNOWN`）；新 attempt 合法条件为「前次终态或 `UNKNOWN` + `attempt_no` 递增 + 新幂等键
+   + 同项目」。
+2. **终态不可变**：`InMemoryJobTable.transition_to_final` 拒绝改写已到终态的记录；
+   迟到结果在取消/失败/超时后均不改写状态；补测子进程已退出但尚未 poll 时的取消竞争。
+3. **真实运行时截止**：`status/result` 时检查运行中是否越过 deadline → `TIMED_OUT`；
+   子进程 transport 执行 `terminate → wait → kill → wait` 回收并清理临时目录
+   （`reaped_count` 可观测）；区分「提交前已过期」「运行超时」「失联 unknown」「未知结果」。
+4. **安全输出文件名**：`_safe_output_name` 用 `secrets.token_hex` 独立生成，`job_id` 不进路径；
+   `_check_inside` 拒绝逃出隔离临时目录的路径。
+5. **真实 loopback HTTP**：新增 `HttpClientTransport`，submit/status/cancel/result 四操作走真实
+   HTTP；对比矩阵的 HTTP 侧用它；耗时区分 `ready_ms` / `submit_ms` / `end_to_end_ms`。
+6. **禁止固定布尔值**：`lost_contact`/`duplicate_submit` 改用真实 `exec_count`、
+   ACK 记录与状态变化验证；去掉 `dispatch_retry_allowed: False` 常量。
+7. **扩展对比场景**：从 8 个扩到 13 个（新增 `identity_conflict`、`late_after_cancel`、
+   `late_after_fail`、`late_after_timeout`、`overwrite_unknown`），`comparison.md` 同步修正，
+   保留「真实 Agent-Link / 真实 CLI 尚未核验」声明。
+8. **全量通过**：`verify` 与 `cli` 场景矩阵、Ruff 全部通过；新增反例在修复前失败证据见 7.3。
+
+### 7.2 复验结果（本机 Python 3.12.14，Linux）
+
+- `python -X utf8 -m experiments.exp09_agent_transport.verify` → `Ran 49 tests`，`OK`；
+- `python -X utf8 -m experiments.exp09_agent_transport.cli --no-files` → 26 个场景（13×2）全部通过，退出码 0；
+- `python -m ruff check experiments/` → `All checks passed!`。
+
+### 7.3 修复前失败证据
+
+用 Fix01 前的 `protocol.py`/`transports.py`/`compare.py`（`git show HEAD:...`）跑 Fix01 新增的
+`test_transport.py`：`Ran 49 tests`，`FAILED (failures=8, errors=11)`，包括
+`test_idempotency_same_key_different_job_rejected`、`test_idempotency_same_key_different_payload_rejected`、
+`test_same_job_id_new_key_cannot_overwrite_unknown`、`test_runtime_deadline_marks_timed_out`
+（以及 `exec_count`/`reaped_count`/HTTP client 等新接口相关用例）；修复后全部通过。
+
+### 7.4 未验证项（不变）
+
+- 真实 Agent-Link 与真实 CLI 的协议/实现仍未核验；本实验只读 get-it-for-free 源码，未调用其 CLI/凭据。
+- 单机合成数据、本地替身；不宣称生产可用。

@@ -3,9 +3,11 @@
     "note": "启动耗时为本机替身实测，不代表真实执行器",
     "observed": {
       "ack_state": "succeeded",
+      "end_to_end_ms": 3.551,
       "final_state": "succeeded",
-      "settle_ms": 0.007,
-      "submit_ms": 0.027
+      "ready_ms": 0.0,
+      "settle_ms": 0.74,
+      "submit_ms": 2.811
     },
     "ok": true,
     "scenario": "startup",
@@ -18,7 +20,7 @@
       "final_state": "succeeded",
       "output": "stub-ok",
       "result_known": true,
-      "settle_ms": 0.004
+      "settle_ms": 0.61
     },
     "ok": true,
     "scenario": "output",
@@ -39,9 +41,12 @@
     "note": "结果未知时禁止自动重派；取消后仍无法确认外部已停",
     "observed": {
       "ack_state": "unknown",
+      "auto_reexecution_observed": true,
       "cancel_detail": "cancel_requested_unconfirmed",
       "cancel_state": "unknown",
-      "dispatch_retry_allowed": false,
+      "exec_count_after_cancel": 4,
+      "exec_count_after_submit": 4,
+      "exec_count_before": 3,
       "result_known": false,
       "result_known_after_cancel": false,
       "state": "unknown"
@@ -51,12 +56,13 @@
     "transport": "http-stub"
   },
   {
-    "note": "截止时间过期在 submit 时拒绝；替身内未模拟运行中强制超时",
+    "note": "提交前过期拒收；运行中越过截止 → TIMED_OUT 并回收子进程",
     "observed": {
-      "near_deadline_accepted": true,
-      "near_final_state": "succeeded",
       "overdue_accepted": false,
-      "overdue_reason": "deadline_already_passed"
+      "overdue_reason": "deadline_already_passed",
+      "running_deadline_accepted": true,
+      "running_detail": "deadline exceeded while running",
+      "running_final_state": "timed_out"
     },
     "ok": true,
     "scenario": "timeout",
@@ -75,15 +81,28 @@
     "transport": "http-stub"
   },
   {
-    "note": "同幂等键第二次提交返回同一条记录，不新建 job",
+    "note": "同键同身份第二次提交返回同一条记录、不新建、不重执行",
     "observed": {
+      "exec_count_after": 7,
+      "exec_count_before": 7,
       "first_duplicate": false,
       "first_job_id": "s-dup-1",
+      "no_reexecution": true,
       "second_duplicate": true,
       "second_job_id": "s-dup-1"
     },
     "ok": true,
     "scenario": "duplicate_submit",
+    "transport": "http-stub"
+  },
+  {
+    "note": "相同幂等键但项目/任务/载荷不同必须拒绝",
+    "observed": {
+      "conflict_rejected": true,
+      "first_accepted": true
+    },
+    "ok": true,
+    "scenario": "identity_conflict",
     "transport": "http-stub"
   },
   {
@@ -98,12 +117,55 @@
     "transport": "http-stub"
   },
   {
+    "note": "取消是终态，迟到结果不得改写",
+    "observed": {
+      "state_after_cancel": "cancelled",
+      "state_after_late": "cancelled"
+    },
+    "ok": true,
+    "scenario": "late_after_cancel",
+    "transport": "http-stub"
+  },
+  {
+    "note": "失败是终态，迟到结果不得改写",
+    "observed": {
+      "state_after_fail": "failed",
+      "state_after_late": "failed"
+    },
+    "ok": true,
+    "scenario": "late_after_fail",
+    "transport": "http-stub"
+  },
+  {
+    "note": "超时是终态，迟到结果不得改写",
+    "observed": {
+      "state_after_late": "timed_out",
+      "state_after_timeout": "timed_out"
+    },
+    "ok": true,
+    "scenario": "late_after_timeout",
+    "transport": "http-stub"
+  },
+  {
+    "note": "UNKNOWN 不可被同 attempt 新键覆盖；合法新 attempt 才能显式重派",
+    "observed": {
+      "first_state": "unknown",
+      "legal_attempt_accepted": true,
+      "overwrite_rejected": true
+    },
+    "ok": true,
+    "scenario": "overwrite_unknown",
+    "transport": "http-stub"
+  },
+  {
     "note": "启动耗时为本机替身实测，不代表真实执行器",
     "observed": {
       "ack_state": "running",
+      "end_to_end_ms": 24.269,
       "final_state": "succeeded",
-      "settle_ms": 20.496,
-      "submit_ms": 0.889
+      "ready_ms": 0.006,
+      "settle_ms": 20.7,
+      "submit_ms": 3.569
     },
     "ok": true,
     "scenario": "startup",
@@ -116,7 +178,7 @@
       "final_state": "succeeded",
       "output": "child-ok",
       "result_known": true,
-      "settle_ms": 20.511
+      "settle_ms": 20.595
     },
     "ok": true,
     "scenario": "output",
@@ -137,9 +199,12 @@
     "note": "结果未知时禁止自动重派；取消后仍无法确认外部已停",
     "observed": {
       "ack_state": "unknown",
+      "auto_reexecution_observed": true,
       "cancel_detail": "cancel_requested_unconfirmed",
       "cancel_state": "unknown",
-      "dispatch_retry_allowed": false,
+      "exec_count_after_cancel": 4,
+      "exec_count_after_submit": 4,
+      "exec_count_before": 3,
       "result_known": false,
       "result_known_after_cancel": false,
       "state": "unknown"
@@ -149,12 +214,13 @@
     "transport": "child-stub"
   },
   {
-    "note": "截止时间过期在 submit 时拒绝；替身内未模拟运行中强制超时",
+    "note": "提交前过期拒收；运行中越过截止 → TIMED_OUT 并回收子进程",
     "observed": {
-      "near_deadline_accepted": true,
-      "near_final_state": "succeeded",
       "overdue_accepted": false,
-      "overdue_reason": "deadline_already_passed"
+      "overdue_reason": "deadline_already_passed",
+      "running_deadline_accepted": true,
+      "running_detail": "deadline exceeded while running",
+      "running_final_state": "timed_out"
     },
     "ok": true,
     "scenario": "timeout",
@@ -173,15 +239,28 @@
     "transport": "child-stub"
   },
   {
-    "note": "同幂等键第二次提交返回同一条记录，不新建 job",
+    "note": "同键同身份第二次提交返回同一条记录、不新建、不重执行",
     "observed": {
+      "exec_count_after": 7,
+      "exec_count_before": 7,
       "first_duplicate": false,
       "first_job_id": "s-dup-1",
+      "no_reexecution": true,
       "second_duplicate": true,
       "second_job_id": "s-dup-1"
     },
     "ok": true,
     "scenario": "duplicate_submit",
+    "transport": "child-stub"
+  },
+  {
+    "note": "相同幂等键但项目/任务/载荷不同必须拒绝",
+    "observed": {
+      "conflict_rejected": true,
+      "first_accepted": true
+    },
+    "ok": true,
+    "scenario": "identity_conflict",
     "transport": "child-stub"
   },
   {
@@ -193,6 +272,47 @@
     },
     "ok": true,
     "scenario": "late_result",
+    "transport": "child-stub"
+  },
+  {
+    "note": "取消是终态，迟到结果不得改写",
+    "observed": {
+      "state_after_cancel": "cancelled",
+      "state_after_late": "cancelled"
+    },
+    "ok": true,
+    "scenario": "late_after_cancel",
+    "transport": "child-stub"
+  },
+  {
+    "note": "失败是终态，迟到结果不得改写",
+    "observed": {
+      "state_after_fail": "failed",
+      "state_after_late": "failed"
+    },
+    "ok": true,
+    "scenario": "late_after_fail",
+    "transport": "child-stub"
+  },
+  {
+    "note": "超时是终态，迟到结果不得改写",
+    "observed": {
+      "state_after_late": "timed_out",
+      "state_after_timeout": "timed_out"
+    },
+    "ok": true,
+    "scenario": "late_after_timeout",
+    "transport": "child-stub"
+  },
+  {
+    "note": "UNKNOWN 不可被同 attempt 新键覆盖；合法新 attempt 才能显式重派",
+    "observed": {
+      "first_state": "unknown",
+      "legal_attempt_accepted": true,
+      "overwrite_rejected": true
+    },
+    "ok": true,
+    "scenario": "overwrite_unknown",
     "transport": "child-stub"
   }
 ]

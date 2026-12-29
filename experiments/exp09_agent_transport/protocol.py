@@ -1,28 +1,37 @@
-"""EXP-09 统一执行器传输协议（submit/status/cancel/result）。
+"""EXP-09 统一执行器传输协议（submit/status/cancel/result）· Fix01。
 
-这个模块只定义**协议词汇与内存中的状态机**，不碰网络、不碰子进程、不碰真实任务。
-两个执行器（本地 HTTP 替身、固定无害子进程替身）都实现同一个 ``ExecutorTransport``：
+⚠️ 说明：本实验**未取得 Agent-Link 源码**。下文“Agent-Link 式”只是指
+“本地 loopback HTTP 替身”这一传输形态，不构成对真实 Agent-Link 协议或实现的结论。
 
-- ``submit(task) -> ack``：受理任务，必须做幂等键去重（同一幂等键返回同一记录）；
-- ``status(job_id) -> status``：查询状态（不触发执行）；
-- ``cancel(job_id) -> status``：请求取消（本地取消可能无法确认外部已停）；
-- ``result(job_id) -> result | None``：取结果；结果未知时返回未知，绝不自动重派。
+协议词汇与内存状态机，不碰网络、不碰子进程、不碰真实任务。两个执行器
+（本地 HTTP 替身、固定无害子进程替身）实现同一组操作。
 
-任务字段（任务书要求）：``job_id``、``attempt_id``、幂等键、截止时间、项目范围。
-本模块不解释项目范围的含义（那是调度器/权限层的事），只原样携带。
+身份与幂等（Fix01）：
+- **幂等键绑定任务身份**：同一个幂等键 + 不同的 job_id / attempt_id /
+  project_scope / payload / deadline 一律 **拒绝**（`TransportError`），不会
+  返回旧记录冒充成功；
+- **job_id 不可覆盖**：同一 job_id 已存在（尤其 UNKNOWN 等历史状态）时，
+  用新幂等键提交一律拒绝，不能借新键重置历史；
+- **attempt 合法创建条件**：`attempt_id = f"{attempt_no}"`，首尝试 `attempt_no=1`。
+  只有前一次尝试处于终态或 UNKNOWN 时，才允许以 ≥ 上次 attempt_no + 1 的
+  新 attempt 提交（重派/继续由调度器显式发起，**绝不自动**）；
+- **终态不可变**：SUCCEEDED / FAILED / CANCELLED / TIMED_OUT 一旦到达不可
+  再转移、不可被迟到结果改写；UNKNOWN 也不可被结果改写（`known=False`）。
 
-边界：
-- 不接收任意 shell 命令；执行器命令由**固定白名单构造**，不接受调用方拼接；
-- 不访问用户工作目录；子进程替身只在临时目录里运行固定脚本；
-- 不访问真实聊天、凭据、生产服务或付费模型；
-- 不联网（HTTP 替身只监听 127.0.0.1）。
+运行时（Fix01）：
+- 两种 transport 都实现真实运行截止时间：提交前已过截止 → 拒收；
+  运行中越过截止 → 回收进程并标 `TIMED_OUT`；
+- SUBTLE：`lost_contact` 与 `unknown` 是“通知信息失联”，不是超时。
+
+边界：不接收任意 shell 命令；不访问用户工作目录；不联网（HTTP 仅 127.0.0.1）；
+不接触真实聊天、凭据、生产服务或付费模型。
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 UTC = timezone(timedelta(0))
@@ -32,10 +41,10 @@ MAX_IDEMPOTENCY_KEY_LENGTH = 256
 
 
 class TransportError(ValueError):
-    """协议层错误（非法任务、未知 job、非法状态转移）。"""
+    """协议层错误（非法任务、未知 job、非法状态转移、幂等冲突）。"""
 
 
-class JobState(str, Enum):
+class JobState(StrEnum):
     """传输层看到的任务状态。"""
 
     ACCEPTED = "accepted"
@@ -50,6 +59,7 @@ class JobState(str, Enum):
 TERMINAL_STATES = frozenset(
     {JobState.SUCCEEDED, JobState.FAILED, JobState.CANCELLED, JobState.TIMED_OUT}
 )
+FINAL_STATES = TERMINAL_STATES | frozenset({JobState.UNKNOWN})
 
 
 def _check_id(value: Any, field_name: str) -> str:
@@ -81,6 +91,7 @@ class TaskEnvelope:
     idempotency_key: str
     deadline: datetime
     project_scope: str
+    attempt_no: int = 1
     payload: str = ""
 
     def __post_init__(self) -> None:
@@ -94,8 +105,23 @@ class TaskEnvelope:
             )
         _check_utc(self.deadline, "deadline")
         _check_id(self.project_scope, "project_scope")
+        if not isinstance(self.attempt_no, int) or isinstance(self.attempt_no, bool):
+            raise TransportError("attempt_no must be an integer")
+        if self.attempt_no < 1:
+            raise TransportError("attempt_no must be >= 1")
         if not isinstance(self.payload, str):
             raise TransportError("payload must be a string")
+
+    @property
+    def identity(self) -> tuple[str, str, str, str, str]:
+        """任务身份元组：同幂等键必须对应完全相同的身份。"""
+        return (
+            self.job_id,
+            self.attempt_id,
+            self.project_scope,
+            self.payload,
+            self.deadline.astimezone(UTC).isoformat(),
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -104,6 +130,7 @@ class TaskEnvelope:
             "idempotency_key": self.idempotency_key,
             "deadline": self.deadline.astimezone(UTC).isoformat().replace("+00:00", "Z"),
             "project_scope": self.project_scope,
+            "attempt_no": self.attempt_no,
             "payload": self.payload,
         }
 
@@ -129,6 +156,7 @@ class TaskEnvelope:
             idempotency_key=raw["idempotency_key"],
             deadline=deadline,
             project_scope=raw["project_scope"],
+            attempt_no=raw.get("attempt_no", 1),
             payload=raw.get("payload", ""),
         )
 
@@ -212,75 +240,166 @@ class JobResult:
 
 
 @dataclass
-class _JobRecord:
+class JobRecord:
+    """内存任务记录。Fix01 后由 InMemoryJobTable 统一管理身份。"""
+
     job_id: str
     attempt_id: str
     idempotency_key: str
     deadline: datetime
     project_scope: str
+    attempt_no: int
+    payload: str
     state: JobState
-    progress: str
-    detail: str
-    output: str
-    error: str
-    exit_code: int | None
-    updated_at: datetime
+    progress: str = ""
+    detail: str = ""
+    output: str = ""
+    error: str = ""
+    exit_code: int | None = None
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     history: list[str] = field(default_factory=list)
+
+    @property
+    def identity(self) -> tuple[str, str, str, str, str]:
+        return (
+            self.job_id,
+            self.attempt_id,
+            self.project_scope,
+            self.payload,
+            self.deadline.astimezone(UTC).isoformat(),
+        )
 
 
 class InMemoryJobTable:
-    """两个替身共用的内存任务表：幂等去重、状态机、迟到结果标记。
+    """两个替身共用的内存任务表：身份绑定、幂等、终态不可变。
 
-    刻意不做自动重派：``result`` 在状态未知时只返回 ``known=False``，
-    由调用方（调度器）决定下一步；这正是本实验要证明的约束。
+    任何“重派”都必须由调用方显式构造新 attempt 并再次 submit；本表只做
+    合法性校验，不自动产生新尝试。
     """
 
     def __init__(self) -> None:
-        self._by_job: dict[str, _JobRecord] = {}
-        self._by_idempotency: dict[str, str] = {}
+        self._by_job: dict[str, JobRecord] = {}
+        # 幂等键 -> 记录（不同 job_id 的同键重复要能被识别为冲突）
+        self._by_idempotency: dict[str, JobRecord] = {}
+        # 每个 job 最近一次提交的身份 + attempt_no，用于拒绝“新键覆盖历史”
+        self._latest_identity: dict[str, tuple[tuple[str, str, str, str, str], int]] = {}
 
-    def lookup(self, job_id: str) -> _JobRecord | None:
+    # --- 查询 ---------------------------------------------------------
+    def lookup(self, job_id: str) -> JobRecord | None:
         return self._by_job.get(job_id)
 
-    def lookup_idempotency(self, key: str) -> _JobRecord | None:
-        existing = self._by_idempotency.get(key)
-        return self._by_job.get(existing) if existing is not None else None
+    def lookup_idempotency(self, key: str) -> JobRecord | None:
+        return self._by_idempotency.get(key)
 
-    def create(self, task: TaskEnvelope, state: JobState = JobState.ACCEPTED) -> _JobRecord:
-        existing = self.lookup_idempotency(task.idempotency_key)
-        if existing is not None:
-            return existing
-        record = _JobRecord(
+    def all_jobs(self) -> dict[str, JobRecord]:
+        return dict(self._by_job)
+
+    # --- 提交 ---------------------------------------------------------
+    def submit_record(self, task: TaskEnvelope) -> tuple[JobRecord | None, Ack]:
+        """校验并创建记录；返回 (new_record | existing | None, ack)。
+
+        - 幂等键命中：身份完全一致 → duplicate ack；不一致 → 拒绝（异常）。
+        - job_id 已存在：只有“显式的新 attempt”（见 _attempt_allowed）才能覆盖，
+          且必须用**新的幂等键**；否则拒绝。
+        - 其余情况：新 job，创建。
+        """
+        existing_same_key = self._by_idempotency.get(task.idempotency_key)
+        if existing_same_key is not None:
+            if existing_same_key.identity != task.identity:
+                raise TransportError(
+                    "idempotency key conflict: same key, different task identity"
+                )
+            if existing_same_key.attempt_no != task.attempt_no:
+                raise TransportError(
+                    "idempotency key conflict: same key, different attempt_no"
+                )
+            return existing_same_key, self.ack(
+                existing_same_key, duplicate=True, accepted=True, reason="idempotent"
+            )
+
+        existing_job = self._by_job.get(task.job_id)
+        if existing_job is not None:
+            latest = self._latest_identity.get(task.job_id)
+            previous_attempt = latest[1] if latest is not None else existing_job.attempt_no
+            allowed = self._attempt_allowed(existing_job, task, previous_attempt)
+            if not allowed:
+                raise TransportError(
+                    "job_id already exists; new attempt only allowed in a different "
+                    "idempotency key after the previous attempt is terminal/unknown "
+                    "and attempt_no increases"
+                )
+            # 记录历史，便于审计；旧记录引用仍可读
+            self._latest_identity[task.job_id] = (task.identity, task.attempt_no)
+            record = self._new_record(task)
+            self._by_job[task.job_id] = record
+            return record, self.ack(record, duplicate=False, accepted=True)
+
+        record = self._new_record(task)
+        self._by_job[task.job_id] = record
+        self._by_idempotency[task.idempotency_key] = record
+        self._latest_identity[task.job_id] = (task.identity, task.attempt_no)
+        return record, self.ack(record, duplicate=False, accepted=True)
+
+    def _attempt_allowed(
+        self, existing: JobRecord, task: TaskEnvelope, previous_attempt: int
+    ) -> bool:
+        """明确 attempt 的合法创建条件。"""
+        # 必须使用新的幂等键（上面的幂等命中分支已经处理了同键情况）
+        # 前一次尝试必须已到终态或 UNKNOWN（不能覆盖仍在运行的尝试）
+        if existing.state not in FINAL_STATES:
+            return False
+        # attempt_no 必须递增
+        if task.attempt_no <= previous_attempt:
+            return False
+        # 同一 job_id 的重派必须保持项目范围一致，防止跨项目串单
+        return task.project_scope == existing.project_scope
+
+    def _new_record(self, task: TaskEnvelope) -> JobRecord:
+        return JobRecord(
             job_id=task.job_id,
             attempt_id=task.attempt_id,
             idempotency_key=task.idempotency_key,
             deadline=task.deadline,
             project_scope=task.project_scope,
-            state=state,
-            progress="",
-            detail="",
-            output="",
-            error="",
-            exit_code=None,
-            updated_at=datetime.now(UTC),
-            history=[state.value],
+            attempt_no=task.attempt_no,
+            payload=task.payload,
+            state=JobState.ACCEPTED,
+            history=[JobState.ACCEPTED.value],
         )
-        self._by_job[task.job_id] = record
-        self._by_idempotency[task.idempotency_key] = task.job_id
-        return record
 
-    def transition(self, record: _JobRecord, state: JobState, *, detail: str = "") -> None:
-        if record.state in TERMINAL_STATES and state not in TERMINAL_STATES:
+    # --- 状态转移 -----------------------------------------------------
+    def transition(self, record: JobRecord, state: JobState, *, detail: str = "") -> None:
+        if record.state in FINAL_STATES:
             raise TransportError(
-                f"cannot transition terminal job {record.job_id} from "
+                f"cannot transition final job {record.job_id} from "
                 f"{record.state.value} to {state.value}"
             )
+        if state is JobState.TIMED_OUT and record.state is JobState.SUCCEEDED:
+            raise TransportError("cannot timeout a succeeded job")
         record.state = state
         record.detail = detail
         record.updated_at = datetime.now(UTC)
         record.history.append(state.value)
 
-    def ack(self, record: _JobRecord, *, duplicate: bool, accepted: bool, reason: str = "") -> Ack:
+    def transition_to_final(
+        self, record: JobRecord, state: JobState, *, detail: str = ""
+    ) -> bool:
+        """尝试把记录置为终态；若已是终态则返回 False 且不改写。"""
+        if record.state in FINAL_STATES:
+            return False
+        self.transition(record, state, detail=detail)
+        return True
+
+    def mark_unknown(self, record: JobRecord, *, detail: str = "") -> None:
+        if record.state in FINAL_STATES:
+            return
+        record.state = JobState.UNKNOWN
+        record.detail = detail
+        record.updated_at = datetime.now(UTC)
+        record.history.append(JobState.UNKNOWN.value)
+
+    # --- 回执构造 -----------------------------------------------------
+    def ack(self, record: JobRecord, *, duplicate: bool, accepted: bool, reason: str = "") -> Ack:
         return Ack(
             job_id=record.job_id,
             attempt_id=record.attempt_id,
@@ -291,7 +410,7 @@ class InMemoryJobTable:
             reason=reason,
         )
 
-    def status(self, record: _JobRecord) -> JobStatus:
+    def status(self, record: JobRecord) -> JobStatus:
         return JobStatus(
             job_id=record.job_id,
             attempt_id=record.attempt_id,
@@ -302,8 +421,8 @@ class InMemoryJobTable:
             updated_at=record.updated_at,
         )
 
-    def result(self, record: _JobRecord) -> JobResult:
-        known = record.state not in (JobState.UNKNOWN,)
+    def result(self, record: JobRecord) -> JobResult:
+        known = record.state is not JobState.UNKNOWN
         return JobResult(
             job_id=record.job_id,
             attempt_id=record.attempt_id,

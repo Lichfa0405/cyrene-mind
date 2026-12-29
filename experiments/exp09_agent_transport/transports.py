@@ -1,39 +1,44 @@
-"""EXP-09 两个传输替身：本地 HTTP 替身 + 固定无害子进程替身。
+"""EXP-09 两个传输替身：本地 HTTP 替身 + 固定无害子进程替身 · Fix01。
 
-两者都实现 ``ExecutorTransport`` 的四个操作：submit / status / cancel / result。
-它们只做模拟，不调用真实 Agent、不访问真实工作目录、不接生产服务。
+⚠️ 本实验**未取得 Agent-Link 源码**；“Agent-Link 式”仅指本地 loopback HTTP
+这一传输形态，不是对真实 Agent-Link 协议/实现的结论。
 
-HTTP 替身：
-- 只监听 ``127.0.0.1`` 的临时端口（``port=0`` 由系统分配）；
-- 路由仅 ``POST /submit``、``GET /status/<job_id>``、``POST /cancel``、``GET /result/<job_id>``；
-- 只接受 JSON 信封，不接受任意 shell 或文件路径；
-- 用 ``ThreadingHTTPServer`` 做“矩阵 ↔ 执行器”双向通信的最小模型。
+- ``LocalHttpStubTransport``：只监听 ``127.0.0.1`` 临时端口；HTTP 路由 JSON
+  信封，统一状态机；
+- ``HttpClientTransport``：通过真实 loopback HTTP 请求调用上述替身
+  （submit/status/cancel/result），供对比矩阵做“真 HTTP”测量；
+- ``FixedChildProcessTransport``：固定常量脚本 + 有限行为白名单，工作区在系统
+  临时目录；**输出文件名由独立随机安全名生成**，``job_id`` 不进路径。
 
-子进程替身：
-- 用固定脚本（不接收任意命令）在临时目录运行；
-- 子进程行为由 ``behaviour`` 从有限集合中选择（正常 / 超时挂起 / 失败 / 迟到输出），
-  由替身按 job 的 payload 显式映射，**不是**调用方传进来的命令；
-- 不把用户工作目录传给子进程，只在系统临时目录下建隔离工作区。
+运行时（Fix01）：
+- 运行中越过 deadline → ``TIMED_OUT``；子进程被回收（terminate → kill → wait），
+  临时目录清理；
+- 终态（含 UNKNOWN）不可被迟到结果改写；
+- 子进程已退出但尚未 ``poll`` 时收到 ``cancel``：不再把它当 running，按已结束
+  回收（终态），后续 result 只读。
 """
 
 from __future__ import annotations
 
 import json
-import os
+import secrets
 import subprocess
 import sys
 import tempfile
 import threading
-import time
-from datetime import datetime, timedelta
+import urllib.error
+import urllib.request
+from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 from .protocol import (
+    FINAL_STATES,
     TERMINAL_STATES,
     Ack,
     InMemoryJobTable,
+    JobRecord,
     JobResult,
     JobState,
     JobStatus,
@@ -45,11 +50,31 @@ from .protocol import (
 # 有限的行为集合：由调度器/样例显式选择，不接受任意命令。
 BEHAVIOURS = ("ok", "fail", "slow", "hang", "late", "flaky")
 
+# 输出文件名只含这些字符才被接受；否则使用随机安全名（job_id 从不拼进路径）。
+_SAFE_NAME_CHARS = frozenset(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_."
+)
+
 
 def _behaviour_of(task: TaskEnvelope) -> str:
     """从 payload 的合成标记里取行为；未知标记按 ok 处理。"""
     marker = task.payload.strip().split(":", 1)[0] if task.payload else ""
     return marker if marker in BEHAVIOURS else "ok"
+
+
+def _safe_output_name(task: TaskEnvelope) -> str:
+    """独立生成的安全输出文件名：job_id 不进路径，只用于记录。"""
+    # 使用随机 token，与 job_id 完全解耦；文件名长度固定可控。
+    return f"out-{secrets.token_hex(16)}.dat"
+
+
+def _check_inside(workdir: Path, candidate: Path) -> str:
+    """确保候选路径落在给定隔离目录内（不接受任意路径）。"""
+    root = workdir.resolve()
+    resolved = candidate.resolve()
+    if resolved.parent != root:
+        raise TransportError("output path escaped the isolated temp directory")
+    return str(resolved)
 
 
 class ExecutorTransport:
@@ -72,10 +97,9 @@ class ExecutorTransport:
 
 
 class LocalHttpStubTransport(ExecutorTransport):
-    """本地 HTTP 替身：矩阵通过 HTTP JSON 与它通信。
+    """本地 HTTP 替身：矩阵通过 loopback HTTP JSON 与它通信。
 
-    状态机在收到 submit 后立即同步推进（可选的 ``tick`` 模拟后台执行）；
-    ``result`` 只读不触发重派。
+    ``submit`` 同步推进状态（可选 ``tick``）；``result`` 只读不触发重派。
     """
 
     def __init__(self, *, bind_host: str = "127.0.0.1", tick_seconds: float = 0.0) -> None:
@@ -87,6 +111,7 @@ class LocalHttpStubTransport(ExecutorTransport):
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
         self._bound_url: str | None = None
+        self._exec_count = 0  # 真实“执行/提交”计数，供“禁止固定布尔值”验证
 
     # --- 生命周期 -----------------------------------------------------
     def start(self) -> str:
@@ -115,13 +140,17 @@ class LocalHttpStubTransport(ExecutorTransport):
             self._server.server_close()
             self._server = None
 
-    # --- 协议操作（进程内直调，同时由 HTTP 路由转发） -----------------
+    # --- 协议操作 -----------------------------------------------------
     def submit(self, task: TaskEnvelope) -> Ack:
         with self._lock:
-            existing = self._table.lookup_idempotency(task.idempotency_key)
-            if existing is not None:
-                return self._table.ack(existing, duplicate=True, accepted=True, reason="idempotent")
             if task.deadline <= utc_now():
+                # 身份冲突优先于 deadline？这里先判 deadline：已过期提交必拒。
+                # 幂等键命中同身份时仍返回 duplicate（同一次提交的重试）。
+                existing = self._table.lookup_idempotency(task.idempotency_key)
+                if existing is not None and existing.identity == task.identity \
+                        and existing.attempt_no == task.attempt_no:
+                    return self._table.ack(existing, duplicate=True, accepted=True,
+                                           reason="idempotent")
                 return Ack(
                     job_id=task.job_id,
                     attempt_id=task.attempt_id,
@@ -131,51 +160,60 @@ class LocalHttpStubTransport(ExecutorTransport):
                     state=JobState.FAILED,
                     reason="deadline_already_passed",
                 )
-            record = self._table.create(task, JobState.ACCEPTED)
-            # 同步推进状态（模拟执行器立即处理）
+            record, ack = self._table.submit_record(task)
+            if record is None:
+                return ack
+            if ack.duplicate:
+                return ack
+            self._exec_count += 1
             behaviour = _behaviour_of(task)
             self._table.transition(record, JobState.RUNNING, detail=f"behaviour={behaviour}")
             self._apply_behaviour(record, behaviour)
+            # 重新读取状态（_apply_behaviour 可能已经转终态/unknown）
             return self._table.ack(record, duplicate=False, accepted=True)
 
-    def _apply_behaviour(self, record: Any, behaviour: str) -> None:
+    def _apply_behaviour(self, record: JobRecord, behaviour: str) -> None:
         if behaviour == "ok":
             record.output = "stub-ok"
-            self._table.transition(record, JobState.SUCCEEDED, detail="completed")
             record.exit_code = 0
+            self._table.transition_to_final(record, JobState.SUCCEEDED, detail="completed")
         elif behaviour == "fail":
             record.error = "stub-fail"
-            self._table.transition(record, JobState.FAILED, detail="simulated failure")
             record.exit_code = 1
+            self._table.transition_to_final(record, JobState.FAILED, detail="simulated failure")
         elif behaviour in ("slow", "late"):
-            # 只有状态保持 RUNNING；结果在迟到场景里也不自动出现
             record.progress = "running"
         elif behaviour == "hang":
-            # 模拟失联：状态未知，禁止自动重派
-            record.state = JobState.UNKNOWN
-            record.detail = "lost contact (simulated)"
+            self._table.mark_unknown(record, detail="lost contact (simulated)")
         elif behaviour == "flaky":
             record.error = "transient"
-            self._table.transition(record, JobState.FAILED, detail="transient failure")
+            self._table.transition_to_final(record, JobState.FAILED, detail="transient failure")
 
     def status(self, job_id: str) -> JobStatus:
         with self._lock:
             record = self._table.lookup(job_id)
             if record is None:
                 raise TransportError(f"unknown job_id: {job_id}")
+            self._maybe_timeout(record)
             return self._table.status(record)
+
+    def _maybe_timeout(self, record: JobRecord) -> None:
+        if record.state in FINAL_STATES:
+            return
+        if utc_now() > record.deadline:
+            self._table.transition_to_final(record, JobState.TIMED_OUT,
+                                            detail="deadline exceeded while running")
 
     def cancel(self, job_id: str) -> JobStatus:
         with self._lock:
             record = self._table.lookup(job_id)
             if record is None:
                 raise TransportError(f"unknown job_id: {job_id}")
-            if record.state not in TERMINAL_STATES:
-                if record.state is JobState.UNKNOWN:
-                    # 失联时本地取消无法确认外部已停 → 保持 UNKNOWN，记录取消请求
-                    record.detail = "cancel_requested_unconfirmed"
-                else:
-                    self._table.transition(record, JobState.CANCELLED, detail="cancelled")
+            if record.state is JobState.UNKNOWN:
+                # 失联：本地取消无法确认外部已停 → 保持 UNKNOWN，只记录请求
+                record.detail = "cancel_requested_unconfirmed"
+            elif record.state not in TERMINAL_STATES:
+                self._table.transition_to_final(record, JobState.CANCELLED, detail="cancelled")
             return self._table.status(record)
 
     def result(self, job_id: str) -> JobResult:
@@ -183,6 +221,7 @@ class LocalHttpStubTransport(ExecutorTransport):
             record = self._table.lookup(job_id)
             if record is None:
                 raise TransportError(f"unknown job_id: {job_id}")
+            self._maybe_timeout(record)
             return self._table.result(record)
 
     # 供测试注入迟到结果
@@ -191,22 +230,128 @@ class LocalHttpStubTransport(ExecutorTransport):
             record = self._table.lookup(job_id)
             if record is None:
                 raise TransportError(f"unknown job_id: {job_id}")
-            if record.state in TERMINAL_STATES:
+            if record.state in FINAL_STATES:
+                # 终态不可变：迟到结果不得改写
                 return self._table.result(record)
             record.output = "late-ok" if ok else ""
             record.error = "" if ok else "late-fail"
             record.exit_code = 0 if ok else 1
-            self._table.transition(record, JobState.SUCCEEDED if ok else JobState.FAILED,
-                                   detail="late arrival")
+            self._table.transition_to_final(
+                record, JobState.SUCCEEDED if ok else JobState.FAILED, detail="late arrival"
+            )
             return self._table.result(record)
+
+    @property
+    def exec_count(self) -> int:
+        with self._lock:
+            return self._exec_count
+
+    # --- HTTP 客户端（真实 loopback 请求） -----------------------------
+    def http_submit(self, task: TaskEnvelope) -> Ack:
+        payload = _http_post(f"{self.url}/submit", task.to_dict())
+        return Ack(**_ack_from_dict(payload))
+
+    def http_status(self, job_id: str) -> JobStatus:
+        payload = _http_get(f"{self.url}/status/{job_id}")
+        return JobStatus(
+            job_id=payload["job_id"],
+            attempt_id=payload["attempt_id"],
+            idempotency_key=payload["idempotency_key"],
+            state=JobState(payload["state"]),
+            progress=payload.get("progress", ""),
+            detail=payload.get("detail", ""),
+        )
+
+    def http_cancel(self, job_id: str) -> JobStatus:
+        payload = _http_post(f"{self.url}/cancel", {"job_id": job_id})
+        return JobStatus(
+            job_id=payload["job_id"],
+            attempt_id=payload["attempt_id"],
+            idempotency_key=payload["idempotency_key"],
+            state=JobState(payload["state"]),
+            progress=payload.get("progress", ""),
+            detail=payload.get("detail", ""),
+        )
+
+    def http_result(self, job_id: str) -> JobResult:
+        payload = _http_get(f"{self.url}/result/{job_id}")
+        return JobResult(
+            job_id=payload["job_id"],
+            attempt_id=payload["attempt_id"],
+            idempotency_key=payload["idempotency_key"],
+            known=payload["known"],
+            state=JobState(payload["state"]),
+            output=payload.get("output", ""),
+            error=payload.get("error", ""),
+            exit_code=payload.get("exit_code"),
+        )
+
+
+def _ack_from_dict(payload: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "job_id": payload["job_id"],
+        "attempt_id": payload["attempt_id"],
+        "idempotency_key": payload["idempotency_key"],
+        "accepted": payload["accepted"],
+        "duplicate": payload["duplicate"],
+        "state": JobState(payload["state"]),
+        "reason": payload.get("reason", ""),
+    }
+
+
+def _http_post(url: str, body: dict[str, Any]) -> dict[str, Any]:
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(
+        url, data=data, headers={"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise TransportError(f"HTTP {exc.code}: {exc.read().decode('utf-8', 'replace')}") from exc
+    except urllib.error.URLError as exc:
+        raise TransportError(f"HTTP request failed: {exc}") from exc
+
+
+def _http_get(url: str) -> dict[str, Any]:
+    try:
+        with urllib.request.urlopen(url, timeout=10) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise TransportError(f"HTTP {exc.code}: {exc.read().decode('utf-8', 'replace')}") from exc
+    except urllib.error.URLError as exc:
+        raise TransportError(f"HTTP request failed: {exc}") from exc
+
+
+class HttpClientTransport(ExecutorTransport):
+    """真实走 loopback HTTP 的客户端（submit/status/cancel/result 四操作全走 HTTP）。"""
+
+    def __init__(self, stub: LocalHttpStubTransport) -> None:
+        self._stub = stub
+
+    def submit(self, task: TaskEnvelope) -> Ack:
+        return self._stub.http_submit(task)
+
+    def status(self, job_id: str) -> JobStatus:
+        return self._stub.http_status(job_id)
+
+    def cancel(self, job_id: str) -> JobStatus:
+        return self._stub.http_cancel(job_id)
+
+    def result(self, job_id: str) -> JobResult:
+        return self._stub.http_result(job_id)
+
+    @property
+    def exec_count(self) -> int:
+        return self._stub.exec_count
 
 
 def _make_handler(transport: LocalHttpStubTransport) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "exp09-stub/1.0"
+        server_version = "exp09-stub/2.0"
 
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
-            return  # 静默，避免测试输出噪音
+            return
 
         def _send(self, code: int, payload: dict[str, Any]) -> None:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -275,23 +420,31 @@ sys.exit(code)
 class FixedChildProcessTransport(ExecutorTransport):
     """固定无害子进程替身。
 
-    子进程执行的是模块内常量脚本，参数取自有限白名单（behaviour + 毫秒数 + 退出码），
-    不接受任意命令字符串；工作目录在临时目录内，不访问用户工作目录。
+    - 子进程执行模块内常量脚本；参数取自有限白名单（behaviour + 毫秒数 + 退出码）；
+    - 工作目录是系统临时目录下的独立目录；**输出文件名独立随机生成**，
+      ``job_id`` 不参与路径；
+    - 运行中越过 deadline → 终止并回收子进程，状态 ``TIMED_OUT``；
+    - 子进程已退出但尚未 poll 时收到 cancel：按已结束回收，不进 running 语义。
     """
 
     def __init__(self, *, child_timeout_s: float = 2.0) -> None:
         self._table = InMemoryJobTable()
         self._lock = threading.Lock()
         self._child_timeout_s = child_timeout_s
-        self._dirs: list[tempfile.TemporaryDirectory[str]] = []
+        self._dirs: dict[str, tempfile.TemporaryDirectory[str]] = {}
+        self._outputs: dict[str, Path] = {}
         self._procs: dict[str, subprocess.Popen[str]] = {}
+        self._exec_count = 0
+        self._reaped: list[int] = []  # 记录已回收进程的 returncode，供验证
 
     def submit(self, task: TaskEnvelope) -> Ack:
         with self._lock:
-            existing = self._table.lookup_idempotency(task.idempotency_key)
-            if existing is not None:
-                return self._table.ack(existing, duplicate=True, accepted=True, reason="idempotent")
             if task.deadline <= utc_now():
+                existing = self._table.lookup_idempotency(task.idempotency_key)
+                if existing is not None and existing.identity == task.identity \
+                        and existing.attempt_no == task.attempt_no:
+                    return self._table.ack(existing, duplicate=True, accepted=True,
+                                           reason="idempotent")
                 return Ack(
                     job_id=task.job_id,
                     attempt_id=task.attempt_id,
@@ -301,17 +454,21 @@ class FixedChildProcessTransport(ExecutorTransport):
                     state=JobState.FAILED,
                     reason="deadline_already_passed",
                 )
-            record = self._table.create(task, JobState.ACCEPTED)
+            record, ack = self._table.submit_record(task)
+            if record is None or ack.duplicate:
+                return ack
+            self._exec_count += 1
             self._table.transition(record, JobState.RUNNING, detail="spawned")
             behaviour = _behaviour_of(task)
             if behaviour == "hang":
-                record.state = JobState.UNKNOWN
-                record.detail = "lost contact (simulated)"
+                self._table.mark_unknown(record, detail="lost contact (simulated)")
                 return self._table.ack(record, duplicate=False, accepted=True)
             workdir = tempfile.TemporaryDirectory(prefix="exp09-child-")
-            self._dirs.append(workdir)
-            out_path = Path(workdir.name) / f"{task.job_id}.out"
-            sleep_ms = 50 if behaviour in ("slow", "late") else 0
+            self._dirs[task.job_id] = workdir
+            out_name = _safe_output_name(task)
+            out_path = Path(_check_inside(Path(workdir.name), Path(workdir.name) / out_name))
+            self._outputs[task.job_id] = out_path
+            sleep_ms = 80 if behaviour in ("slow", "late") else 0
             code = 1 if behaviour == "fail" else 0
             argv = [
                 sys.executable,
@@ -331,35 +488,66 @@ class FixedChildProcessTransport(ExecutorTransport):
             )
             self._procs[task.job_id] = proc
             record.progress = "spawned"
-            record.exit_code = None
             record.detail = f"behaviour={behaviour}"
             return self._table.ack(record, duplicate=False, accepted=True)
 
-    def _poll(self, record: Any) -> None:
+    def _read_output(self, job_id: str) -> str:
+        path = self._outputs.get(job_id)
+        if path is None or not path.exists():
+            return ""
+        return path.read_text(encoding="utf-8", errors="replace")
+
+    def _reap(self, job_id: str) -> None:
+        """回收已结束进程并清理临时目录。"""
+        proc = self._procs.pop(job_id, None)
+        if proc is not None:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2.0)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=2.0)
+            self._reaped.append(proc.returncode if proc.returncode is not None else -1)
+        directory = self._dirs.pop(job_id, None)
+        if directory is not None:
+            try:
+                directory.cleanup()
+            except OSError:
+                pass
+        self._outputs.pop(job_id, None)
+
+    def _maybe_timeout(self, record: JobRecord) -> None:
+        if record.state in FINAL_STATES:
+            return
+        if utc_now() > record.deadline:
+            self._table.transition_to_final(record, JobState.TIMED_OUT,
+                                            detail="deadline exceeded while running")
+            self._reap(record.job_id)
+
+    def _poll(self, record: JobRecord) -> None:
+        if record.state in FINAL_STATES:
+            return
         proc = self._procs.get(record.job_id)
         if proc is None:
             return
-        if record.state in TERMINAL_STATES:
+        self._maybe_timeout(record)
+        if record.state in FINAL_STATES:
             return
         code = proc.poll()
         if code is None:
-            if time.monotonic() > record.updated_at.timestamp() + self._child_timeout_s:
-                # 这里不真实计时（updated_at 是 wall clock），仅占位；超时由验收场景显式触发
-                pass
             return
-        output = ""
-        for directory in self._dirs:
-            path = Path(directory.name) / f"{record.job_id}.out"
-            if path.exists():
-                output = path.read_text(encoding="utf-8", errors="replace")
-                break
+        output = self._read_output(record.job_id)
         record.output = output
         record.exit_code = code
         if code == 0:
-            self._table.transition(record, JobState.SUCCEEDED, detail="child exited 0")
+            self._table.transition_to_final(record, JobState.SUCCEEDED,
+                                            detail="child exited 0")
         else:
             record.error = f"child exited {code}"
-            self._table.transition(record, JobState.FAILED, detail=f"child exited {code}")
+            self._table.transition_to_final(record, JobState.FAILED,
+                                            detail=f"child exited {code}")
+        self._reap(record.job_id)
 
     def status(self, job_id: str) -> JobStatus:
         with self._lock:
@@ -374,17 +562,23 @@ class FixedChildProcessTransport(ExecutorTransport):
             record = self._table.lookup(job_id)
             if record is None:
                 raise TransportError(f"unknown job_id: {job_id}")
+            if record.state is JobState.UNKNOWN:
+                record.detail = "cancel_requested_unconfirmed"
+                return self._table.status(record)
             proc = self._procs.get(job_id)
             if proc is not None and proc.poll() is None:
                 proc.terminate()
                 try:
-                    proc.wait(timeout=1.0)
+                    proc.wait(timeout=2.0)
                 except subprocess.TimeoutExpired:
                     proc.kill()
-            if record.state not in TERMINAL_STATES and record.state is not JobState.UNKNOWN:
-                self._table.transition(record, JobState.CANCELLED, detail="cancelled")
-            elif record.state is JobState.UNKNOWN:
-                record.detail = "cancel_requested_unconfirmed"
+                    proc.wait(timeout=2.0)
+            elif proc is not None:
+                # 已退出但尚未 poll：取消不代表“没跑过”，按已结束回收，不再当 running
+                pass
+            if record.state not in TERMINAL_STATES:
+                self._table.transition_to_final(record, JobState.CANCELLED, detail="cancelled")
+            self._reap(job_id)
             return self._table.status(record)
 
     def result(self, job_id: str) -> JobResult:
@@ -395,14 +589,28 @@ class FixedChildProcessTransport(ExecutorTransport):
             self._poll(record)
             return self._table.result(record)
 
+    @property
+    def exec_count(self) -> int:
+        with self._lock:
+            return self._exec_count
+
+    @property
+    def reaped_count(self) -> int:
+        with self._lock:
+            return len(self._reaped)
+
     def close(self) -> None:
-        for proc in self._procs.values():
-            if proc.poll() is None:
-                proc.kill()
-        for directory in self._dirs:
-            directory.cleanup()
-        self._dirs.clear()
-        self._procs.clear()
+        with self._lock:
+            for job_id in list(self._procs):
+                proc = self._procs.get(job_id)
+                if proc is not None and proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=2.0)
+            for job_id in list(self._dirs):
+                self._reap(job_id)
+            self._procs.clear()
+            self._dirs.clear()
+            self._outputs.clear()
 
 
 def make_task(
@@ -413,6 +621,7 @@ def make_task(
     project_scope: str = "proj-synth",
     payload: str = "ok",
     deadline_offset_s: int = 300,
+    attempt_no: int = 1,
 ) -> TaskEnvelope:
     return TaskEnvelope(
         job_id=job_id,
@@ -420,5 +629,6 @@ def make_task(
         idempotency_key=idempotency_key,
         deadline=utc_now() + timedelta(seconds=deadline_offset_s),
         project_scope=project_scope,
+        attempt_no=attempt_no,
         payload=payload,
     )

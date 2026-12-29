@@ -9,7 +9,7 @@
 ## 1. 统一协议（本实验定义，可复用）
 
 ```
-TaskEnvelope  { job_id, attempt_id, idempotency_key, deadline, project_scope, payload }
+TaskEnvelope  { job_id, attempt_id, idempotency_key, deadline, project_scope, attempt_no, payload }
 submit(task)  → Ack    { accepted, duplicate, state, reason }
 status(job)   → JobStatus { state, progress, detail, updated_at }
 cancel(job)   → JobStatus
@@ -17,27 +17,45 @@ result(job)   → JobResult { known, state, output, error, exit_code }
 ```
 
 - 状态机：`accepted → running → {succeeded | failed | cancelled | timed_out | unknown}`，终态不可回退。
-- **幂等**：同 `idempotency_key` 再次 submit 返回 `duplicate=true` 且复用同一条记录。
-- **失联**：状态进入 `unknown`，`result.known=false`；**禁止自动重派**（本实验把它写成断言）。
+- **幂等**：同 `idempotency_key` 再次 submit 返回 `duplicate=true` 且复用同一条记录
+  ——**前提是身份完全一致**（job_id/attempt_id/project_scope/payload/deadline 相同）；
+  同键但身份不同必须拒绝（`TransportError`）。
+- **job_id 不可覆盖**：同一 `job_id` 不得被新幂等键覆盖已有 `UNKNOWN` 或其他历史记录。
+  合法创建新 attempt 的条件：前一次尝试已到终态/`UNKNOWN`，且 `attempt_no` 递增、
+  使用新幂等键、项目范围一致。
+- **失联**：状态进入 `unknown`，`result.known=false`；**禁止自动重派**——用真实执行
+  计数（`exec_count`）、提交记录与状态变化序列验证，不使用固定布尔值。
+- **终态不可变**：`succeeded / failed / cancelled / timed_out / unknown` 一旦到达，
+  迟到结果不得改写（取消、失败、超时后均有场景验证）。
+- **运行时截止时间**：提交前已过截止→拒收；运行中越过截止→`TIMED_OUT`，
+  子进程 transport 会 `terminate/kill` 并回收进程、清理临时目录。
 - 任务字段含任务书要求的 `job_id`、`attempt_id`、幂等键、截止时间、项目范围。
 - 边界：不接受任意命令、不做 shell 拼接、不访问用户工作目录、不访问真实凭据/生产服务；
-  HTTP 替身只监听 `127.0.0.1` 临时端口；子进程替身只运行模块内常量脚本。
+  HTTP 替身只监听 `127.0.0.1` 临时端口；子进程替身只运行模块内常量脚本，输出文件名为
+  独立随机安全名（`job_id` 不参与路径）。
 
 ## 2. 两类替身对比矩阵（本机实测，模拟执行器）
 
 用 `python -X utf8 -m experiments.exp09_agent_transport.cli` 复现；数值为 `time.perf_counter`
 实测，仅代表本机替身，不代表真实执行器。
 
-| 场景 | HTTP 替身（Agent-Link 式） | 子进程替身（CLI 式） | 模拟结论 |
+HTTP 侧经 `HttpClientTransport` 发**真实 loopback HTTP** 请求，覆盖
+submit/status/cancel/result 四操作；耗时区分服务就绪（`ready_ms`）、提交往返
+（`submit_ms`）与端到端（`end_to_end_ms`）。
+
+| 场景 | HTTP 替身（Agent-Link 式，真实 loopback HTTP） | 子进程替身（CLI 式） | 模拟结论 |
 | --- | --- | --- | --- |
-| 启动耗时 | submit 往返 ~0.01–0.04 ms；立即 `succeeded` | submit ~0.8 ms + 进程启动/收尾 ~20 ms | 两者都低；子进程有进程创建固定开销 |
+| 启动耗时 | 区分 ready / submit / 端到端；submit 为真实 HTTP 往返 | 同口径；另有进程创建/收尾固定开销 | 两者都低；子进程有进程创建开销 |
 | 输出回收 | 读响应取 `stub-ok`，`known=true`，exit=0 | 读临时文件取 `child-ok`，`known=true`，exit=0 | 都能回收；子进程需落盘/轮询 |
 | 进度 | 只有状态级（RUNNING），无百分比 | 只有状态级（spawned/RUNNING），无百分比 | 两者都需额外协议才能细粒度进度 |
-| 失联 | 状态 `unknown`，`result.known=false` | 状态 `unknown`，`result.known=false` | 一致：**未知即不重派** |
-| 超时 | 截止已过 submit 直接拒收 | 截止已过 submit 直接拒收 | 截止校验放在 submit；运行中超时需上层看门狗 |
-| 取消 | RUNNING → CANCELLED | 终止子进程 → CANCELLED | 子进程 `terminate/kill` 更直接；HTTP 需对端配合 |
-| 重复提交 | 同幂等键 `duplicate=true` 复用记录 | 同幂等键 `duplicate=true` 复用记录 | 去重键是协议必备 |
+| 失联 | 状态 `unknown`，`result.known=false` | 同左 | 一致：**未知即不重派**（执行计数验证） |
+| 超时 | 提交前过期拒收；运行中越过截止→`TIMED_OUT` | 同左，并回收子进程 | 运行时截止由替身检查；真实看门狗仍需宿主实现 |
+| 取消 | RUNNING → CANCELLED | 终止/回收子进程 → CANCELLED | 子进程 `terminate/kill/wait` 更直接；HTTP 需对端配合 |
+| 重复提交 | 同键同身份 `duplicate=true` 复用记录；同键异身份拒绝 | 同左 | 去重键需绑定身份，不能只比 key |
+| 身份冲突 | 同幂等键但 job_id/载荷不同 → 拒绝 | 同左 | 幂等不能掩盖身份不一致 |
+| 覆盖 UNKNOWN | 同 job_id 用新键且不递增 attempt_no → 拒绝 | 同左 | 新 attempt 必须显式且条件明确 |
 | 迟到结果 | 先 RUNNING，后 `complete_late` 到达 | 先 RUNNING，后进程退出到达 | 迟到结果可回收；未知期间不得自动重派 |
+| 终态不可变 | 取消/失败/超时后的迟到结果不改写状态 | 同左 | 终态是硬约束 |
 
 ## 3. get-it-for-free CLI 通道的只读对照（宿主已有实践）
 
@@ -85,3 +103,5 @@ result(job)   → JobResult { known, state, output, error, exit_code }
 5. 跨机器/跨进程的时钟与截止时间处理（本实验单机、UTC 合成时间）。
 6. 安全边界：真实环境需对 HTTP 执行器加鉴权与来源绑定（本实验替身无鉴权，仅回环）。
 7. 本实验只使用合成任务与固定无害脚本；未接入任何真实 Agent、真实工作目录或生产服务。
+8. 真实 Agent-Link 与真实 CLI 的协议/实现均**尚未核验**；本文所有对照结论仅来自本地替身与
+   get-it-for-free 源码只读，不构成生产结论。
