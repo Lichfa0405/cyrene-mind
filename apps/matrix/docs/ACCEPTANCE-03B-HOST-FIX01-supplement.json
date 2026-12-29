@@ -1,0 +1,32 @@
+[
+ {
+  "name": "memory detail visible (dark)",
+  "pass": true,
+  "detail": "返回查询结果\n原始事件\n记录编号\n2\n来源\nlive\n记录类型\nchat\n角色\n助手\n创建时间\n2026-12-29 0"
+ },
+ {
+  "name": "memory detail contrast (dark)",
+  "pass": true,
+  "detail": "fails=0 []"
+ },
+ {
+  "name": "memory detail survives dark->light",
+  "pass": true,
+  "detail": "返回查询结果\n原始事件\n记录编号\n2\n来源\nlive\n记录类型\nchat\n角色\n助手\n创建时间\n20"
+ },
+ {
+  "name": "memory detail contrast after dark->light",
+  "pass": true,
+  "detail": "fails=0 []"
+ },
+ {
+  "name": "search highlight mark present",
+  "pass": true,
+  "detail": "{'bg': 'rgb(255, 240, 173)', 'fg': 'rgb(64, 52, 36)', 'ratio': 10.56}"
+ },
+ {
+  "name": "mobile theme panel fits viewport",
+  "pass": true,
+  "detail": "True"
+ }
+]

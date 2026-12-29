@@ -1,0 +1,177 @@
+[
+ {
+  "name": "desktop/light swatch visible",
+  "pass": true,
+  "detail": "{'sw': [64, 40], 'pk': [58, 34], 'ratio': 0.77, 'op': '0', 'cursor': 'pointer'}"
+ },
+ {
+  "name": "desktop/light swatch shows picked color",
+  "pass": true,
+  "detail": "rgb(183,108,166)"
+ },
+ {
+  "name": "desktop/light picker overlay clickable (opacity 0, cursor pointer)",
+  "pass": true,
+  "detail": "{'sw': [64, 40], 'pk': [58, 34], 'ratio': 0.77, 'op': '0', 'cursor': 'pointer'}"
+ },
+ {
+  "name": "desktop/dark swatch visible",
+  "pass": true,
+  "detail": "{'sw': [64, 40], 'pk': [58, 34], 'ratio': 0.77, 'op': '0', 'cursor': 'pointer'}"
+ },
+ {
+  "name": "desktop/dark swatch shows picked color",
+  "pass": true,
+  "detail": "rgb(183,108,166)"
+ },
+ {
+  "name": "desktop/dark picker overlay clickable (opacity 0, cursor pointer)",
+  "pass": true,
+  "detail": "{'sw': [64, 40], 'pk': [58, 34], 'ratio': 0.77, 'op': '0', 'cursor': 'pointer'}"
+ },
+ {
+  "name": "mobile/light swatch visible",
+  "pass": true,
+  "detail": "{'sw': [64, 40], 'pk': [58, 34], 'ratio': 0.77, 'op': '0', 'cursor': 'pointer'}"
+ },
+ {
+  "name": "mobile/light swatch shows picked color",
+  "pass": true,
+  "detail": "rgb(183,108,166)"
+ },
+ {
+  "name": "mobile/light picker overlay clickable (opacity 0, cursor pointer)",
+  "pass": true,
+  "detail": "{'sw': [64, 40], 'pk': [58, 34], 'ratio': 0.77, 'op': '0', 'cursor': 'pointer'}"
+ },
+ {
+  "name": "mobile/dark swatch visible",
+  "pass": true,
+  "detail": "{'sw': [64, 40], 'pk': [58, 34], 'ratio': 0.77, 'op': '0', 'cursor': 'pointer'}"
+ },
+ {
+  "name": "mobile/dark swatch shows picked color",
+  "pass": true,
+  "detail": "rgb(183,108,166)"
+ },
+ {
+  "name": "mobile/dark picker overlay clickable (opacity 0, cursor pointer)",
+  "pass": true,
+  "detail": "{'sw': [64, 40], 'pk': [58, 34], 'ratio': 0.77, 'op': '0', 'cursor': 'pointer'}"
+ },
+ {
+  "name": "aria-expanded=false before open",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Enter opens dialog",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Tab cycle stays in dialog (13/14, one pass via body)",
+  "pass": true,
+  "detail": "13/14"
+ },
+ {
+  "name": "Enter activates preset",
+  "pass": true,
+  "detail": "{\"mode\":\"auto\",\"color\":\"#397ecd\"}"
+ },
+ {
+  "name": "Space activates mode",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "slash blocked while dialog open",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "Escape closes + aria-expanded=false + focus returns",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "× closes + aria-expanded=false",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "完成 closes + aria-expanded=false",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "drag preview applies live",
+  "pass": true,
+  "detail": "#778899 rgb(119,136,153)"
+ },
+ {
+  "name": "drag preview not persisted",
+  "pass": true,
+  "detail": "{\"mode\":\"dark\",\"color\":\"#397ecd\"} vs {\"mode\":\"dark\",\"color\":\"#397ecd\"}"
+ },
+ {
+  "name": "change persists color",
+  "pass": true,
+  "detail": "{\"mode\":\"dark\",\"color\":\"#3366cc\"}"
+ },
+ {
+  "name": "reload restores color + swatch",
+  "pass": true,
+  "detail": "{\"mode\":\"dark\",\"color\":\"#3366cc\"}"
+ },
+ {
+  "name": "reset restores defaults",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "dark search highlight token applied",
+  "pass": true,
+  "detail": "{'bg': 'rgb(98, 74, 35)', 'fg': 'rgb(255, 241, 191)', 'ratio': 7.37}"
+ },
+ {
+  "name": "dark memory page contrast (with mark)",
+  "pass": true,
+  "detail": "fails=0"
+ },
+ {
+  "name": "memory detail inline opens",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "memory detail dark contrast",
+  "pass": true,
+  "detail": "fails=0"
+ },
+ {
+  "name": "[re-1a] slash blocked with dialog open",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "[re-1b] slash opens search after close",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "[re-2] invalid stored color falls back",
+  "pass": true,
+  "detail": "rgb(137,81,125)"
+ },
+ {
+  "name": "[re-3] memory detail is inline panel",
+  "pass": false,
+  "detail": ""
+ },
+ {
+  "name": "[re-3b] detail panel content visible",
+  "pass": true,
+  "detail": ""
+ }
+]

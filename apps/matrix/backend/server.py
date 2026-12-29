@@ -32,6 +32,7 @@ STATIC_FILES = {
     "/": "index.html",
     "/index.html": "index.html",
     "/chat.js": "chat.js",
+    "/theme.js": "theme.js",
     "/matrix.js": "matrix.js",
     "/matrix.css": "matrix.css",
     "/landscape.js": "landscape.js",

@@ -1,0 +1,582 @@
+[
+ {
+  "name": "desktop/light data-mode applied",
+  "pass": true,
+  "detail": "light"
+ },
+ {
+  "name": "desktop/light/home no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light/home text contrast",
+  "pass": true,
+  "detail": "n=53 fails=0 []"
+ },
+ {
+  "name": "desktop/light/chat no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light/chat text contrast",
+  "pass": true,
+  "detail": "n=28 fails=0 []"
+ },
+ {
+  "name": "desktop/light/memory no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light/memory text contrast",
+  "pass": true,
+  "detail": "n=53 fails=0 []"
+ },
+ {
+  "name": "desktop/light/book no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light/book text contrast",
+  "pass": true,
+  "detail": "n=63 fails=0 []"
+ },
+ {
+  "name": "desktop/light/flag no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light/flag text contrast",
+  "pass": true,
+  "detail": "n=55 fails=0 []"
+ },
+ {
+  "name": "desktop/light/grid no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light/grid text contrast",
+  "pass": true,
+  "detail": "n=46 fails=0 []"
+ },
+ {
+  "name": "desktop/light/star no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light/star text contrast",
+  "pass": true,
+  "detail": "n=50 fails=0 []"
+ },
+ {
+  "name": "desktop/light/alert no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/light/alert text contrast",
+  "pass": true,
+  "detail": "n=43 fails=0 []"
+ },
+ {
+  "name": "desktop/light/theme panel contrast",
+  "pass": true,
+  "detail": "fails=0 []"
+ },
+ {
+  "name": "desktop/light/theme panel fits viewport",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark data-mode applied",
+  "pass": true,
+  "detail": "dark"
+ },
+ {
+  "name": "desktop/dark/home no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark/home text contrast",
+  "pass": true,
+  "detail": "n=53 fails=0 []"
+ },
+ {
+  "name": "desktop/dark/chat no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark/chat text contrast",
+  "pass": true,
+  "detail": "n=28 fails=0 []"
+ },
+ {
+  "name": "desktop/dark/memory no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark/memory text contrast",
+  "pass": true,
+  "detail": "n=53 fails=0 []"
+ },
+ {
+  "name": "desktop/dark/book no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark/book text contrast",
+  "pass": true,
+  "detail": "n=63 fails=0 []"
+ },
+ {
+  "name": "desktop/dark/flag no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark/flag text contrast",
+  "pass": true,
+  "detail": "n=55 fails=0 []"
+ },
+ {
+  "name": "desktop/dark/grid no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark/grid text contrast",
+  "pass": true,
+  "detail": "n=46 fails=0 []"
+ },
+ {
+  "name": "desktop/dark/star no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark/star text contrast",
+  "pass": true,
+  "detail": "n=50 fails=0 []"
+ },
+ {
+  "name": "desktop/dark/alert no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "desktop/dark/alert text contrast",
+  "pass": true,
+  "detail": "n=43 fails=0 []"
+ },
+ {
+  "name": "desktop/dark/theme panel contrast",
+  "pass": true,
+  "detail": "fails=0 []"
+ },
+ {
+  "name": "desktop/dark/theme panel fits viewport",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light data-mode applied",
+  "pass": true,
+  "detail": "light"
+ },
+ {
+  "name": "mobile/light/home no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light/home text contrast",
+  "pass": true,
+  "detail": "n=38 fails=0 []"
+ },
+ {
+  "name": "mobile/light/chat no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light/chat text contrast",
+  "pass": true,
+  "detail": "n=13 fails=0 []"
+ },
+ {
+  "name": "mobile/light/memory no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light/memory text contrast",
+  "pass": true,
+  "detail": "n=38 fails=0 []"
+ },
+ {
+  "name": "mobile/light/book no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light/book text contrast",
+  "pass": true,
+  "detail": "n=48 fails=0 []"
+ },
+ {
+  "name": "mobile/light/flag no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light/flag text contrast",
+  "pass": true,
+  "detail": "n=40 fails=0 []"
+ },
+ {
+  "name": "mobile/light/grid no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light/grid text contrast",
+  "pass": true,
+  "detail": "n=31 fails=0 []"
+ },
+ {
+  "name": "mobile/light/star no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light/star text contrast",
+  "pass": true,
+  "detail": "n=35 fails=0 []"
+ },
+ {
+  "name": "mobile/light/alert no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/light/alert text contrast",
+  "pass": true,
+  "detail": "n=28 fails=0 []"
+ },
+ {
+  "name": "mobile/light/theme panel contrast",
+  "pass": true,
+  "detail": "fails=0 []"
+ },
+ {
+  "name": "mobile/light/theme panel fits viewport",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark data-mode applied",
+  "pass": true,
+  "detail": "dark"
+ },
+ {
+  "name": "mobile/dark/home no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark/home text contrast",
+  "pass": true,
+  "detail": "n=38 fails=0 []"
+ },
+ {
+  "name": "mobile/dark/chat no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark/chat text contrast",
+  "pass": true,
+  "detail": "n=13 fails=0 []"
+ },
+ {
+  "name": "mobile/dark/memory no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark/memory text contrast",
+  "pass": true,
+  "detail": "n=38 fails=0 []"
+ },
+ {
+  "name": "mobile/dark/book no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark/book text contrast",
+  "pass": true,
+  "detail": "n=48 fails=0 []"
+ },
+ {
+  "name": "mobile/dark/flag no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark/flag text contrast",
+  "pass": true,
+  "detail": "n=40 fails=0 []"
+ },
+ {
+  "name": "mobile/dark/grid no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark/grid text contrast",
+  "pass": true,
+  "detail": "n=31 fails=0 []"
+ },
+ {
+  "name": "mobile/dark/star no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark/star text contrast",
+  "pass": true,
+  "detail": "n=35 fails=0 []"
+ },
+ {
+  "name": "mobile/dark/alert no h-overflow",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "mobile/dark/alert text contrast",
+  "pass": true,
+  "detail": "n=28 fails=0 []"
+ },
+ {
+  "name": "mobile/dark/theme panel contrast",
+  "pass": true,
+  "detail": "fails=0 []"
+ },
+ {
+  "name": "mobile/dark/theme panel fits viewport",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "3 display modes listed",
+  "pass": true,
+  "detail": "['跟随系统', '浅色', '深色']"
+ },
+ {
+  "name": "6 presets listed",
+  "pass": true,
+  "detail": "['昔涟', '紫藤', '湖蓝', '松绿', '琥珀', '玫瑰']"
+ },
+ {
+  "name": "preset 昔涟 applies + persisted + pressed",
+  "pass": true,
+  "detail": "('rgb(137,81,125)', '#b76ca6')"
+ },
+ {
+  "name": "preset 紫藤 applies + persisted + pressed",
+  "pass": true,
+  "detail": "('rgb(107,78,193)', '#7757d6')"
+ },
+ {
+  "name": "preset 湖蓝 applies + persisted + pressed",
+  "pass": true,
+  "detail": "('rgb(46,101,164)', '#397ecd')"
+ },
+ {
+  "name": "preset 松绿 applies + persisted + pressed",
+  "pass": true,
+  "detail": "('rgb(28,114,102)', '#218678')"
+ },
+ {
+  "name": "preset 琥珀 applies + persisted + pressed",
+  "pass": true,
+  "detail": "('rgb(141,90,30)', '#ca812b')"
+ },
+ {
+  "name": "preset 玫瑰 applies + persisted + pressed",
+  "pass": true,
+  "detail": "('rgb(163,66,87)', '#cc526d')"
+ },
+ {
+  "name": "custom #000000 on 浅色 home contrast",
+  "pass": true,
+  "detail": "hex=#000000 fails=0 []"
+ },
+ {
+  "name": "custom #ffffff on 浅色 home contrast",
+  "pass": true,
+  "detail": "hex=#FFFFFF fails=0 []"
+ },
+ {
+  "name": "custom #ffff00 on 浅色 home contrast",
+  "pass": true,
+  "detail": "hex=#FFFF00 fails=0 []"
+ },
+ {
+  "name": "custom #ff0000 on 浅色 home contrast",
+  "pass": true,
+  "detail": "hex=#FF0000 fails=0 []"
+ },
+ {
+  "name": "custom #00ff00 on 浅色 home contrast",
+  "pass": true,
+  "detail": "hex=#00FF00 fails=0 []"
+ },
+ {
+  "name": "custom #0000ff on 浅色 home contrast",
+  "pass": true,
+  "detail": "hex=#0000FF fails=0 []"
+ },
+ {
+  "name": "custom #676767 on 浅色 home contrast",
+  "pass": true,
+  "detail": "hex=#676767 fails=0 []"
+ },
+ {
+  "name": "custom #000000 on 深色 home contrast",
+  "pass": true,
+  "detail": "hex=#000000 fails=0 []"
+ },
+ {
+  "name": "custom #ffffff on 深色 home contrast",
+  "pass": true,
+  "detail": "hex=#FFFFFF fails=0 []"
+ },
+ {
+  "name": "custom #ffff00 on 深色 home contrast",
+  "pass": true,
+  "detail": "hex=#FFFF00 fails=0 []"
+ },
+ {
+  "name": "custom #ff0000 on 深色 home contrast",
+  "pass": true,
+  "detail": "hex=#FF0000 fails=0 []"
+ },
+ {
+  "name": "custom #00ff00 on 深色 home contrast",
+  "pass": true,
+  "detail": "hex=#00FF00 fails=0 []"
+ },
+ {
+  "name": "custom #0000ff on 深色 home contrast",
+  "pass": true,
+  "detail": "hex=#0000FF fails=0 []"
+ },
+ {
+  "name": "custom #676767 on 深色 home contrast",
+  "pass": true,
+  "detail": "hex=#676767 fails=0 []"
+ },
+ {
+  "name": "auto follows system dark",
+  "pass": true,
+  "detail": "dark"
+ },
+ {
+  "name": "auto follows system light",
+  "pass": true,
+  "detail": "light"
+ },
+ {
+  "name": "explicit dark ignores system light",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "reload persists mode+accent",
+  "pass": true,
+  "detail": "{\"mode\":\"dark\",\"color\":\"#676767\"}"
+ },
+ {
+  "name": "theme switch triggers no api requests",
+  "pass": true,
+  "detail": "[]"
+ },
+ {
+  "name": "slash does not open search while theme panel open",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "slash opens search after panel closed",
+  "pass": false,
+  "detail": ""
+ },
+ {
+  "name": "search dialog contrast",
+  "pass": true,
+  "detail": "[]"
+ },
+ {
+  "name": "reset restores defaults",
+  "pass": true,
+  "detail": "{\"mode\":\"auto\",\"color\":\"#b76ca6\"}"
+ },
+ {
+  "name": "reset aria-pressed on default",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "storage blocked: still applies + notice",
+  "pass": true,
+  "detail": "浏览器无法保存偏好，当前设置仅本页有效。"
+ },
+ {
+  "name": "invalid stored color ignored (default accent restored)",
+  "pass": false,
+  "detail": "rgb(137,81,125)"
+ },
+ {
+  "name": "chat draft preserved across theme switch",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "chat panel not remounted",
+  "pass": true,
+  "detail": ""
+ },
+ {
+  "name": "chat dark contrast",
+  "pass": true,
+  "detail": "[]"
+ },
+ {
+  "name": "chat bubbles dark contrast",
+  "pass": true,
+  "detail": "[]"
+ },
+ {
+  "name": "memory center has content",
+  "pass": true,
+  "detail": "items=4 text='个人记忆浏览\\n查看统计\\n只读正文\\n\\n时间轴 · 分类 · 关键词搜索 · 来源追溯。日期与记录时间均使用 UTC；仅显示当前授权主体。\\n\\n原始事件 · 2 条\\n'"
+ },
+ {
+  "name": "memory detail dialog opened",
+  "pass": false,
+  "detail": ""
+ }
+]
