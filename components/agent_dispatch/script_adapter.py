@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .adapters import ExecutorAdapter
+from .adapters import LocalReceiptAdapter
 from .builtin_scripts import ALLOWED
 from .errors import AdapterError, ValidationError
 from .models import require_id
@@ -26,7 +26,7 @@ from .models import require_id
 _PACKAGE_PARENT = str(Path(__file__).resolve().parents[1])
 
 
-class FixedScriptAdapter(ExecutorAdapter):
+class FixedScriptAdapter(LocalReceiptAdapter):
     adapter_kind = "fixed_script"
 
     def __init__(

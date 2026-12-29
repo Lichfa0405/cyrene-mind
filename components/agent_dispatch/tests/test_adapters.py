@@ -389,3 +389,22 @@ def test_manual_handoff_global_cancel_waits_for_external_confirmation(tmp_path):
     assert pending["confirmed"] is False and pending["detail"] == "awaiting_external_confirmation"
     events = [e["event"] for e in w.svc.list_audit(SUBJECT, task_id=task_id)]
     assert "cancel_unconfirmed" in events
+
+
+def test_http_lost_ack_read_only_lookup(tmp_path):
+    server = LoopbackExecutorServer("exec-http", behaviours=[{"submit": "lose_ack"}])
+    try:
+        w = World(tmp_path)
+        adapter = LoopbackHttpAdapter("exec-http", server.url)
+        w.add_executor("exec-http", adapter=adapter, adapter_kind="loopback_http")
+        task_id = w.submit([task("t1")])["tasks"][0]["task_id"]
+        assert w.svc.dispatch_once(SUBJECT)["outcomes"][0]["status"] == "unknown"
+        attempt = w.svc.get_task(SUBJECT, task_id)["attempts"][0]
+        with pytest.raises(AdapterError):
+            adapter.lookup_receipt("exec-http", attempt["idempotency_key"], "wrong")
+        with pytest.raises(AdapterError):
+            adapter.lookup_receipt("exec-http", "absent", attempt["attempt_id"])
+        assert w.restart().verify_unknown(SUBJECT, task_id)["verified"] is True
+        assert server.stats()["new_executions"] == server.stats()["submit_calls"] == 1
+    finally:
+        server.close()

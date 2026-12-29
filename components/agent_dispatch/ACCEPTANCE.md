@@ -16,7 +16,7 @@
   - `test_planner.py` 21；`test_registry.py` 19；`test_service_flow.py` 7；`test_reliability.py` 30；`test_adapters.py` 14；`test_cli_demo.py` 7
 - `ruff check components/agent_dispatch`：**All checks passed，exit 0**
 - `PYTHONPATH=components python3 -m agent_dispatch.demo`：**exit 0**，`STAGE-1 MINIMAL LOOP: PASS`
-- demiurge 全量回归：**未完成**；之前 75s 运行被 timeout 124 截断，不算通过；基线 90 项 exp03 verify 未复跑。
+- 初交时 demiurge 回归因 75 秒超时中断。Fix01 已单独补跑完成。
 
 ## 三、第二阶段可靠性验收点
 
@@ -25,7 +25,7 @@
 - 重启与幂等重放：派发意图后崩溃/ACK 丢失 → 重启 recover 只转 UNKNOWN；verify 用原 job/幂等键不新增执行。
 - 身份绑定：attempt 1–3 全字段绑定；缺 attempt_id/executor_id/requirement_version 及 8 类错配拒绝并审计。
 - UNKNOWN 禁止自动重派：仅 `verify_unknown` 或人工确认 `retry_unknown`；旧 attempt `abandoned`，新 attempt 递增。
-- 超时≠已停止：超时转 UNKNOWN，审计 `external_stopped_assumed=false`，不取消、不杀进程、不占额度。
+- 超时≠已停止：超时转 UNKNOWN，审计 `external_stopped_assumed=false`，不自动取消或杀进程，保留共享池占用。
 - 取消竞态：派发中取消、已完成 job 与取消竞争、未确认保持 `cancelling`、`confirm_cancel` 后级联依赖 `needs_user/dependency_failed`。
 - 执行时间与轮询时间分离：attempt 记录 `execution_ms` 与 `poll_count/submitted_at/finished_at`。
 - 迟到结果：必须指定 attempt_id；终态迟到记 `late_result_terminal`，取消后迟到拒绝，不覆盖终态。
@@ -33,7 +33,7 @@
 - 追加要求与版本：旧版本结果记 stale 证据并返工；新 attempt 使用新版本。
 - 过期计划历史重放：同 key 同结构可重放，不受当前 deadline/授权变化影响。
 - 外部执行者失联：`status_error/result_lost` 转 UNKNOWN。
-- 回执持久化与恢复：job_id/idempotency_key 持久化，重启后 verify 重放不重复执行。
+- 回执持久化与恢复：job_id/idempotency_key 持久化，重启后 verify 只查原回执或原 job。
 
 ## 四、Matrix 稳定查询契约
 
@@ -48,10 +48,36 @@
 
 - 真实 AstrBot / dsh / Codex / Agent-Link：**未接通**。接通需要各系统提供受控的提交/状态/结果/取消接口、回调鉴权与服务端幂等键、真实授权项目清单、额度上报来源、超时/失联语义及取消确认机制；当前只有合成、回环 HTTP stub（仅 127.0.0.1）、内置固定脚本、人工交接四种本地适配器。
 - 真实执行器的并发、进程组取消、长时间失联、凭据轮换与生产 SQLite 行为未验证。
-- demiurge 全量回归与基线 exp03 verify 未完成。
 
 ## 六、回退方案
 
 - 组件默认关闭且独立存放；不修改任何表结构或现有入口即可停用。
 - 回退时删除/不部署 `components/agent_dispatch/`，删除组件自己的 SQLite 文件即可；不影响 A 的调度表、个人任务表与 Matrix 前端。
 - 适配器配置均显式 opt-in，移除 `--adapters` / 不注册适配器即不产生任何外部调用。
+
+## Fix01 独立复验
+
+在 `2f2fe07` 上复跑初交的 98 项测试及演示。独立补跑
+`components/demiurge/tests` 675 passed（86.75 秒），
+`python -m experiments.exp03_agent_catalog.verify` 90 项通过。
+这些套件没有调用真实外部执行器。
+
+在调度组件整改前复现以下 11 个失败反例。
+
+- 未接收或已接收但丢回执时，更换空缓存执行器后执行 verify，原实现两种情形均启动一次新执行。
+- 错误 job、字符串确认、运行中确认均可误报取消成功。
+- 一种错误状态绑定和三种冲突结果字段可触发错误结算。
+- 丢回执后取消无法找回原 job。外部任务超时仍在运行时，第二个执行器能够占用同一个共享池名额。
+
+修复后另覆盖回环 HTTP 查询、五种不支持或不匹配的核验结果、派发期间取消与回执丢失同时发生。
+组件共 116 项通过，Ruff 与离线演示通过。核验现在只查回执，取消需严格布尔确认和对应 job 的取消终态。
+UNKNOWN 暂留容量直至确认终态或人工明确放弃旧尝试。尚未验证生产执行器的持久回执与实际额度来源。
+
+```sh
+export PYTHONPATH="$PWD/src:$PWD/components"
+python -m pytest -q -o addopts= components/agent_dispatch/tests
+ruff check components/agent_dispatch
+python -m agent_dispatch.demo
+python -m pytest -q -o addopts= components/demiurge/tests
+python -m experiments.exp03_agent_catalog.verify
+```

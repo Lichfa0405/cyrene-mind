@@ -154,6 +154,17 @@ def _make_handler(state: _StubState):
             except (ValueError, json.JSONDecodeError) as exc:
                 self._send(400, {"error": str(exc)})
                 return
+            if path == "/v1/receipt":
+                with state.lock:
+                    key = body.get("idempotency_key")
+                    job = state.jobs.get(state.by_key.get(key)) if isinstance(key, str) else None
+                    if (not job or body.get("executor_id") != state.executor_id
+                            or not body.get("attempt_id") or body["attempt_id"] != job["attempt_id"]):
+                        self._send(404, {"error": "unknown receipt"})
+                        return
+                    self._send(200, {**job["receipt"], "executor_id": state.executor_id,
+                                     "attempt_id": job["attempt_id"], "idempotency_key": key})
+                return
             if path == "/v1/submit":
                 with state.lock:
                     state.counts["submit_calls"] += 1
@@ -282,6 +293,13 @@ class LoopbackHttpAdapter(ExecutorAdapter):
         if executor_id != self.executor_id:
             raise AdapterError("unknown executor for adapter")
         return self._request("GET", "/v1/health")
+
+    def lookup_receipt(self, executor_id: str, key: str, attempt_id: str) -> dict[str, Any]:
+        if executor_id != self.executor_id:
+            raise AdapterError("wrong executor")
+        return self._request("POST", "/v1/receipt", {
+            "executor_id": executor_id, "idempotency_key": key, "attempt_id": attempt_id,
+        })
 
     def submit(self, request: dict[str, Any]) -> dict[str, Any]:
         body = {

@@ -40,7 +40,7 @@ ruff check components/agent_dispatch
 
 - 外部执行以 job 为唯一对象，每个 job 绑定 `attempt_id/executor_id/task_id/job_id/requirement_version/idempotency_key`；结果必须带全部身份字段，迟到/错绑/已取消/终态结果均拒绝或记为 stale，不静默改写终态。
 - UNKNOWN 不自动重派。只能 `verify-unknown`（用原 job 或原幂等键核实，绝不新执行）或人工 `retry-unknown`（`--confirm --ack-risk --reason`），旧 attempt 置 `abandoned`，分配新 attempt_no（1–3）。
-- 超时 != 已停止：超时转 UNKNOWN 并审计 `external_stopped_assumed=false`，不调用取消、不占并发/额度；只有显式取消并获外部确认（或 `confirm-cancel`）才变 `cancelled`。
+- 超时 != 已停止：超时转 UNKNOWN 并审计 `external_stopped_assumed=false`，不自动取消，保留并发位和共享池额度；只有显式取消并获外部确认（或 `confirm-cancel`）才变 `cancelled`。
 - 共享额度池 `usable = remaining - reserve - active_slot_allocations`，一次尝试占一个 slot，终态释放；额度耗尽排队，额度恢复后重新评估；过期重置时间给出 `quota_reset_recheck_required`，不自动满额。
 - 重启恢复 `recover(startup=True)` 只把未确认派发意图转 UNKNOWN，不重派；`dispatch_once/poll_once` 幂等可重放。
 - 计划幂等重放按结构摘要比较，过期 deadline 的历史计划仍可重放；同 key 不同内容返回 ConflictError。
@@ -51,4 +51,16 @@ ruff check components/agent_dispatch
 
 - CLI 每次调用是独立进程，`synthetic`/`fixed_script`/`manual_handoff` 的内存 job 状态不跨进程；跨进程演示请用 `demo` 或 `loopback_http`。
 - 未接真实 AstrBot/dsh/Codex/Agent-Link；未使用 #36/#37 未合并代码。
-- demiurge 全量回归未完成，不得视为通过。
+- 独立回归记录见 ACCEPTANCE.md 的 Fix01 小节。
+
+## 回执丢失时的处理
+
+已知 job 时按原 job 核验。缺少 job 时只调用可选的
+`lookup_receipt(executor_id, idempotency_key, attempt_id)`。回环替身使用
+`POST /v1/receipt` 查询，绝不调用提交入口。回执须匹配执行器、幂等键和尝试编号。
+查无记录、适配器重启丢失缓存或不支持查询时，保持待人工核实。核验操作的
+`verified` 只说明是否找到绑定并进行了核查，最终状态以 task 为准。
+
+UNKNOWN 可能仍在外部执行。确认终态前保留并发位与共享池占用。若原执行器永久失联，
+需人工核对后选择是否承担重复执行风险并显式重派。原尝试被标记 abandoned 后释放本地占用，
+这不能证明外部进程已经结束。取消时若缺 job，先查询绑定，再向对应 job 请求取消。

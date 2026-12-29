@@ -42,6 +42,9 @@ service.py / planner.py 可靠性修复:
 - test_cli_demo.py 7 项：帮助、初始化/注册/额度/计划/状态/汇总/任务、退出码 2 JSON 错误、回环 HTTP 跨进程 dispatch+poll、demo 一次性 JSON、契约模板、脱敏。
 - 最终: 98 passed, exit 0; ruff All checks passed, exit 0; demo PASS, exit 0。
 
-## 尚未完成 (不得视为通过)
+## 集成补验
+
+Fix01 已补跑 demiurge 675 项和 EXP-03 基线 90 项，调度组件扩至 116 项，均通过。详细记录见 ACCEPTANCE.md。
+
+## 尚未完成
 - 真实 AstrBot / dsh / Codex / Agent-Link 执行器未接通 (按要求禁止), 只有合成/回环/内置脚本/人工交接适配器。
-- demiurge 全量回归未完成; 基线 90 项 exp03 verify 未复跑。

@@ -24,7 +24,9 @@ from .models import (
 from .store import ACTIVE_ATTEMPT_STATUSES
 
 ONLINE_STATES = ("online", "offline", "unknown")
-ACTIVE_PLACEHOLDERS = ",".join("?" for _ in ACTIVE_ATTEMPT_STATUSES)
+# UNKNOWN jobs may still be running, even after a scheduler restart.
+CAPACITY_STATUSES = (*ACTIVE_ATTEMPT_STATUSES, "unknown")
+ACTIVE_PLACEHOLDERS = ",".join("?" for _ in CAPACITY_STATUSES)
 
 
 def _loads(raw: str) -> Any:
@@ -230,7 +232,7 @@ def _active_counts(db, subject_id: str) -> dict[str, int]:
     rows = db.execute(
         f"""SELECT executor_id, count(*) AS n FROM attempts
             WHERE subject_id=? AND status IN ({ACTIVE_PLACEHOLDERS}) GROUP BY executor_id""",
-        (subject_id, *ACTIVE_ATTEMPT_STATUSES),
+        (subject_id, *CAPACITY_STATUSES),
     ).fetchall()
     return {row["executor_id"]: int(row["n"]) for row in rows}
 
@@ -240,7 +242,7 @@ def _pool_allocations(db, subject_id: str) -> dict[str, float]:
         f"""SELECT quota_pool_id, sum(quota_slot_percent) AS used FROM attempts
             WHERE subject_id=? AND quota_pool_id IS NOT NULL AND status IN ({ACTIVE_PLACEHOLDERS})
             GROUP BY quota_pool_id""",
-        (subject_id, *ACTIVE_ATTEMPT_STATUSES),
+        (subject_id, *CAPACITY_STATUSES),
     ).fetchall()
     return {row["quota_pool_id"]: float(row["used"] or 0.0) for row in rows}
 

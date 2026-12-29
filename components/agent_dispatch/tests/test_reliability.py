@@ -346,7 +346,7 @@ def test_crash_after_dispatch_intent_before_ack_recovers_as_unknown(tmp_path):
     assert svc2.dispatch_once(SUBJECT, worker_id="w2", limit=4)["outcomes"][0]["dispatched"] is False
     assert a.stats()["new_executions"] == 1
 
-    # Verification replays the same idempotency key: same job, zero new executions.
+    # Verification looks up the same idempotency key: same job, zero new executions.
     verified = svc2.verify_unknown(SUBJECT, task_id, actor="op-1")
     assert verified["verified"] is True
     assert a.stats()["new_executions"] == 1
@@ -376,11 +376,11 @@ def test_lost_ack_is_unknown_not_a_second_execution(tmp_path):
     # Nothing automatic retries it.
     w.clock.advance(1)
     assert w.svc.dispatch_once(SUBJECT, worker_id="w2", limit=4)["outcomes"][0]["dispatched"] is False
-    # Verification replays the idempotency key and recovers the original receipt.
+    # Verification looks up the idempotency key and recovers the original receipt.
     verified = w.svc.verify_unknown(SUBJECT, task_id, actor="op-1")
     assert verified["verified"] is True
     assert a.stats()["new_executions"] == 1
-    assert a.stats()["submit_calls"] == 2  # one original + one idempotent replay
+    assert a.stats()["submit_calls"] == 1  # receipt lookup must never submit
     assert w.svc.get_task(SUBJECT, task_id)["attempts"][0]["job_id"] is not None
     events = w.svc.list_audit(SUBJECT, task_id=task_id)
     replay_events = [e for e in events if e["event"] == "unknown_verified"]
@@ -691,3 +691,108 @@ def test_duplicate_adapter_submit_reuses_job_but_rejects_other_attempt(tmp_path)
     with pytest.raises(AdapterError):
         a.submit({**request, "attempt_id": "attempt-2"})
     assert a.stats()["new_executions"] == 1
+
+
+@pytest.mark.parametrize("failure", ["raise", "lose_ack"])
+def test_verify_unknown_after_executor_restart_never_submits(tmp_path, failure):
+    w = World(tmp_path)
+    original = w.add_executor("exec-a", behaviours=[{"submit": failure}])
+    task_id = w.submit([task("t1")])["tasks"][0]["task_id"]
+    assert w.svc.dispatch_once(SUBJECT)["outcomes"][0]["status"] == "unknown"
+    assert original.stats()["new_executions"] == int(failure == "lose_ack")
+    fresh = SyntheticAdapter("exec-a")
+    svc = w.new_service()
+    svc.register_adapter("exec-a", fresh)
+    result = svc.verify_unknown(SUBJECT, task_id)
+    assert fresh.stats()["new_executions"] == 0
+    assert fresh.stats()["submit_calls"] == 0
+    assert result["verified"] is False
+    assert result["task"]["attempts"][0]["status"] == "unknown"
+    assert result["task"]["status"] == "needs_user"
+
+
+@pytest.mark.parametrize("fault", ["job", "confirmation", "state"])
+def test_bad_cancel_receipt_never_confirms(tmp_path, fault):
+    w = World(tmp_path)
+    a = w.add_executor("exec-a")
+    task_id = w.submit([task("t1")])["tasks"][0]["task_id"]
+    out = w.svc.dispatch_once(SUBJECT)["outcomes"][0]
+    ack = {"job_id": out["job_id"], "confirmed": True, "state": "cancelled"}
+    ack.update({"job": {"job_id": "other"}, "confirmation": {"confirmed": "false"},
+                "state": {"state": "running"}}[fault])
+    a.cancel = lambda *_: ack
+    assert w.svc.cancel_task(SUBJECT, task_id)["status"] == "cancelling"
+
+
+@pytest.mark.parametrize("fault", ["status", "job_id", "attempt_id", "requirement_version"])
+def test_poll_never_overwrites_conflicting_identity(tmp_path, fault):
+    w = World(tmp_path)
+    a = w.add_executor("exec-a")
+    task_id = w.submit([task("t1")])["tasks"][0]["task_id"]
+    w.svc.dispatch_once(SUBJECT)
+    if fault == "status":
+        a.status = lambda *_: {"job_id": "other", "state": "cancelled"}
+    else:
+        a.result = lambda *_: {**report(), fault: True if fault == "requirement_version" else "other"}
+    w.svc.poll_once(SUBJECT)
+    current = w.svc.get_task(SUBJECT, task_id)
+    assert current["status"] == "needs_user"
+    assert current["attempts"][0]["status"] == "unknown"
+
+
+def test_lost_ack_cancellation_uses_lookup_not_submit(tmp_path):
+    w = World(tmp_path)
+    adapter = w.add_executor("exec-a", behaviours=[{"submit": "lose_ack"}])
+    task_id = w.submit([task("t1")])["tasks"][0]["task_id"]
+    assert w.svc.dispatch_once(SUBJECT)["outcomes"][0]["status"] == "unknown"
+    assert w.svc.cancel_task(SUBJECT, task_id)["status"] == "cancelled"
+    assert adapter.stats()["cancel_calls"] == adapter.stats()["submit_calls"] == 1
+
+
+def test_unknown_keeps_pool_and_concurrency_until_confirmation(tmp_path):
+    w = World(tmp_path)
+    w.svc.register_quota_pool(SUBJECT, {"pool_id": "pool-1", "remaining_percent": 25.0,
+                                       "reserve_percent": 10.0, "slot_percent": 10.0,
+                                       "source": "adapter"})
+    w.add_executor("exec-a", pool="pool-1", remaining=None,
+                   behaviours=[{"status_sequence": ["running"] * 5}])
+    w.add_executor("exec-b", pool="pool-1", remaining=None)
+    w.submit([task("first", timeout_seconds=5.0), task("second", timeout_seconds=5.0)])
+    first = w.svc.dispatch_once(SUBJECT)["outcomes"][0]
+    w.clock.advance(6)
+    assert w.svc.poll_once(SUBJECT)["transitions"][0]["state"] == "unknown"
+    svc = w.restart()
+    assert svc.dispatch_once(SUBJECT)["outcomes"][0]["dispatched"] is False
+    assert svc.get_executor(SUBJECT, first["executor_id"])["active_attempts"] == 1
+    assert svc.cancel_task(SUBJECT, first["task_id"])["status"] == "cancelled"
+    assert svc.dispatch_once(SUBJECT)["outcomes"][0]["dispatched"] is True
+
+
+@pytest.mark.parametrize("fault", ["unsupported", "attempt_id", "executor_id", "idempotency_key", "accepted"])
+def test_missing_or_mismatched_lookup_keeps_unknown(tmp_path, fault):
+    w = World(tmp_path)
+    adapter = w.add_executor("exec-a", behaviours=[{"submit": "lose_ack"}])
+    task_id = w.submit([task("t1")])["tasks"][0]["task_id"]
+    w.svc.dispatch_once(SUBJECT)
+    if fault == "unsupported":
+        adapter.lookup_receipt = None
+    else:
+        lookup = adapter.lookup_receipt
+        adapter.lookup_receipt = lambda *args: {**lookup(*args), fault: "wrong"}
+    result = w.svc.verify_unknown(SUBJECT, task_id)
+    assert result["verified"] is False
+    assert result["task"]["attempts"][0]["job_id"] is None
+    assert result["task"]["attempts"][0]["status"] == "unknown"
+    assert adapter.stats()["submit_calls"] == 1 and adapter.stats()["status_calls"] == 0
+
+
+def test_inflight_cancellation_and_lost_ack_stops_on_verification(tmp_path):
+    w = World(tmp_path)
+    adapter = w.add_executor("exec-a", behaviours=[{"submit": "lose_ack"}])
+    task_id = w.submit([task("t1")])["tasks"][0]["task_id"]
+    adapter.on_submit = lambda _: w.svc.cancel_task(SUBJECT, task_id)
+    w.svc.dispatch_once(SUBJECT)
+    result = w.restart().verify_unknown(SUBJECT, task_id)
+    assert result["task"]["status"] == "cancelled"
+    assert adapter.stats()["submit_calls"] == adapter.stats()["cancel_calls"] == 1
+    assert adapter.stats()["result_calls"] == 0

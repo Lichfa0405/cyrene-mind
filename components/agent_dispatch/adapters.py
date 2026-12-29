@@ -62,7 +62,20 @@ def _json_clone(value: Any) -> Any:
     return json.loads(json.dumps(value))
 
 
-class SyntheticAdapter(ExecutorAdapter):
+class LocalReceiptAdapter(ExecutorAdapter):
+    """Optional read-only recovery. A cache miss never creates a job."""
+
+    def lookup_receipt(self, executor_id: str, key: str, attempt_id: str) -> dict[str, Any]:
+        if executor_id != self.executor_id:
+            raise AdapterError("wrong executor")
+        job = self._jobs.get(self._by_key.get(key))
+        if not job or job["attempt_id"] != attempt_id or job["idempotency_key"] != key:
+            raise AdapterError("unknown receipt")
+        return {**job["receipt"], "attempt_id": attempt_id, "executor_id": executor_id,
+                "idempotency_key": key}
+
+
+class SyntheticAdapter(LocalReceiptAdapter):
     """Deterministic in-process executor for tests and the demo.
 
     Every distinct ``idempotency_key`` creates at most one job/execution.
@@ -241,7 +254,7 @@ class SyntheticAdapter(ExecutorAdapter):
         return _json_clone(job["result"])
 
 
-class ManualHandoffAdapter(ExecutorAdapter):
+class ManualHandoffAdapter(LocalReceiptAdapter):
     """Human handoff: export a minimal task sheet, import receipt/result.
 
     A task is never shown as running until an explicit acceptance receipt has

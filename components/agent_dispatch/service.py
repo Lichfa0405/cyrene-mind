@@ -810,21 +810,55 @@ class AgentDispatchService:
         with self._connect() as db:
             return self._task_public(db, self._get_task(db, subject_id, task_id))
 
+    @staticmethod
+    def _lookup_receipt(adapter: Any, attempt: Any) -> dict[str, Any]:
+        lookup = getattr(adapter, "lookup_receipt", None)
+        if not callable(lookup):
+            raise AdapterError("receipt_lookup_unsupported")
+        try:
+            ack = lookup(attempt["executor_id"], attempt["idempotency_key"], attempt["attempt_id"])
+        except AdapterError as exc:
+            raise AdapterError("receipt_not_found") from exc
+        if (not isinstance(ack, dict) or ack.get("accepted") is not True
+                or not isinstance(ack.get("job_id"), str) or not ack["job_id"].strip()
+                or ack.get("state") not in ("running", "awaiting_acceptance")
+                or any(ack.get(k) != attempt[k] for k in ("executor_id", "attempt_id", "idempotency_key"))):
+            raise AdapterError("invalid_receipt")
+        return ack
+
     def _request_external_cancel(self, subject_id: str, info: dict[str, Any], actor: str) -> dict[str, Any]:
         adapter = self._adapters.get(info["executor_id"])
         confirmed = False
         detail = "adapter_unavailable"
         state = None
+        if adapter is not None and not info["job_id"]:
+            with self._connect() as db:
+                attempt = self._get_attempt(db, subject_id, info["attempt_id"])
+            try:
+                receipt = self._lookup_receipt(adapter, attempt)
+            except AdapterError as exc:
+                detail = str(exc)
+            else:
+                with self._connect() as db:
+                    changed = db.execute(
+                        "UPDATE attempts SET job_id=? WHERE subject_id=? AND attempt_id=? "
+                        "AND status='cancelling' AND job_id IS NULL",
+                        (receipt["job_id"], subject_id, info["attempt_id"]),
+                    ).rowcount
+                    db.commit()
+                if changed != 1:
+                    return {"confirmed": False, "detail": "state_changed"}
+                info = {**info, "job_id": receipt["job_id"]}
         if adapter is not None and info["job_id"]:
             try:
                 response = adapter.cancel(info["executor_id"], info["job_id"])
-                confirmed = bool(response.get("confirmed"))
+                if not isinstance(response, dict) or response.get("job_id") != info["job_id"]:
+                    raise AdapterError("invalid cancel receipt")
+                confirmed = response.get("confirmed") is True and response.get("state") == "cancelled"
                 detail = str(response.get("detail", ""))
                 state = response.get("state")
             except AdapterError as exc:
                 detail = f"adapter_error: {exc}"
-        elif adapter is not None and not info["job_id"]:
-            detail = "no_job_binding_yet"
         with self._connect() as db:
             now = self.now()
             db.execute("BEGIN IMMEDIATE")
@@ -1101,7 +1135,9 @@ class AgentDispatchService:
             adapter = self._adapters[selected]
             try:
                 ack = adapter.submit(request)
-                if not isinstance(ack, dict) or not isinstance(ack.get("job_id"), str) or not ack["job_id"]:
+                if (not isinstance(ack, dict) or not isinstance(ack.get("job_id"), str)
+                        or not ack["job_id"].strip() or ack.get("accepted") is not True
+                        or ack.get("state") not in ("running", "awaiting_acceptance")):
                     raise AdapterError("invalid submit acknowledgement")
             except Exception as exc:  # adapter errors become UNKNOWN, never a retry
                 outcomes.append(self._mark_dispatch_unknown(subject_id, attempt_id, worker_id, str(exc)))
@@ -1231,6 +1267,8 @@ class AgentDispatchService:
         # Record one poll step and its configured interval separately from execution time.
         try:
             status = adapter.status(attempt["executor_id"], attempt["job_id"])
+            if not isinstance(status, dict) or status.get("job_id") != attempt["job_id"]:
+                raise AdapterError("invalid status binding")
             state = status.get("state")
         except AdapterError as exc:
             return self._mark_result_unknown(subject_id, attempt_id, worker_id, f"status_error: {exc}")
@@ -1300,15 +1338,18 @@ class AgentDispatchService:
                 return self._mark_result_unknown(subject_id, attempt_id, worker_id, f"result_lost: {exc}")
             if not isinstance(report, dict):
                 return self._mark_result_unknown(subject_id, attempt_id, worker_id, "invalid_result_payload")
-            full = dict(report)
-            full.update({
+            binding = {
                 "attempt_id": attempt_id, "attempt_no": attempt["attempt_no"],
                 "executor_id": attempt["executor_id"], "job_id": attempt["job_id"],
                 "task_id": attempt["task_id"], "project_id": attempt["project_id"],
                 "requirement_version": attempt["requirement_version"],
                 "idempotency_key": attempt["idempotency_key"],
                 "payload_digest": attempt["payload_digest"],
-            })
+            }
+            if any(k in report and (type(report[k]) is not type(v) or report[k] != v)
+                   for k, v in binding.items()):
+                return self._mark_result_unknown(subject_id, attempt_id, worker_id, "result_binding_conflict")
+            full = {**report, **binding}
             if state == "failed":
                 full["status"] = "failed"
             try:
@@ -1810,9 +1851,8 @@ class AgentDispatchService:
     def verify_unknown(self, subject_id: str, task_id: str, *, actor: str = "operator") -> dict[str, Any]:
         """Check an UNKNOWN attempt without re-dispatching.
 
-        For a known job id the adapter is polled; if the receipt is lost but the
-        adapter supports idempotent submit, the same idempotency key is replayed
-        (never a new execution).
+        Poll known jobs. Without a job ID only query the original receipt.
+        A replayed submit could start work after the executor loses its cache.
         """
         subject_id = require_id(subject_id, "subject_id")
         actor = require_text(actor, "actor", max_len=120)
@@ -1828,20 +1868,10 @@ class AgentDispatchService:
         if adapter is None:
             return {"verified": False, "reason": "adapter_unavailable", "task": self.get_task(subject_id, task_id)}
         if not attempt["job_id"]:
-            # Replay the same idempotency key: adapters must return the original
-            # receipt for a duplicate key and must not start a second execution.
-            request = {
-                "executor_id": attempt["executor_id"], "attempt_id": attempt["attempt_id"],
-                "attempt_no": attempt["attempt_no"], "idempotency_key": attempt["idempotency_key"],
-                "task": self._minimal_payload(task),
-            }
             try:
-                ack = adapter.submit(request)
+                ack = self._lookup_receipt(adapter, attempt)
             except AdapterError as exc:
-                return {"verified": False, "reason": f"receipt_not_found: {exc}",
-                        "task": self.get_task(subject_id, task_id)}
-            if not isinstance(ack, dict) or not ack.get("job_id"):
-                return {"verified": False, "reason": "invalid_receipt", "task": self.get_task(subject_id, task_id)}
+                return {"verified": False, "reason": str(exc), "task": self.get_task(subject_id, task_id)}
             with self._connect() as db:
                 now = self.now()
                 db.execute("BEGIN IMMEDIATE")
@@ -1853,8 +1883,10 @@ class AgentDispatchService:
                                 "task": self.get_task(subject_id, task_id)}
                     awaiting = ack.get("state") == "awaiting_acceptance"
                     new_attempt_status = "awaiting_acceptance" if awaiting else "running"
+                    if current["cancel_requested"]:
+                        new_attempt_status = "cancelling"
                     db.execute(
-                        """UPDATE attempts SET job_id=?, status=?, reason='receipt_recovered_by_replay',
+                        """UPDATE attempts SET job_id=?, status=?, reason='receipt_recovered_by_lookup',
                                lease_until=?, updated_at=? WHERE attempt_id=?""",
                         (ack["job_id"], new_attempt_status, now + self.lease_seconds, now, attempt["attempt_id"]),
                     )
@@ -1864,11 +1896,17 @@ class AgentDispatchService:
                     )
                     self._audit(db, now, subject_id=subject_id, project_id=task["project_id"], task_id=task_id,
                                 attempt_id=attempt["attempt_id"], actor=actor, event="unknown_verified",
-                                detail={"job_id": ack["job_id"], "via": "idempotent_replay", "executions_added": 0})
+                                detail={"job_id": ack["job_id"], "via": "receipt_lookup", "executions_added": 0})
                     db.commit()
                 except Exception:
                     db.rollback()
                     raise
+            if new_attempt_status == "cancelling":
+                self._request_external_cancel(subject_id, {
+                    "executor_id": attempt["executor_id"], "attempt_id": attempt["attempt_id"],
+                    "job_id": ack["job_id"],
+                }, actor)
+                return {"verified": True, "task": self.get_task(subject_id, task_id)}
         # Poll once now that a job id is known.
         poll = self._poll_attempt(subject_id, attempt["attempt_id"], actor)
         return {"verified": True, "poll": poll, "task": self.get_task(subject_id, task_id)}
