@@ -1,16 +1,21 @@
 import http.client
+import importlib
 import json
-from pathlib import Path
 import sqlite3
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "docs")]
-from aggregator import MatrixAggregator
-from test_chat import serving, make_server
-from make_memory_demo import build, OWNER
+sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "docs"), str(ROOT / "tests")]
+MatrixAggregator = importlib.import_module("aggregator").MatrixAggregator
+_chat = importlib.import_module("test_chat")
+serving = _chat.serving
+make_server = _chat.make_server
+_demo = importlib.import_module("make_memory_demo")
+build = _demo.build
+OWNER = _demo.OWNER
 
 
 class WorkScope(unittest.TestCase):
@@ -97,3 +102,50 @@ class WorkScope(unittest.TestCase):
             item = post("detail", dict(kind="tasks", id=second["items"][0]["id"]))["item"]
             self.assertIn("展览筹备", item["content"])
             self.assertIn("核对展签与展位", item["content"])
+
+    def test_pilot_unavailable_keeps_authorized_task_http(self):
+        """Pilot DB missing must not block authorized task reads, pagination or detail."""
+        self.pilot.unlink()
+        token = "synthetic-matrix-test-only"
+        server = make_server(host="127.0.0.1", port=0, static_dir=ROOT/"frontend",
+                             aggregator=self.a, token=token, secure_cookie=True,
+                             memory_body_enabled=True)
+        with serving(server) as port:
+            def request(method, path, body=None):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    headers = {"Authorization": "Bearer " + token,
+                               "Content-Type": "application/json"}
+                    payload = json.dumps(body).encode() if body is not None else None
+                    conn.request(method, path, payload, headers)
+                    res = conn.getresponse()
+                    raw = res.read()
+                    self.assertEqual(res.status, 200)
+                    self.assertNotIn(b"hidden-other", raw)
+                    return json.loads(raw)
+                finally:
+                    conn.close()
+
+            summary = request("GET", "/matrix/api/tasks/summary")
+            self.assertEqual(summary["projects"]["status"], "unavailable")
+            self.assertEqual(summary["tasks"]["total"], 26)
+            first = request("POST", "/matrix/api/memory-center/search",
+                            dict(kind="tasks", pagination="cursor", limit=20, q=""))
+            self.assertEqual((first["total"], len(first["items"])), (26, 20))
+            self.assertTrue(all(x["category"] == "tasks" for x in first["items"]))
+            query = dict(kind="tasks", pagination="cursor", limit=20, q="展览筹备",
+                         task_status="active")
+            page1 = request("POST", "/matrix/api/memory-center/search", query)
+            page2 = request("POST", "/matrix/api/memory-center/search",
+                            dict(query, cursor=page1["next_cursor"]))
+            self.assertEqual((page1["total"], len(page1["items"]), len(page2["items"])),
+                             (22, 20, 2))
+            self.assertFalse(page2["has_more"])
+            self.assertEqual(len({r["id"] for r in page1["items"] + page2["items"]}), 22)
+            detail = request("POST", "/matrix/api/memory-center/detail",
+                             dict(kind="tasks", id=page2["items"][0]["id"]))["item"]
+            self.assertIn("展览筹备", detail["content"])
+            self.assertIn("核对展签与展位", detail["content"])
+            foreign = request("POST", "/matrix/api/memory-center/search",
+                              dict(kind="tasks", pagination="cursor", limit=20, q="hidden-other"))
+            self.assertEqual(foreign["total"], 0)

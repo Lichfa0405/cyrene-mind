@@ -1,6 +1,7 @@
 """No external services. All messages and credentials below are test fixtures."""
 import contextlib
 import http.client
+import importlib
 import json
 import secrets
 import sys
@@ -14,8 +15,8 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-from server import make_server
-from chat import PREFIX
+make_server = importlib.import_module("server").make_server
+PREFIX = importlib.import_module("chat").PREFIX
 
 
 @contextlib.contextmanager

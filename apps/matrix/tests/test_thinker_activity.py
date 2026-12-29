@@ -1,16 +1,23 @@
 import http.client
+import importlib
 import json
-from pathlib import Path
 import sqlite3
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "docs")]
-from aggregator import MatrixAggregator, DataSourceUnavailable
-from make_memory_demo import build, OWNER
-from test_chat import serving, make_server
+sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "docs"), str(ROOT / "tests")]
+_aggregator = importlib.import_module("aggregator")
+MatrixAggregator = _aggregator.MatrixAggregator
+DataSourceUnavailable = _aggregator.DataSourceUnavailable
+_demo = importlib.import_module("make_memory_demo")
+build = _demo.build
+OWNER = _demo.OWNER
+_chat = importlib.import_module("test_chat")
+serving = _chat.serving
+make_server = _chat.make_server
 
 
 class Activity(unittest.TestCase):
