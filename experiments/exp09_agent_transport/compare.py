@@ -62,6 +62,10 @@ SCENARIOS = (
     "late_injection_attempt_binding",
     "child_cancel_after_exit",
     "child_timeout_effective",
+    # Fix03 新增：迟到注入的 attempt 守卫、查询延迟 vs 运行超时、注入前时限检查
+    "late_injection_requires_attempt",
+    "poll_delay_not_child_timeout",
+    "inject_checks_child_timeout",
 )
 
 
@@ -613,6 +617,157 @@ def _run_child_timeout_effective(
         short.close()
 
 
+def _run_late_injection_requires_attempt(
+    transport: ExecutorTransport, name: str
+) -> ScenarioOutcome:
+    """Fix03：complete_late / inject_late_result 的 attempt_id 缺失、空白、错误编号
+    一律拒绝或忽略，状态与结果不变；正确编号仍成功（正例保留）。"""
+    if name != "http-stub":
+        return ScenarioOutcome(
+            "late_injection_requires_attempt",
+            name,
+            True,
+            {"applicable": False},
+            note="attempt 缺省守卫仅 HTTP 替身的 complete_late 存在；子进程侧已强制编号",
+        )
+    real = transport
+    first = make_task(
+        job_id="s-attr", attempt_id="a1", idempotency_key="k-attr-1", payload="hang"
+    )
+    second = make_task(
+        job_id="s-attr", attempt_id="a2", idempotency_key="k-attr-2",
+        payload="slow", attempt_no=2,
+    )
+    transport.submit(first)
+    transport.submit(second)
+    before = transport.status("s-attr").state
+    missing = _inject_late(transport, "s-attr", ok=True)  # 缺省 attempt
+    after_missing = transport.status("s-attr").state
+    blank = _inject_late(transport, "s-attr", ok=True, attempt_id="  ")
+    after_blank = transport.status("s-attr").state
+    wrong = _inject_late(transport, "s-attr", ok=True, attempt_id="a1")
+    after_wrong = transport.status("s-attr").state
+    correct = _inject_late(transport, "s-attr", ok=True, attempt_id="a2")
+    after_correct = transport.status("s-attr").state
+    del real
+    ok = (
+        before is JobState.RUNNING
+        and missing["applied"] is False
+        and blank["applied"] is False
+        and wrong["applied"] is False
+        and after_missing is JobState.RUNNING
+        and after_blank is JobState.RUNNING
+        and after_wrong is JobState.RUNNING
+        and correct["applied"] is True
+        and after_correct is JobState.SUCCEEDED
+    )
+    return ScenarioOutcome(
+        "late_injection_requires_attempt",
+        name,
+        ok,
+        {
+            "state_before": before.value,
+            "missing_attempt": missing,
+            "blank_attempt": blank,
+            "wrong_attempt": wrong,
+            "after_missing": after_missing.value,
+            "after_blank": after_blank.value,
+            "after_wrong": after_wrong.value,
+            "correct_attempt": correct,
+            "after_correct": after_correct.value,
+        },
+        note="迟到注入必须带正确 attempt；缺失/空白/错误编号均忽略",
+    )
+
+
+def _run_poll_delay_not_child_timeout(
+    transport: ExecutorTransport, name: str
+) -> ScenarioOutcome:
+    """Fix03：查询延迟不得误判为子进程运行超时（快完成 + 超过时限才首次查询）。"""
+    if name != "child-stub":
+        return ScenarioOutcome(
+            "poll_delay_not_child_timeout",
+            name,
+            True,
+            {"applicable": False},
+            note="HTTP 替身无子进程，此项仅适用于子进程替身",
+        )
+    quick = FixedChildProcessTransport(child_timeout_s=0.3)
+    try:
+        task = make_task(
+            job_id="s-pd", attempt_id="a-pd", idempotency_key="k-pd", payload="ok"
+        )
+        quick.submit(task)
+        proc = quick._procs[task.job_id]
+        proc.wait(timeout=5.0)  # 确定性完成观察：子进程已退出
+        if proc.returncode != 0:
+            return ScenarioOutcome(
+                "poll_delay_not_child_timeout", name, False,
+                {"child_returncode": proc.returncode}, note="固定 ok 脚本应以 0 退出",
+            )
+        time.sleep(0.42)  # 超过 child_timeout_s 才首次查询
+        status = quick.status(task.job_id)
+        result = quick.result(task.job_id)
+        return ScenarioOutcome(
+            "poll_delay_not_child_timeout",
+            name,
+            status.state is JobState.SUCCEEDED
+            and result.state is JobState.SUCCEEDED
+            and result.exit_code == 0,
+            {
+                "child_timeout_s": 0.3,
+                "child_returncode": proc.returncode,
+                "state": status.state.value,
+                "result_state": result.state.value,
+                "exit_code": result.exit_code,
+            },
+            note="子进程在时限内退出后查询来晚，仍为 SUCCEEDED 且保留退出码",
+        )
+    finally:
+        quick.close()
+
+
+def _run_inject_checks_child_timeout(
+    transport: ExecutorTransport, name: str
+) -> ScenarioOutcome:
+    """Fix03：inject_late_result 必须先执行子进程时限检查（超时则拒绝注入并回收）。"""
+    if name != "child-stub":
+        return ScenarioOutcome(
+            "inject_checks_child_timeout",
+            name,
+            True,
+            {"applicable": False},
+            note="HTTP 替身无子进程，此项仅适用于子进程替身",
+        )
+    short = FixedChildProcessTransport(child_timeout_s=0.01)
+    try:
+        task = make_task(
+            job_id="s-ij", attempt_id="a-ij", idempotency_key="k-ij",
+            payload="slow", deadline_offset_s=30,
+        )
+        short.submit(task)
+        started = short._pending[task.job_id]["started_at"]
+        while time.monotonic() - started <= 0.03:  # 确定性等待超过 child_timeout_s
+            time.sleep(0.002)
+        injected = short.inject_late_result("s-ij", "a-ij", ok=True)
+        status = short.status("s-ij")
+        return ScenarioOutcome(
+            "inject_checks_child_timeout",
+            name,
+            injected["applied"] is False
+            and status.state is JobState.TIMED_OUT
+            and short.reaped_count > 0,
+            {
+                "injection": injected,
+                "state": status.state.value,
+                "reaped_count": short.reaped_count,
+            },
+            note="注入当前尝试的成功结果前先判 child_timeout_s：超时则拒绝并回收",
+        )
+    finally:
+        short.close()
+
+
 _RUNNERS = {
     "startup": _run_startup,
     "output": _run_output,
@@ -630,6 +785,9 @@ _RUNNERS = {
     "late_injection_attempt_binding": _run_late_injection_attempt_binding,
     "child_cancel_after_exit": _run_child_cancel_after_exit,
     "child_timeout_effective": _run_child_timeout_effective,
+    "late_injection_requires_attempt": _run_late_injection_requires_attempt,
+    "poll_delay_not_child_timeout": _run_poll_delay_not_child_timeout,
+    "inject_checks_child_timeout": _run_inject_checks_child_timeout,
 }
 
 

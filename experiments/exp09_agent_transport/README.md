@@ -53,7 +53,7 @@ python -X utf8 -m experiments.exp09_agent_transport.cli --no-files --format both
 | `compare.py` | 场景对比运行器（启动/输出/进度/失联/超时/取消/重复提交/迟到结果）与矩阵渲染 |
 | `cli.py` | 命令行入口：跑矩阵并写 `samples/` |
 | `verify.py` | 一条命令验收入口 |
-| `test_transport.py` | 49 项验收测试（`unittest`，仅标准库）：协议校验、两个替身的契约、HTTP 真实请求、子进程回收、场景矩阵 |
+| `test_transport.py` | 75 项验收测试（`unittest`，仅标准库）：协议校验、两个替身的契约、HTTP 真实请求、子进程回收、场景矩阵 |
 | `comparison.md` | 选型依据 + 维护成本 / 适用场景 / 宿主核验问题 + get-it-for-free CLI 通道只读对照 |
 | `samples/comparison_matrix.md` | 最近一次运行的对比矩阵（Markdown） |
 | `samples/comparison_results.json` | 最近一次运行的对比结果（JSON，逐场景 observed 字段） |
@@ -157,3 +157,19 @@ result(job)   → JobResult { known, state, output, error, exit_code }
 - Agent-Link 与 CLI：各写一个 `ExecutorTransport` 适配器；CLI 侧复用 `CliAgentAdapter` 并加
   get-it-for-free 风格的分层看门狗与失败码分类。
 - 测试夹具：`samples/comparison_results.json` 可作为回归基准（耗时字段需容忍波动）。
+
+## 10. Fix03 补充（专项复查 1–3）
+
+1. **HTTP 替身 `complete_late` 的 attempt 守卫**：`attempt_id` 缺失、空白、错误编号
+   一律忽略（状态与结果不变，计入 `late_ignored_count`）；正确编号仍生效（正例保留）。
+   旧调用方（测试/对比）改为显式传 `attempt_id`。
+2. **运行时限与轮询延迟分离**：子进程替身用后台 watchdog 记录子进程真实完成时刻
+   （`finished_at`，`Popen.wait()` 的完成时间）；`child_timeout_s` 只按
+   `finish - start` 判定。子进程已退出时走真实结果（0 → SUCCEEDED，非 0 → FAILED，
+   保留退出码）；仍在运行且超过时限才是 TIMED_OUT。覆盖 status / result / cancel 三条路径。
+3. **`inject_late_result` 先执行子进程时限检查**：子进程已超过 `child_timeout_s` 时
+   判 `TIMED_OUT`、拒绝注入（`reason="child_timeout"`）并回收进程；迟到结果不得改写。
+4. **场景扩展**：新增 `late_injection_requires_attempt`、`poll_delay_not_child_timeout`、
+   `inject_checks_child_timeout`；场景矩阵 19×2=38。测试 66 → 75 项。
+5. **测试 75 项**、`cli --no-files` 19/19 场景×2 替身通过、Ruff 通过；原有 66 项与 32 场景
+   断言强度保留（见 `ACCEPTANCE.md` §9）。

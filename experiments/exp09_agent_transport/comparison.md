@@ -29,6 +29,10 @@ result(job)   → JobResult { known, state, output, error, exit_code }
   迟到结果不得改写（取消、失败、超时后均有场景验证）。
 - **运行时截止时间**：提交前已过截止→拒收；运行中越过截止→`TIMED_OUT`，
   子进程 transport 会 `terminate/kill` 并回收进程、清理临时目录。
+- **运行时限与查询延迟分离（Fix03）**：`child_timeout_s` 按子进程真实完成时刻判定；
+  子进程在时限内退出后即使查询来晚也按真实退出码结算（0→SUCCEEDED，非 0→FAILED）。
+- **迟到注入必须带正确 attempt（Fix03）**：`complete_late` 的 `attempt_id` 缺失/空白/错误编号
+  一律忽略；`inject_late_result` 先执行子进程时限检查，超时则拒绝注入并回收。
 - 任务字段含任务书要求的 `job_id`、`attempt_id`、幂等键、截止时间、项目范围。
 - 边界：不接受任意命令、不做 shell 拼接、不访问用户工作目录、不访问真实凭据/生产服务；
   HTTP 替身只监听 `127.0.0.1` 临时端口；子进程替身只运行模块内常量脚本，输出文件名为
@@ -59,6 +63,9 @@ submit/status/cancel/result 四操作；耗时区分服务就绪（`ready_ms`）
 | 迟到注入绑定 attempt | 注入绑定 `job_id + attempt_id`；旧尝试注入被忽略 | 同左，`inject_late_result` 返回 `applied=false` | 旧尝试结果不得污染新尝试 |
 | 子进程退出后取消 | 子进程已退出（exit 0）→ 先结算 `SUCCEEDED`，保留 exit_code/输出 | 同左；退出码非 0 → `FAILED` | 不得用宽松集合掩盖真实结果 |
 | 子进程 `child_timeout_s` | 仅子进程替身适用 | 运行超过 `child_timeout_s` → `TIMED_OUT` 并回收进程 | 配置真实生效，不是无效参数 |
+| 迟到注入 attempt 守卫（Fix03） | `complete_late` 缺省/空白/错误 attempt 一律忽略；正确编号成功 | 子进程侧 `inject_late_result` 强制要求编号 | 缺失编号不得改写当前尝试 |
+| 查询延迟 vs 运行超时（Fix03） | 不适用 | 子进程退出 0/1/运行中 × status/result/cancel：按时退出按真实退出码，真超时才 `TIMED_OUT` | 不能用查询时刻推断超时 |
+| 注入前子进程时限（Fix03） | 不适用 | 超过 `child_timeout_s` → 判 `TIMED_OUT`、拒绝注入并回收 | 迟到结果不得改写 |
 
 > **迟到结果的模拟机制**：子进程本身无法被外部“注入”迟到结果，因此子进程替身提供了
 > `inject_late_result(job_id, attempt_id)` 这一**可验证的模拟注入**（已标注为模拟，不是

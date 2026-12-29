@@ -178,3 +178,50 @@ python -X utf8 -m unittest experiments.exp09_agent_transport.test_transport -v
 
 - 真实 Agent-Link 与真实 CLI 的协议/实现仍未核验；本实验只读 get-it-for-free 源码，未调用其 CLI/凭据。
 - 迟到注入为可验证的模拟机制，不代表真实执行器的迟到行为；单机合成数据，不宣称生产可用。
+
+## 9. Fix03 整改记录（EXP-09-Fix03，基线 `f883d72`）
+
+### 9.1 整改清单
+
+1. **Fix03-1 HTTP `complete_late` attempt 守卫**：`attempt_id` 缺失/空白/错误编号忽略
+   （不改状态与结果）；正确编号成功。
+2. **Fix03-2 运行时限 vs 轮询延迟**：子进程 watchdog 记录真实完成时刻（`finished_at`）；
+   `child_timeout_s` 只按 `finish - start` 判定；已退出子进程按真实退出码结算；
+   覆盖退出 0、退出 1、仍在运行三种情况 × status/result/cancel。
+3. **Fix03-3 `inject_late_result` 前置时限检查**：超过 `child_timeout_s` → 判 `TIMED_OUT`、
+   拒绝注入（`reason="child_timeout"`）并回收；迟到结果不得改写。
+4. 场景扩展 16→19（×2=38）；测试 66→75；更新 README/comparison 与本记录。
+
+### 9.2 复验结果（本机 Python 3.12.14，Linux）
+
+- `python -X utf8 -m experiments.exp09_agent_transport.verify` → `Ran 75 tests`，`OK`
+  （`summary: total=75 failures=0 errors=0 skipped=0`）；
+- `python -X utf8 -m experiments.exp09_agent_transport.cli --no-files` → 19×2=38 场景
+  全部通过，退出码 0；
+- `python -m ruff check experiments/` → `All checks passed!`。
+
+### 9.3 修复前失败证据（Fix02 代码 `f883d72` 跑 Fix03 新测试）
+
+新增 `Fix03HttpLateAttemptGuardTests`、`Fix03ChildTimingTests`、`Fix03InjectTimeoutTests`
+（9 项）在 Fix02 上运行：`Ran 9 tests`，`FAILED (failures=5)`，失败点为：
+
+- `test_complete_late_rejects_missing_attempt`：缺省 attempt 被应用 → `SUCCEEDED`（应为 `RUNNING`）；
+- `test_late_poll_after_quick_exit_is_success`：`timed_out`（detail `child_timeout_s exceeded`）应为 `succeeded`；
+- `test_late_poll_after_quick_fail_is_failed`：`timed_out` 应为 `failed`；
+- `test_late_poll_cancel_after_quick_exit_is_result_not_cancel`：`timed_out` 应为 `succeeded`；
+- `test_inject_after_child_timeout_is_rejected_and_reaped`：`applied=true` 应为 `false`。
+
+### 9.4 三类证据分列
+
+- **真实 HTTP**：`late_injection_requires_attempt`（HTTP 侧）用 `complete_late` 在真实
+  loopback HTTP 客户端链路里验证缺省/空白/错误/正确四种编号；`_run_timeout` 等
+  既有场景仍走 `HttpClientTransport` 四操作真实请求。
+- **模拟注入**：`inject_checks_child_timeout`、`late_result`、`late_after_*`、
+  `late_injection_attempt_binding` 使用 `complete_late`/`inject_late_result` 的可验证
+  模拟机制（非真实执行器迟到行为）。
+- **固定子进程**：`poll_delay_not_child_timeout`、`child_cancel_after_exit`、
+  `child_timeout_effective` 用模块内常量脚本 + 真实 `Popen` 验证时限、退出码与回收。
+
+### 9.5 未验证项（不变）
+
+- 真实 Agent-Link 与真实 CLI 均未核验；迟到注入为模拟机制；单机合成数据，不宣称生产可用。

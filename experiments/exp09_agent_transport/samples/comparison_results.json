@@ -3,11 +3,11 @@
     "note": "启动耗时为本机替身实测，不代表真实执行器",
     "observed": {
       "ack_state": "succeeded",
-      "end_to_end_ms": 4.57,
+      "end_to_end_ms": 4.402,
       "final_state": "succeeded",
-      "ready_ms": 0.0,
-      "settle_ms": 1.167,
-      "submit_ms": 3.403
+      "ready_ms": 0.001,
+      "settle_ms": 1.071,
+      "submit_ms": 3.331
     },
     "ok": true,
     "scenario": "startup",
@@ -20,7 +20,7 @@
       "final_state": "succeeded",
       "output": "stub-ok",
       "result_known": true,
-      "settle_ms": 1.166
+      "settle_ms": 0.822
     },
     "ok": true,
     "scenario": "output",
@@ -221,14 +221,65 @@
     "transport": "http-stub"
   },
   {
+    "note": "迟到注入必须带正确 attempt；缺失/空白/错误编号均忽略",
+    "observed": {
+      "after_blank": "running",
+      "after_correct": "succeeded",
+      "after_missing": "running",
+      "after_wrong": "running",
+      "blank_attempt": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "running"
+      },
+      "correct_attempt": {
+        "applied": true,
+        "reason": "complete_late",
+        "state": "succeeded"
+      },
+      "missing_attempt": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "running"
+      },
+      "state_before": "running",
+      "wrong_attempt": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "running"
+      }
+    },
+    "ok": true,
+    "scenario": "late_injection_requires_attempt",
+    "transport": "http-stub"
+  },
+  {
+    "note": "HTTP 替身无子进程，此项仅适用于子进程替身",
+    "observed": {
+      "applicable": false
+    },
+    "ok": true,
+    "scenario": "poll_delay_not_child_timeout",
+    "transport": "http-stub"
+  },
+  {
+    "note": "HTTP 替身无子进程，此项仅适用于子进程替身",
+    "observed": {
+      "applicable": false
+    },
+    "ok": true,
+    "scenario": "inject_checks_child_timeout",
+    "transport": "http-stub"
+  },
+  {
     "note": "启动耗时为本机替身实测，不代表真实执行器",
     "observed": {
       "ack_state": "running",
-      "end_to_end_ms": 22.376,
+      "end_to_end_ms": 22.743,
       "final_state": "succeeded",
-      "ready_ms": 0.004,
-      "settle_ms": 20.694,
-      "submit_ms": 1.682
+      "ready_ms": 0.003,
+      "settle_ms": 20.608,
+      "submit_ms": 2.135
     },
     "ok": true,
     "scenario": "startup",
@@ -241,7 +292,7 @@
       "final_state": "succeeded",
       "output": "child-ok",
       "result_known": true,
-      "settle_ms": 20.575
+      "settle_ms": 20.557
     },
     "ok": true,
     "scenario": "output",
@@ -441,6 +492,43 @@
     },
     "ok": true,
     "scenario": "child_timeout_effective",
+    "transport": "child-stub"
+  },
+  {
+    "note": "attempt 缺省守卫仅 HTTP 替身的 complete_late 存在；子进程侧已强制编号",
+    "observed": {
+      "applicable": false
+    },
+    "ok": true,
+    "scenario": "late_injection_requires_attempt",
+    "transport": "child-stub"
+  },
+  {
+    "note": "子进程在时限内退出后查询来晚，仍为 SUCCEEDED 且保留退出码",
+    "observed": {
+      "child_returncode": 0,
+      "child_timeout_s": 0.3,
+      "exit_code": 0,
+      "result_state": "succeeded",
+      "state": "succeeded"
+    },
+    "ok": true,
+    "scenario": "poll_delay_not_child_timeout",
+    "transport": "child-stub"
+  },
+  {
+    "note": "注入当前尝试的成功结果前先判 child_timeout_s：超时则拒绝并回收",
+    "observed": {
+      "injection": {
+        "applied": false,
+        "reason": "child_timeout",
+        "state": "timed_out"
+      },
+      "reaped_count": 1,
+      "state": "timed_out"
+    },
+    "ok": true,
+    "scenario": "inject_checks_child_timeout",
     "transport": "child-stub"
   }
 ]

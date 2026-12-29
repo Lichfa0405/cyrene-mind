@@ -354,7 +354,7 @@ class HttpStubTests(_TransportContractMixin, unittest.TestCase):
         )
         self.transport.submit(task)
         self.assertIs(self.transport.status(task.job_id).state, JobState.RUNNING)
-        result = self.transport.complete_late(task.job_id, ok=True)
+        result = self.transport.complete_late(task.job_id, attempt_id="a", ok=True)
         self.assertIs(result.state, JobState.SUCCEEDED)
         self.assertTrue(result.known)
 
@@ -711,7 +711,7 @@ class HttpStubFix02Tests(_Fix02IdempotencyIndexMixin, unittest.TestCase):
             transport.submit(task)
             time.sleep(0.2)
             # 不先 poll，直接收到迟到结果 → 结算入口先检查截止时间，仍须 TIMED_OUT
-            result = transport.complete_late(task.job_id, ok=True)
+            result = transport.complete_late(task.job_id, attempt_id="a1", ok=True)
             self.assertIs(result.state, JobState.TIMED_OUT)
         finally:
             transport.close()
@@ -848,3 +848,175 @@ class ChildStubFix02Tests(_Fix02IdempotencyIndexMixin, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------------------
+# Fix03 反例（先于修复加入；在 Fix02 上必须失败）
+# ---------------------------------------------------------------------------
+
+
+class Fix03HttpLateAttemptGuardTests(unittest.TestCase):
+    """Fix03-1：complete_late 的 attempt_id 缺失/空白/错误编号必须拒绝或忽略。"""
+
+    def _transport(self):
+        http_stub = LocalHttpStubTransport()
+        http_stub.start()
+        return http_stub
+
+    def _two_attempts(self, stub):
+        first = make_task(
+            job_id="f3-http", attempt_id="a1", idempotency_key="f3h-1", payload="hang"
+        )
+        second = make_task(
+            job_id="f3-http", attempt_id="a2", idempotency_key="f3h-2",
+            payload="slow", attempt_no=2,
+        )
+        stub.submit(first)
+        stub.submit(second)
+
+    def test_complete_late_rejects_missing_attempt(self) -> None:
+        stub = self._transport()
+        try:
+            self._two_attempts(stub)
+            before = stub.status("f3-http").state
+            self.assertIs(before, JobState.RUNNING)
+            result = stub.complete_late("f3-http", ok=True)  # attempt_id 缺省
+            self.assertIs(result.state, JobState.RUNNING)
+            self.assertIs(stub.status("f3-http").state, JobState.RUNNING)
+            self.assertEqual(stub.status("f3-http").attempt_id, "a2")
+        finally:
+            stub.close()
+
+    def test_complete_late_rejects_blank_attempt(self) -> None:
+        stub = self._transport()
+        try:
+            self._two_attempts(stub)
+            result = stub.complete_late("f3-http", attempt_id="   ", ok=True)
+            self.assertIs(result.state, JobState.RUNNING)
+            self.assertIs(stub.status("f3-http").state, JobState.RUNNING)
+        finally:
+            stub.close()
+
+    def test_complete_late_rejects_wrong_attempt(self) -> None:
+        stub = self._transport()
+        try:
+            self._two_attempts(stub)
+            result = stub.complete_late("f3-http", attempt_id="a1", ok=True)
+            self.assertIs(result.state, JobState.RUNNING)
+            self.assertIs(stub.status("f3-http").state, JobState.RUNNING)
+        finally:
+            stub.close()
+
+    def test_complete_late_accepts_correct_attempt(self) -> None:
+        """正例保留：正确编号的成功注入仍然生效。"""
+        stub = self._transport()
+        try:
+            self._two_attempts(stub)
+            result = stub.complete_late("f3-http", attempt_id="a2", ok=True)
+            self.assertIs(result.state, JobState.SUCCEEDED)
+            self.assertIs(stub.status("f3-http").state, JobState.SUCCEEDED)
+        finally:
+            stub.close()
+
+
+class Fix03ChildTimingTests(unittest.TestCase):
+    """Fix03-2：查询延迟不得被误判为子进程超时。"""
+
+    def test_late_poll_after_quick_exit_is_success(self) -> None:
+        transport = FixedChildProcessTransport(child_timeout_s=0.3)
+        try:
+            task = make_task(
+                job_id="f3-fast", attempt_id="a1", idempotency_key="f3fast",
+                payload="fast-ok", deadline_offset_s=30,
+            )
+            transport.submit(task)
+            # 先观察子进程已退出（确定性完成观察），再等到超过 child_timeout_s 才首次查询
+            proc = transport._procs[task.job_id]
+            proc.wait(timeout=5.0)
+            self.assertEqual(proc.returncode, 0)
+            time.sleep(0.42)
+            status = transport.status(task.job_id)
+            result = transport.result(task.job_id)
+            self.assertIs(status.state, JobState.SUCCEEDED, status.detail)
+            self.assertIs(result.state, JobState.SUCCEEDED)
+            self.assertEqual(result.exit_code, 0)
+        finally:
+            transport.close()
+
+    def test_late_poll_after_quick_fail_is_failed(self) -> None:
+        transport = FixedChildProcessTransport(child_timeout_s=0.3)
+        try:
+            task = make_task(
+                job_id="f3-fast-fail", attempt_id="a1", idempotency_key="f3ff",
+                payload="fail", deadline_offset_s=30,
+            )
+            transport.submit(task)
+            proc = transport._procs[task.job_id]
+            proc.wait(timeout=5.0)
+            self.assertEqual(proc.returncode, 1)
+            time.sleep(0.42)
+            status = transport.status(task.job_id)
+            result = transport.result(task.job_id)
+            self.assertIs(status.state, JobState.FAILED)
+            self.assertIs(result.state, JobState.FAILED)
+            self.assertEqual(result.exit_code, 1)
+        finally:
+            transport.close()
+
+    def test_late_poll_cancel_after_quick_exit_is_result_not_cancel(self) -> None:
+        transport = FixedChildProcessTransport(child_timeout_s=0.3)
+        try:
+            task = make_task(
+                job_id="f3-fast-cancel", attempt_id="a1", idempotency_key="f3fc",
+                payload="fast-ok", deadline_offset_s=30,
+            )
+            transport.submit(task)
+            proc = transport._procs[task.job_id]
+            proc.wait(timeout=5.0)
+            time.sleep(0.42)
+            status = transport.cancel(task.job_id)
+            self.assertIs(status.state, JobState.SUCCEEDED)
+            self.assertEqual(transport.result(task.job_id).exit_code, 0)
+        finally:
+            transport.close()
+
+    def test_really_running_child_is_timed_out(self) -> None:
+        transport = FixedChildProcessTransport(child_timeout_s=0.3)
+        try:
+            task = make_task(
+                job_id="f3-slow", attempt_id="a1", idempotency_key="f3slow",
+                payload="slow", deadline_offset_s=30,
+            )
+            transport.submit(task)
+            time.sleep(0.6)
+            status = transport.status(task.job_id)
+            self.assertIs(status.state, JobState.TIMED_OUT)
+            self.assertEqual(status.detail, "child_timeout_s exceeded")
+            self.assertGreater(transport.reaped_count, 0)
+        finally:
+            transport.close()
+
+
+class Fix03InjectTimeoutTests(unittest.TestCase):
+    """Fix03-3：inject_late_result 必须先执行子进程时限检查。"""
+
+    def test_inject_after_child_timeout_is_rejected_and_reaped(self) -> None:
+        transport = FixedChildProcessTransport(child_timeout_s=0.01)
+        try:
+            task = make_task(
+                job_id="f3-inj", attempt_id="a1", idempotency_key="f3inj",
+                payload="slow", deadline_offset_s=30,
+            )
+            transport.submit(task)
+            # 确定性等待：等到超过 child_timeout_s（用启动时刻计算，而不是脆弱睡眠）
+            started = transport._pending[task.job_id]["started_at"]
+            while time.monotonic() - started <= 0.03:
+                time.sleep(0.002)
+            injected = transport.inject_late_result("f3-inj", "a1", ok=True)
+            self.assertFalse(injected["applied"])
+            self.assertEqual(injected["state"], JobState.TIMED_OUT.value)
+            status = transport.status("f3-inj")
+            self.assertIs(status.state, JobState.TIMED_OUT)
+            self.assertGreater(transport.reaped_count, 0)
+        finally:
+            transport.close()

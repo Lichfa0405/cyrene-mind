@@ -270,7 +270,9 @@ class LocalHttpStubTransport(ExecutorTransport):
             record = self._table.lookup(job_id)
             if record is None:
                 raise TransportError(f"unknown job_id: {job_id}")
-            if attempt_id != "" and record.attempt_id != attempt_id:
+            # Fix03：attempt_id 缺失/空白/错误编号一律忽略（不改写状态与结果）
+            if not isinstance(attempt_id, str) or attempt_id.strip() == "" \
+                    or record.attempt_id != attempt_id:
                 self._late_ignored += 1
                 return self._table.result(record)
             # Fix02：所有结果结算入口先检查截止时间：超时后未轮询就收到结果仍是 TIMED_OUT
@@ -529,7 +531,13 @@ class FixedChildProcessTransport(ExecutorTransport):
             out_name = _safe_output_name(task)
             out_path = Path(_check_inside(Path(workdir.name), Path(workdir.name) / out_name))
             self._outputs[task.job_id] = out_path
-            sleep_ms = 80 if behaviour in ("slow", "late") else 0
+            # Fix03：slow 必须真的慢于运行时限（否则无法区分“真超时”与“快完成”）
+            if behaviour == "slow":
+                sleep_ms = int(self._child_timeout_s * 2000) + 200
+            elif behaviour == "late":
+                sleep_ms = 80
+            else:
+                sleep_ms = 0
             code = 1 if behaviour == "fail" else 0
             argv = [
                 sys.executable,
@@ -551,11 +559,38 @@ class FixedChildProcessTransport(ExecutorTransport):
             self._pending[task.job_id] = {
                 "attempt_id": task.attempt_id,
                 "started_at": time.monotonic(),
+                # Fix03：子进程完成时刻（由 watchdog 线程 poll 后写入），
+                # 用于区分“真的运行超时”和“查询来晚了”。
+                "finished_at": None,
                 "spawned": True,
             }
+            self._start_child_watchdog(task.job_id, proc, task.attempt_id)
             record.progress = "spawned"
             record.detail = f"behaviour={behaviour}"
             return self._table.ack(record, duplicate=False, accepted=True)
+
+    def _start_child_watchdog(
+        self, job_id: str, proc: subprocess.Popen[str], attempt_id: str
+    ) -> None:
+        """Fix03：后台观察子进程完成时刻。
+
+        只记录 ``finished_at``（monotonic），不结算状态、不改状态机；
+        结算仍由 status/result/cancel 入口完成。
+        """
+
+        def watch() -> None:
+            try:
+                proc.wait()
+            except Exception:  # noqa: BLE001
+                return
+            done = time.monotonic()
+            pending = self._pending.get(job_id)
+            if pending is not None and pending.get("attempt_id") == attempt_id:
+                if pending.get("finished_at") is None:
+                    pending["finished_at"] = done
+
+        thread = threading.Thread(target=watch, name=f"exp09-watch-{job_id}", daemon=True)
+        thread.start()
 
     def _read_output(self, job_id: str) -> str:
         path = self._outputs.get(job_id)
@@ -591,6 +626,25 @@ class FixedChildProcessTransport(ExecutorTransport):
             return False
         if record.state in FINAL_STATES:
             return False
+        # Fix03：判断“子进程是否运行超时”，必须用子进程自己的完成时刻，
+        # 不能用查询时刻（查询延迟不是运行超时）。
+        proc = self._procs.get(record.job_id)
+        if proc is not None and proc.poll() is not None:
+            # 已结束：子进程已退出，走真实结果结算（退出码 0/非 0），
+            # 除非它确实运行超过了 child_timeout_s（见下）。
+            finished = pending.get("finished_at")
+            if finished is None:
+                finished = time.monotonic()
+                pending["finished_at"] = finished
+            if finished - pending["started_at"] > self._child_timeout_s:
+                self._table.settle_deadline(record)
+                if self._table.transition_to_final(
+                    record, JobState.TIMED_OUT, detail="child_timeout_s exceeded"
+                ):
+                    self._reap(record.job_id)
+                return True
+            return False
+        # 仍在运行：看它是否已经跑超时
         if time.monotonic() - pending["started_at"] > self._child_timeout_s:
             self._table.settle_deadline(record)
             if self._table.transition_to_final(
@@ -697,6 +751,15 @@ class FixedChildProcessTransport(ExecutorTransport):
                 return {
                     "applied": False,
                     "reason": "attempt_mismatch",
+                    "state": record.state.value,
+                }
+            # Fix03：先执行子进程时限检查——子进程已运行超过 child_timeout_s
+            # 时判超时、拒绝注入并回收进程；迟到结果不得改写。
+            if self._check_child_timeout(record):
+                self._late_ignored += 1
+                return {
+                    "applied": False,
+                    "reason": "child_timeout",
                     "state": record.state.value,
                 }
             # 所有结果结算入口先检查截止时间：超时后未轮询收到结果仍 TIMED_OUT
