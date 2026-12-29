@@ -3,6 +3,8 @@
 - 仓库：Lichfa0405/cyrene-mind；PR #34；分支 `agent/codex/matrix-03c-thinker`；验收提交 `78f581ac12a89d5a30b31fa594e74d12af45f8ca`
 - 环境：按 `apps/matrix/docs/MATRIX-03C.md` 生成全新隔离演示（`make_memory_demo.py work/demo --thinker` + 独立 `server.py`，127.0.0.1:8766，临时 token 文件，`env -i` 清空继承配置）。演示使用合成库，另行只读核对生产结构。未合并、未部署。
 
+> **复核补注** · 初次上传的 4 张 `dark` 截图实际显示浅色卡片和浅色页面背景。首轮 JSON 记录了交互断言，未断言实际主题。深色视觉验收待按 [Fix01 浏览器检查](MATRIX-03C.md#fix01-复查) 重跑，以下保留原轮次观察。
+
 ## 一、自动化复验（全部通过）
 
 | 项目 | 结果 |

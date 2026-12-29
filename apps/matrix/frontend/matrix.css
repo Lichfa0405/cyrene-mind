@@ -101,3 +101,7 @@ dialog,.chat-composer textarea {background:var(--surface);color:var(--ink)}
  .activity-attempt small {width:100%;margin-left:0}
  .activity-filters {gap:6px}
 }
+
+.activity-refine:not(:empty) {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px;font-size:14px;color:var(--secondary)}
+.activity-refine select {background:var(--surface);color:var(--ink);padding:7px 10px;border:1px solid var(--edge);border-radius:9px}
+.activity-attempt small,.activity-job summary small {overflow-wrap:anywhere;max-width:100%}
