@@ -37,6 +37,27 @@ class CursorHTTPTest(unittest.TestCase):
         self.assertEqual(body, {"ok": False, "error": "invalid_cursor"})
         self.assertEqual(headers["Cache-Control"], "no-store")
 
+    def test_task_status_before_pagination_and_cursor_scope(self):
+        with sqlite3.connect(self.db) as con:
+            con.execute("CREATE TABLE tasks(id INTEGER PRIMARY KEY,user_id TEXT COLLATE NOCASE,"
+                        "title TEXT,summary TEXT,status TEXT COLLATE NOCASE,created_at REAL,updated_at REAL)")
+            con.executemany("INSERT INTO tasks VALUES(?,?,'demo','body',?,?,?)",
+                            [(n, "Owner1" if n==6 else "owner1", state, n, n)
+                             for n,state in enumerate(["active","paused","active","done","ACTIVE",None,"active"],1)])
+        server = self.start()
+        filters = {"kind":"tasks", "task_status":"active", "q":"demo"}
+        code, page, _ = self.search(server, filters=filters)
+        self.assertEqual((code,page["total"],page["items"][0]["id"]), (200,3,"7"))
+        cursor=page["next_cursor"]
+        self.invalid(server,cursor,filters={**filters,"task_status":"done"})
+        self.invalid(server,cursor,filters={"kind":"tasks","q":"demo"})
+        self.assertEqual(self.search(server,cursor,filters=filters)[1]["items"][0]["id"],"3")
+        for state in ("other","paused","done"):
+            result=self.search(server,filters={**filters,"task_status":state})[1]
+            self.assertEqual(result["total"],1)
+        self.assertEqual(self.search(server,filters={"task_status":"active"})[0],400)
+        self.assertEqual(self.search(server,filters={**filters,"task_status":"private"})[0],400)
+
     def test_cursor_opaque_first_continuation_and_reuse(self):
         server = self.start()
         before = hashlib.sha256(self.db.read_bytes()).digest()

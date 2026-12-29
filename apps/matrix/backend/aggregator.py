@@ -83,6 +83,7 @@ class MatrixAggregator:
             self.subject = None
             self.subject_error = "subject_mapping_invalid"
         self.owner = owner
+        self.work_demo = settings.get("matrix_work_demo") is True
         self.thinker_demo = settings.get("matrix_thinker_demo") is True
         # Project pilot ownership needs an explicit namespace binding. Without
         # it, account names alone are ambiguous across namespaces and we must
@@ -188,7 +189,7 @@ class MatrixAggregator:
         conn = self._connect("cyrene_memory.db", "memory")
         try:
             rows = conn.execute(
-                "SELECT status, COUNT(*) FROM tasks WHERE " + _exact_text("user_id") + " GROUP BY status",
+                "SELECT status, COUNT(*) FROM tasks WHERE " + _exact_text("user_id") + " GROUP BY status COLLATE BINARY",
                 (self.owner,),
             ).fetchall()
             out = {"active": 0, "paused": 0, "done": 0, "other": 0}
@@ -419,23 +420,35 @@ class MatrixAggregator:
                     return self._project_state("unavailable", "schema_unconfirmed")
                 if not {"binding_id", "namespace", "account", "project_key"}.issubset(bcols):
                     return self._project_state("unavailable", "schema_unconfirmed")
-                projects = int(self._scalar(
-                    conn,
-                    "SELECT COUNT(*) FROM projects WHERE owner_namespace = ? AND owner_account = ?",
-                    (namespace, self.owner),
-                ) or 0)
-                versions = int(self._scalar(
-                    conn,
-                    """SELECT COUNT(*) FROM state_versions sv
-                       JOIN projects p ON p.project_key = sv.project_key
-                       JOIN binding_events b ON b.binding_id = sv.writer_binding_id
-                       WHERE p.owner_namespace = ? AND p.owner_account = ?
-                         AND b.namespace = ? AND b.account = ?
-                         AND b.project_key = sv.project_key""",
-                    (namespace, self.owner, namespace, self.owner),
-                ) or 0)
+                # Attribute a version only to a unique project and writer binding.
+                # Never return project keys, writer identities, labels or progress.
+                projects, versions, covered = conn.execute("""
+                    WITH owned AS (
+                        SELECT project_key COLLATE BINARY AS key
+                        FROM projects
+                        WHERE typeof(project_key)='text' AND length(project_key)>0
+                        GROUP BY project_key COLLATE BINARY
+                        HAVING count(*)=1 AND """ + _exact_text("owner_namespace") + """
+                           AND """ + _exact_text("owner_account") + """
+                    ), writers AS (
+                        SELECT binding_id COLLATE BINARY AS id, project_key COLLATE BINARY AS key
+                        FROM binding_events
+                        WHERE typeof(binding_id)='text' AND length(binding_id)>0
+                        GROUP BY binding_id COLLATE BINARY
+                        HAVING count(*)=1 AND typeof(project_key)='text'
+                           AND """ + _exact_text("namespace") + """ AND """ + _exact_text("account") + """
+                    ), verified AS (
+                        SELECT w.key AS key, count(*) AS n FROM writers w
+                        JOIN state_versions sv ON w.id=sv.writer_binding_id COLLATE BINARY
+                           AND w.key=sv.project_key COLLATE BINARY
+                        WHERE typeof(sv.writer_binding_id)='text' AND typeof(sv.project_key)='text'
+                        GROUP BY w.key COLLATE BINARY
+                    )
+                    SELECT count(*),coalesce(sum(v.n),0),count(v.n)
+                    FROM owned p LEFT JOIN verified v ON p.key=v.key COLLATE BINARY
+                """, (namespace, self.owner, namespace, self.owner)).fetchone()
                 return {"available": True, "status": "ok", "source": "pilot_canary",
-                        "projects": projects, "state_versions": versions}
+                        "projects": projects, "state_versions": versions, "with_versions": covered}
             finally:
                 conn.close()
         except DataSourceUnavailable:
@@ -586,6 +599,7 @@ class MatrixAggregator:
             "unavailable": unavailable,
             "memory": memory,
             "tasks": tasks,
+            "work_demo": self.work_demo,
             "reflection": reflection,
             "archives": archives,
             "core": core,

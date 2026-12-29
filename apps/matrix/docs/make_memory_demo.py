@@ -78,7 +78,7 @@ def _create_empty(path, ddl):
         db.executescript(ddl)
 
 
-def build(root: Path, *, thinker=False) -> None:
+def build(root: Path, *, thinker=False, work=False) -> None:
     # Refuse pre-existing directories, including symlinks. Nothing is overwritten.
     os.umask(0o077)
     root.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -88,6 +88,7 @@ def build(root: Path, *, thinker=False) -> None:
         "owner_user_id": OWNER,
         "subject_id": OWNER,
         "matrix_thinker_demo": thinker,
+        **({"matrix_work_demo": True, "pilot_owner_namespace": "sample"} if work else {}),
     }), encoding="utf-8")
     start = datetime(2026, 12, 1, 9, tzinfo=UTC)
     t0 = start.timestamp()
@@ -145,6 +146,24 @@ def build(root: Path, *, thinker=False) -> None:
         db.execute("INSERT INTO embeddings VALUES (?,?,?)", (1, "event", t0))
     _create_empty(data / "core.db", CORE_SQL)
     _create_empty(data / "thinker.db", THINK_SQL)
+    if work:
+        with sqlite3.connect(data / "cyrene_memory.db") as db:
+            db.executemany("INSERT INTO tasks VALUES(?,?,?,?,?,?,?)", [
+                (n, OWNER, f"展览筹备 · 作品 {n}", status, "核对展签与展位", t0+n, t0+n+60)
+                for n,status in enumerate(["paused","done","archived"]+["active"]*22,2)
+            ])
+            db.execute("INSERT INTO tasks VALUES(27,?,'hidden-other','active','other',?,?)",(OTHER,t0,t0))
+        with sqlite3.connect(data / "pilot_projects_qq_canary.db") as db:
+            db.executescript("""
+                CREATE TABLE projects(project_key TEXT PRIMARY KEY,owner_namespace TEXT,owner_account TEXT);
+                CREATE TABLE binding_events(binding_id TEXT PRIMARY KEY,namespace TEXT,account TEXT,project_key TEXT);
+                CREATE TABLE state_versions(project_key TEXT,writer_binding_id TEXT);
+                INSERT INTO state_versions VALUES ('one','ok'),('one','ok'),('one','other');
+            """)
+            db.executemany("INSERT INTO projects VALUES(?,'sample',?)",
+                           [('one',OWNER),('two',OWNER),('three',OTHER)])
+            db.executemany("INSERT INTO binding_events VALUES(?,'sample',?,'one')",
+                           [('ok',OWNER),('other',OTHER)])
     if thinker:
         with sqlite3.connect(data / "thinker.db") as db:
             add_activity(db, datetime.now(UTC).timestamp())
@@ -156,6 +175,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="new directory that does not yet exist")
     parser.add_argument("--thinker", action="store_true", help="include synthetic scheduler history")
+    parser.add_argument("--work",action="store_true",help="add synthetic tasks and project aggregates")
     args = parser.parse_args()
-    build(args.root, thinker=args.thinker)
+    build(args.root, thinker=args.thinker, work=args.work)
     print("Created synthetic database and demo.json; no existing data was read.")
