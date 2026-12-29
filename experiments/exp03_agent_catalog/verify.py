@@ -16,6 +16,7 @@ def main() -> int:
     print(f"python={platform.python_version()} platform={platform.platform()}")
     loader = unittest.TestLoader()
     suite = loader.loadTestsFromName("experiments.exp03_agent_catalog.test_agent_catalog")
+    suite.addTests(loader.loadTestsFromName("experiments.exp03_agent_catalog.test_hints"))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     summary = (
         f"summary: total={result.testsRun} failures={len(result.failures)} "

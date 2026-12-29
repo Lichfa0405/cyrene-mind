@@ -59,6 +59,14 @@ python -X utf8 -m experiments.exp03_agent_catalog.cli \
 
 # 等价的标准测试入口
 python -X utf8 -m unittest experiments.exp03_agent_catalog.test_agent_catalog -v
+
+# 增量层（个人后缀分支 agent/external/dsh/exp-03-agent-catalog 追加，不改原有判定）
+# 淘汰项附加可行动提示（hints）
+python -X utf8 -m experiments.exp03_agent_catalog.cli --enrich-hints --format json
+# 注册清单只读汇总（平台/能力/额度分布）
+python -X utf8 -m experiments.exp03_agent_catalog.cli --portfolio
+# 一条命令复验（含增量层 13 项，合计 103 项）
+python -X utf8 -m experiments.exp03_agent_catalog.verify
 ```
 
 Windows 终端若出现中文编码问题，保留 `-X utf8`。退出码：`0` 表示已产出建议（包括「无可选候选」，淘汰原因记录在 JSON/选择表中）；`2` 表示命令行参数、文件读取、JSON 或注册清单/任务校验失败（此时不产出结果）。`--format json` 输出为纯 JSON，可直接被调度器解析。
@@ -72,6 +80,8 @@ Windows 终端若出现中文编码问题，保留 `-X utf8`。退出码：`0` �
 | `cli.py` | 命令行入口：默认读取 `samples/`，支持 `--format both\|json\|table`、`--output-json`、`--output-table` |
 | `verify.py` | 一条命令验收入口，打印环境与逐项结果 |
 | `test_agent_catalog.py` | 90 个正向/反向验收测试（`unittest`，仅标准库） |
+| `hints.py` | 增量层：淘汰原因可行动提示、执行器健康标记、注册清单分布汇总（只读派生，不改判定） |
+| `test_hints.py` | 增量层 13 项测试：提示字典、enrich、汇总、CLI 扩展开关 |
 | `samples/registry.json` | 主场景合成注册清单：16 个执行器，覆盖全部验收负例与跨平台同模型 |
 | `samples/task.json` | 主场景合成任务：`priority=urgent`、需图像理解 + 代码执行工具、工作日 09:00 截止 |
 | `samples/expected_selection.json` | 主场景调度器 JSON 快照，测试逐字段比对 |

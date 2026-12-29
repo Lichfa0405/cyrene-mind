@@ -233,3 +233,35 @@ python -X utf8 -m experiments.exp03_agent_catalog.verify
 - Ruff 使用本地缓存的 0.17.6 可执行文件按根 `pyproject.toml` 检查本目录，未运行根全套 lint/CI。
 - 重复键检测覆盖 JSON 文本解析入口（`load_json`）；直接调用 `parse_registry`/`parse_task` 传入已构造的 Python dict 时不存在重复键概念。
 - 时区转换溢出以拒绝输入（退出码 2）处理；日期加法溢出以淘汰该执行器（`deadline_missed` + `expected_finish_overflow=true`）处理，二者均不向用户输出未处理异常。
+
+## 9. 增量层记录（个人后缀分支 `agent/external/dsh/exp-03-agent-catalog`）
+
+- 背景：任务书官方分支 `agent/external/exp-03-agent-catalog` 已被他人占用并合入 main（PR #26，90 项测试）。按任务书「已占用时使用个人后缀、不覆盖他人成果」，本分支在**既有实现之上**做增量增强。
+- 增量内容（不修改 `agent_catalog.py` 原有判定与排序；原有 90 项测试与 3 份预期快照保持逐字节不变）：
+  - `hints.py`：`REASON_HINTS` 字典（18 个淘汰原因码的标题 + 可行动建议）、`explain_rejection`、`executor_health_summary`、`portfolio_summary`、`enrich_selection`；
+  - `cli.py` 新增两个开关：`--enrich-hints`（在 `rejected[].hints` 追加提示，`hints_schema_version=exp03.agent_catalog.hints.v1`）与 `--portfolio`（只读分布汇总）；
+  - `test_hints.py`：13 项增量测试；`verify.py` 纳入第二套测试，最终 103 项。
+- 实测（本机 Python 3.12.14，Linux）：
+  - `python -X utf8 -m experiments.exp03_agent_catalog.verify` → 退出码 0，`Ran 103 tests in 0.854s`，`OK`，`summary: total=103 failures=0 errors=0 skipped=0`；
+  - 主场景结果不变：`selected=ex-agg-orbit-vision`、`counts={total_executors:16, eligible:2, rejected:14}`；
+  - `--enrich-hints` 输出中 `rejected[].hints` 与 `reasons` 一一对应；`--portfolio` 覆盖 16 个执行器并给出平台/能力/额度分布与到期排序。
+- 未验证项：增量层仍为离线合成数据、纯只读派生；不改变「真实接入待验收」结论。
+- 建议接入点：`hints.py` 可作为 Matrix 或调度器看板的解释层数据源；`enrich_selection` 的 `hints` 不进入派单判定，仅用于提示与审计展示。
+
+### 9.1 远端干净检出记录（增量层）
+
+- 远端分支：`Lichfa0405/cyrene-mind` · `agent/external/dsh/exp-03-agent-catalog`，提交 `d8400dd4690705acd91943f97ef0d996ff04f764`。
+- 干净检出（`git clone --depth=1 --no-checkout --branch ...` → `git checkout`，全新临时目录），在仓库根执行：
+  - `python3 -X utf8 -m experiments.exp03_agent_catalog.verify` → 退出码 0，`Ran 103 tests`，`OK`，`summary: total=103 failures=0 errors=0 skipped=0`；
+  - 环境：Python 3.12.14，Linux。
+- 变更范围核对：`git diff --name-only e053e330fcfae5580cab304b16649bc54560533d HEAD` 仅 `experiments/exp03_agent_catalog/`；`git diff --check` 无输出。
+
+## 9. Fix01 独立复查整改（个人分支 `agent/external/dsh/exp-03-agent-catalog`）
+
+- 对齐最新 main：分支重建在 `main@4a4a396` 之上，保留已合入 PR #26 的全部成果（含 PR #26 的 90 项测试与 17 个文件），仅叠加本单实际增量（6 个文件/550 行：`hints.py`、`test_hints.py`、`cli.py`、`verify.py`、`README.md`、`ACCEPTANCE.md`）。
+- 修正 `portfolio_summary` 的 `quota_expiring` 排序：先按**解析后的 UTC 时间**（`agent_catalog.parse_utc`）升序，同一时刻以 `executor_id` 字典序作稳定次级排序；`expires_at` 原样输出。新增混合时区回归（`+01:00`/`-05:00`/`Z`/`+02:00` 交错，原串字典序与 UTC 顺序相反）与同一时刻稳定次级排序测试各 1 项。
+- `portfolio` 改用 `agent_catalog.load_json` 单一已验证读取（重复键/非法 JSON 仍拒绝），不再重复 `json.loads` 读文件，且不依赖 task 文件。新增两项测试：不存在的 `--task` 路径不报错；`load_json` 只被调用 1 次。
+- Ruff：`python3 -m ruff check experiments/` → `All checks passed!`（修复了 `executor_health_summary` 未使用导入、`cli.py` 缺失 `json` 导入两处）。
+- 复验：`python -X utf8 -m experiments.exp03_agent_catalog.verify` → `Ran 107 tests`，`OK`，`summary: total=107 failures=0 errors=0 skipped=0`（原 90 + 增量 17；主场景快照与排序逐字节不变）。
+- 修复前失败证据：同一混合时区输入用旧字符串排序得到 `['ex-mixed-minus','ex-mixed-b','ex-mixed-plus','ex-mixed-a']`，与期望 UTC 顺序 `['ex-mixed-minus','ex-mixed-a','ex-mixed-b','ex-mixed-plus']` 不一致。
+- 未验证项不变：离线合成数据、纯只读派生；真实接入仍「待验收」。
