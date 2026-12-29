@@ -12,7 +12,7 @@ const live={ok:true,demo:false,generated_at:"2026-01-01T00:00:00+08:00",stale:fa
 let mode="live";
 const fetchImpl=()=>Promise.resolve({status:200,ok:true,json:()=>Promise.resolve(live)}).then(()=>mode==="live"?{status:200,ok:true,json:()=>Promise.resolve(live)}:{status:503,ok:false,json:()=>Promise.resolve({ok:false,error:"data_source_unavailable"})});
 const ctx=vm.createContext({document,location,window,Blob,URL,setTimeout:f=>f(),fetch:fetchImpl});
-for(const name of ["snapshot","landscape","matrix"])vm.runInContext(fs.readFileSync("frontend/"+name+".js","utf8"),ctx);
+for(const name of ["snapshot","landscape","matrix"])vm.runInContext(fs.readFileSync(require("node:path").join(__dirname,"..","frontend",name+".js"),"utf8"),ctx);
 const run=c=>vm.runInContext(c,ctx);
 (async()=>{
  await new Promise(r=>setTimeout(r,20));
