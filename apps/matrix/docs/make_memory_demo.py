@@ -38,10 +38,33 @@ CREATE TABLE memories(id INTEGER PRIMARY KEY,subject_id TEXT,kind TEXT,created_a
 CREATE TABLE events(id INTEGER PRIMARY KEY,subject_id TEXT,kind TEXT,created_at TEXT);
 """
 THINK_SQL = """
-CREATE TABLE thinker_jobs(job_id TEXT PRIMARY KEY,owner TEXT,status TEXT,created_at TEXT);
-CREATE TABLE thinker_runs(run_id TEXT PRIMARY KEY,owner TEXT,created_at TEXT);
-CREATE TABLE thinker_job_attempts(job_id TEXT,attempt_no INTEGER);
+CREATE TABLE thinker_jobs(job_id TEXT PRIMARY KEY,owner TEXT COLLATE NOCASE,status TEXT,
+ created_at REAL,source TEXT,job_type TEXT,started_at REAL,completed_at REAL,recovery_reason TEXT,payload TEXT,priority INTEGER DEFAULT 0);
+CREATE TABLE thinker_runs(run_id TEXT PRIMARY KEY,owner TEXT COLLATE NOCASE,created_at TEXT,status TEXT,details TEXT);
+CREATE TABLE thinker_job_attempts(job_id TEXT,attempt_no INTEGER,run_id TEXT,status TEXT,
+ started_at REAL,completed_at REAL,token TEXT,PRIMARY KEY(job_id,attempt_no));
 """
+
+
+def add_activity(db, now):
+    for i, status in enumerate(("running", "queued", "completed", "review", "insufficient",
+                                "failed", "interrupted", "cancelled", "timed_out")):
+        key = f"demo-job-{i}"
+        created = now - 120*i - 20
+        t0 = None if status == "queued" else created + 3
+        end = None if status in ("queued", "running") else created + 18
+        reason = {"review": "dispatch_result_unknown", "interrupted": "lease_expired_before_dispatch"}
+        db.execute("INSERT INTO thinker_jobs VALUES(?,?,?,?,?,?,?,?,?,?,0)",
+                   (key, OWNER, status, created, "panel", "think", t0, end, reason.get(status,""), "PRIVATE"))
+        if t0 is None:
+            continue
+        for n, state in enumerate(["interrupted", status] if status == "completed" else [status], 1):
+            run = f"demo-run-{i}-{n}"
+            db.execute("INSERT INTO thinker_job_attempts VALUES(?,?,?,?,?,?,?)",
+                       (key, n, run, state, t0 + (n-1)*6, t0+5 if state != status else end, "PRIVATE"))
+            db.execute("INSERT INTO thinker_runs VALUES(?,?,?,?,?)",
+                       (run, OWNER, datetime.fromtimestamp(t0, UTC).isoformat(),
+                        "interrupted" if state == "review" else state, "PRIVATE"))
 
 
 def _source_sha256(row, fields):
@@ -55,7 +78,7 @@ def _create_empty(path, ddl):
         db.executescript(ddl)
 
 
-def build(root: Path) -> None:
+def build(root: Path, *, thinker=False) -> None:
     # Refuse pre-existing directories, including symlinks. Nothing is overwritten.
     os.umask(0o077)
     root.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -64,6 +87,7 @@ def build(root: Path) -> None:
     (root / "demo.json").write_text(json.dumps({
         "owner_user_id": OWNER,
         "subject_id": OWNER,
+        "matrix_thinker_demo": thinker,
     }), encoding="utf-8")
     start = datetime(2026, 12, 1, 9, tzinfo=UTC)
     t0 = start.timestamp()
@@ -121,6 +145,9 @@ def build(root: Path) -> None:
         db.execute("INSERT INTO embeddings VALUES (?,?,?)", (1, "event", t0))
     _create_empty(data / "core.db", CORE_SQL)
     _create_empty(data / "thinker.db", THINK_SQL)
+    if thinker:
+        with sqlite3.connect(data / "thinker.db") as db:
+            add_activity(db, datetime.now(UTC).timestamp())
     for file in (*data.glob("*.db"), root / "demo.json"):
         file.chmod(0o600)
 
@@ -128,6 +155,7 @@ def build(root: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="new directory that does not yet exist")
+    parser.add_argument("--thinker", action="store_true", help="include synthetic scheduler history")
     args = parser.parse_args()
-    build(args.root)
+    build(args.root, thinker=args.thinker)
     print("Created synthetic database and demo.json; no existing data was read.")

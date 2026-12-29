@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
+import hashlib
 import json
 import os
 import socket
@@ -25,6 +26,12 @@ def _exact_text(field):
     # Field names are compile-time identifiers supplied only by fixed queries,
     # never request data. Prevent legacy NOCASE/numeric-affinity matches.
     return f"typeof({field})='text' AND {field} COLLATE BINARY=? COLLATE BINARY"
+
+
+def _job_state(value):
+    return value if value in ("accepted", "queued", "running", "cancelling", "completed",
+                              "insufficient", "failed", "timed_out", "interrupted",
+                              "cancelled", "review") else "unknown"
 
 
 def _iso(value):
@@ -46,7 +53,7 @@ class MatrixAggregator:
                  build_commit="unknown", started_at=None, listen_host="127.0.0.1",
                  listen_port=18766):
         self.db_dir = Path(db_dir)
-        self.prod_config = Path(prod_config)
+        self.prod_config = Path(prod_config).absolute()
         self.deploy_commit_file = Path(deploy_commit_file) if deploy_commit_file else None
         self.memory_host = memory_host
         self.memory_port = int(memory_port)
@@ -76,6 +83,7 @@ class MatrixAggregator:
             self.subject = None
             self.subject_error = "subject_mapping_invalid"
         self.owner = owner
+        self.thinker_demo = settings.get("matrix_thinker_demo") is True
         # Project pilot ownership needs an explicit namespace binding. Without
         # it, account names alone are ambiguous across namespaces and we must
         # return unavailable rather than expose global pilot counts.
@@ -268,24 +276,97 @@ class MatrixAggregator:
         finally:
             conn.close()
 
+    def thinker_activity(self):
+        """A bounded snapshot of scheduler metadata. Never select payloads or run details."""
+        def check_owner():
+            settings = json.loads(self.prod_config.read_text(encoding="utf-8"))
+            if settings.get("owner_user_id") != self.owner:
+                raise DataSourceUnavailable("thinker")
+
+        def stamp(value):
+            return _iso(value) if type(value) in (float, int) else None
+
+        conn = self._connect("thinker.db", "thinker")
+        try:
+            check_owner()
+            conn.execute("BEGIN")
+            counts = {}
+            for status, count in conn.execute(
+                    "SELECT status,COUNT(*) FROM thinker_jobs WHERE " + _exact_text("owner") +
+                    " GROUP BY status COLLATE BINARY", (self.owner,)):
+                key = _job_state(status)
+                counts[key] = counts.get(key, 0) + count
+            rows = conn.execute("""
+                SELECT job_id,source,job_type,status,created_at,started_at,completed_at,recovery_reason
+                FROM thinker_jobs WHERE """ + _exact_text("owner") + """
+                ORDER BY CASE WHEN status IN ('running','cancelling') THEN 0
+                              WHEN status='queued' THEN 1 ELSE 2 END,
+                         CASE WHEN status='queued' THEN priority END DESC,
+                         CASE WHEN status='queued' THEN created_at END,
+                         CASE WHEN status!='queued' THEN created_at END DESC,
+                         job_id COLLATE BINARY LIMIT 50""", (self.owner,))
+            items = []
+            for key, source, kind, state, created, started, ended, reason in rows:
+                if not isinstance(key, str) or not key:
+                    raise DataSourceUnavailable("thinker")
+                # Attempts have no owner. Bind them through the exact job key;
+                # only resolve a run when its own owner independently matches.
+                attempts = conn.execute("""
+                    SELECT a.attempt_no,a.status,a.started_at,a.completed_at,r.status
+                    FROM thinker_job_attempts a
+                    LEFT JOIN thinker_runs r ON r.run_id COLLATE BINARY=a.run_id
+                        AND typeof(r.run_id)='text' AND typeof(a.run_id)='text'
+                        AND """ + _exact_text("r.owner") + """
+                    WHERE """ + _exact_text("a.job_id") + """
+                    ORDER BY a.attempt_no DESC LIMIT 6""", (self.owner, key)).fetchall()
+                items.append({
+                    "label": hashlib.sha256(key.encode()).hexdigest()[:10],
+                    "source": source if source in ("panel", "schedule", "reflection") else "other",
+                    "kind": kind if kind in ("think", "probe", "reflection") else "other",
+                    "status": _job_state(state),
+                    "created": stamp(created), "started": stamp(started), "ended": stamp(ended),
+                    "reason": reason if reason in (
+                        "dispatch_result_unknown", "lease_expired_before_dispatch",
+                        "cancelled_after_lease_expiry", "human_confirmed_retry", "reconciled_archive"
+                    ) else None,
+                    "older_attempts": len(attempts) > 5,
+                    "attempts": [
+                        {"number": n if type(n) is int and n > 0 else None,
+                         "status": _job_state(s), "started": stamp(t0), "ended": stamp(t1),
+                         "archive": _job_state(run) if run is not None else None}
+                        for n, s, t0, t1, run in attempts[:5]
+                    ]
+                })
+            check_owner()
+            return {"ok": True, "read_only": True, "generated_at": _iso(time.time()),
+                    "demo": self.thinker_demo, "counts": counts, "items": items}
+        except Exception:
+            raise DataSourceUnavailable("thinker") from None
+        finally:
+            conn.close()
+
     def _thinker_source(self):
         conn = self._connect("thinker.db", "thinker")
         try:
             owner = self.owner
-            jobs = int(self._scalar(conn, "SELECT COUNT(*) FROM thinker_jobs WHERE owner = ?", (owner,)) or 0)
-            runs = int(self._scalar(conn, "SELECT COUNT(*) FROM thinker_runs WHERE owner = ?", (owner,)) or 0)
+            jobs = int(self._scalar(conn, "SELECT COUNT(*) FROM thinker_jobs WHERE typeof(owner)='text' AND owner COLLATE BINARY = ?", (owner,)) or 0)
+            runs = int(self._scalar(conn, "SELECT COUNT(*) FROM thinker_runs WHERE typeof(owner)='text' AND owner COLLATE BINARY = ?", (owner,)) or 0)
             attempts = int(self._scalar(conn, """
                 SELECT COUNT(*) FROM thinker_job_attempts a
-                JOIN thinker_jobs j ON j.job_id = a.job_id
-                WHERE j.owner = ?
+                JOIN thinker_jobs j ON j.job_id COLLATE BINARY = a.job_id AND typeof(a.job_id)='text' AND typeof(j.job_id)='text'
+                WHERE typeof(j.owner)='text' AND j.owner COLLATE BINARY = ?
             """, (owner,)) or 0)
-            states = {str(k): int(v) for k, v in conn.execute(
-                "SELECT status, COUNT(*) FROM thinker_jobs WHERE owner = ? GROUP BY status", (owner,)).fetchall()}
+            states = {}
+            for key, count in conn.execute(
+                    "SELECT status, COUNT(*) FROM thinker_jobs WHERE " + _exact_text("owner") +
+                    " GROUP BY status COLLATE BINARY", (owner,)):
+                state = _job_state(key)
+                states[state] = states.get(state, 0) + count
             latest = self._scalar(
-                conn, "SELECT MAX(created_at) FROM thinker_runs WHERE owner = ?", (owner,))
+                conn, "SELECT MAX(created_at) FROM thinker_runs WHERE typeof(owner)='text' AND owner COLLATE BINARY = ?", (owner,))
             if latest is None:
                 latest = self._scalar(
-                    conn, "SELECT MAX(created_at) FROM thinker_jobs WHERE owner = ?", (owner,))
+                    conn, "SELECT MAX(created_at) FROM thinker_jobs WHERE typeof(owner)='text' AND owner COLLATE BINARY = ?", (owner,))
             return {
                 "available": True,
                 "jobs": jobs,
