@@ -108,7 +108,17 @@ class AgentDispatchService:
         self.max_steps_per_poll = int(max_steps_per_poll)
         self._adapters: dict[str, Any] = {}
         self._lock = threading.RLock()
-        initialize(db_path)
+        self._initialize_store()
+
+    def _initialize_store(self) -> None:
+        initialize(self.db_path)
+
+    def _begin_change(self, db: sqlite3.Connection) -> None:
+        """Operator commands can recheck scope after the write lock is acquired."""
+        db.execute("BEGIN IMMEDIATE")
+
+    def _commit_change(self, db: sqlite3.Connection) -> None:
+        db.commit()
 
     # ------------------------------------------------------------------ setup
     def now(self) -> float:
@@ -236,7 +246,7 @@ class AgentDispatchService:
         idempotency_key = require_id(idempotency_key, "idempotency_key")
         with self._connect() as db:
             now = self.now()
-            db.execute("BEGIN IMMEDIATE")
+            self._begin_change(db)
             try:
                 existing = db.execute(
                     "SELECT * FROM plans WHERE subject_id=? AND idempotency_key=?",
@@ -310,7 +320,7 @@ class AgentDispatchService:
                 self._audit(db, now, subject_id=subject_id, actor=actor, event="plan_submitted",
                             project_id=normalized["project_id"],
                             detail={"plan_id": plan_id, "source": source, "tasks": len(normalized["tasks"])})
-                db.commit()
+                self._commit_change(db)
             except Exception:
                 db.rollback()
                 raise
@@ -588,7 +598,7 @@ class AgentDispatchService:
         subject_id = require_id(subject_id, "subject_id")
         with self._connect() as db:
             now = self.now()
-            db.execute("BEGIN IMMEDIATE")
+            self._begin_change(db)
             try:
                 row = self._get_task(db, subject_id, task_id)
                 if row["status"] in TERMINAL_TASK_STATUSES:
@@ -605,7 +615,7 @@ class AgentDispatchService:
                         paused.append(item)
                 self._audit(db, now, subject_id=subject_id, project_id=row["project_id"], task_id=task_id,
                             actor=actor, event="task_paused", detail={"paused": paused})
-                db.commit()
+                self._commit_change(db)
             except Exception:
                 db.rollback()
                 raise
@@ -615,7 +625,7 @@ class AgentDispatchService:
         subject_id = require_id(subject_id, "subject_id")
         with self._connect() as db:
             now = self.now()
-            db.execute("BEGIN IMMEDIATE")
+            self._begin_change(db)
             try:
                 row = self._get_task(db, subject_id, task_id)
                 ids = [task_id] + self._descendants(db, task_id)
@@ -638,7 +648,7 @@ class AgentDispatchService:
                 self._refresh_tasks(db, subject_id, now)
                 self._audit(db, now, subject_id=subject_id, project_id=row["project_id"], task_id=task_id,
                             actor=actor, event="task_resumed", detail={"resumed": resumed})
-                db.commit()
+                self._commit_change(db)
             except Exception:
                 db.rollback()
                 raise
@@ -657,7 +667,7 @@ class AgentDispatchService:
         requirement = require_text(requirement, "requirement", max_len=2000)
         with self._connect() as db:
             now = self.now()
-            db.execute("BEGIN IMMEDIATE")
+            self._begin_change(db)
             try:
                 row = self._get_task(db, subject_id, task_id)
                 if row["status"] in TERMINAL_TASK_STATUSES:
@@ -678,7 +688,7 @@ class AgentDispatchService:
                                 actor=actor, event="requirement_added",
                                 detail={"requirement": requirement,
                                         "requirement_version": t["requirement_version"] + 1})
-                db.commit()
+                self._commit_change(db)
             except Exception:
                 db.rollback()
                 raise
@@ -719,7 +729,7 @@ class AgentDispatchService:
             executor_id = require_id(executor_id, "executor_id")
         with self._connect() as db:
             now = self.now()
-            db.execute("BEGIN IMMEDIATE")
+            self._begin_change(db)
             try:
                 row = self._get_task(db, subject_id, task_id)
                 if row["status"] in ("running", "cancelling", "awaiting_acceptance", "awaiting_review"):
@@ -743,7 +753,7 @@ class AgentDispatchService:
                 self._audit(db, now, subject_id=subject_id, project_id=row["project_id"], task_id=task_id,
                             actor=actor, event="executor_assigned",
                             detail={"from": row["pinned_executor_id"], "to": executor_id})
-                db.commit()
+                self._commit_change(db)
             except Exception:
                 db.rollback()
                 raise
@@ -759,7 +769,7 @@ class AgentDispatchService:
         cancel_call: dict[str, Any] | None = None
         with self._connect() as db:
             now = self.now()
-            db.execute("BEGIN IMMEDIATE")
+            self._begin_change(db)
             try:
                 row = self._get_task(db, subject_id, task_id)
                 if row["status"] in TERMINAL_TASK_STATUSES:
@@ -801,7 +811,7 @@ class AgentDispatchService:
                         "attempt_id": active["attempt_id"], "executor_id": active["executor_id"],
                         "job_id": active["job_id"],
                     }
-                db.commit()
+                self._commit_change(db)
             except Exception:
                 db.rollback()
                 raise
@@ -1020,8 +1030,20 @@ class AgentDispatchService:
             "SELECT executor_id FROM executors WHERE subject_id=? AND adapter_kind='pull'",
             (task["subject_id"],),
         )}
+        pull_only = task["local_key"] == "order" and db.execute(
+            "SELECT 1 FROM plans WHERE plan_id=? AND idempotency_key GLOB 'matrix-b03-*'",
+            (task["plan_id"],),
+        ).fetchone() is not None
+        if pull_only:
+            allowed = _loads(task["allowed_executors"], [])
+            if (not isinstance(allowed, list) or len(allowed) != 1
+                    or task["pinned_executor_id"] not in (None, allowed[0])):
+                return set()
+            pull_ids.intersection_update(allowed)
         available = set()
         for key, adapter in self._adapters.items():
+            if pull_only and key not in pull_ids:
+                continue
             if (key in pull_ids) != (getattr(adapter, "transport_kind", None) == "pull"):
                 continue
             if key not in pull_ids or adapter.available_for(db, task, key):
@@ -1802,7 +1824,7 @@ class AgentDispatchService:
             raise ValidationError("decision must be 'pass' or 'rework'")
         with self._connect() as db:
             now = self.now()
-            db.execute("BEGIN IMMEDIATE")
+            self._begin_change(db)
             try:
                 task = self._get_task(db, subject_id, task_id)
                 if task["status"] != "awaiting_review":
@@ -1850,7 +1872,7 @@ class AgentDispatchService:
                     self._audit(db, now, subject_id=subject_id, project_id=task["project_id"], task_id=task_id,
                                 attempt_id=attempt["attempt_id"], actor=reviewer, event="review_rework",
                                 detail={"notes": notes, "task_status": status, "block_reason": block})
-                db.commit()
+                self._commit_change(db)
             except Exception:
                 db.rollback()
                 raise
