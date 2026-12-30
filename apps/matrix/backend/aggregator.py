@@ -16,6 +16,12 @@ import sqlite3
 import time
 
 
+if __package__:
+    from . import dispatch_view
+else:
+    import dispatch_view
+
+
 class DataSourceUnavailable(RuntimeError):
     def __init__(self, source: str):
         super().__init__(source)
@@ -83,6 +89,10 @@ class MatrixAggregator:
             self.subject = None
             self.subject_error = "subject_mapping_invalid"
         self.owner = owner
+        self.dispatch_configured = "matrix_dispatch" in settings
+        self.dispatch_scope = settings.get("matrix_dispatch")
+        self.dispatch_key = os.urandom(32)
+        self.dispatch_demo = settings.get("matrix_dispatch_demo") is True
         self.work_demo = settings.get("matrix_work_demo") is True
         self.reflection_demo = settings.get("matrix_reflection_demo") is True
         self.thinker_demo = settings.get("matrix_thinker_demo") is True
@@ -277,6 +287,12 @@ class MatrixAggregator:
             raise DataSourceUnavailable("core") from None
         finally:
             conn.close()
+
+    def dispatch_activity(self):
+        try:
+            return dispatch_view.activity(self)
+        except Exception:
+            raise DataSourceUnavailable("dispatch") from None
 
     def reflection_activity(self):
         """Owner-scoped metadata only. A persisted control is not a worker heartbeat."""

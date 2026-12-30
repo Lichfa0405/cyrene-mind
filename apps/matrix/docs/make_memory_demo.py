@@ -104,13 +104,56 @@ def add_reflection(db, now):
                        [(OWNER, category, risk, status, "private-sentinel", "private-sentinel")] * count)
 
 
-def build(root: Path, *, thinker=False, work=False, reflection=False) -> None:
+def add_dispatch(path):
+    # A projection fixture, never a writable dispatch service.
+    now = datetime.now(UTC).timestamp()
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE meta(key TEXT,value TEXT);
+            INSERT INTO meta VALUES ('schema_version','1');
+            CREATE TABLE executors(subject_id TEXT COLLATE NOCASE,executor_id TEXT,
+                authorized_projects TEXT,adapter_kind TEXT,online_state TEXT,heartbeat_at REAL,
+                max_concurrency INTEGER,model TEXT);
+            CREATE TABLE tasks(subject_id TEXT COLLATE NOCASE,project_id TEXT COLLATE NOCASE,
+                task_id TEXT,status TEXT,updated_at REAL,attempts_count INTEGER,description TEXT);
+            CREATE TABLE attempts(subject_id TEXT,project_id TEXT,task_id TEXT,attempt_no INTEGER,
+                attempt_id TEXT,executor_id TEXT,status TEXT,job_id TEXT,result_json TEXT);
+            CREATE TABLE result_receipts(subject_id TEXT,task_id TEXT,attempt_id TEXT,accepted INTEGER,receipt_json TEXT);
+            CREATE TABLE pull_jobs(attempt_id TEXT,job_id TEXT,state TEXT,claim_digest TEXT);
+        """)
+        secret = "private-sentinel"
+        for n, mode in enumerate(("online", "online", "offline")):
+            db.execute("INSERT INTO executors VALUES (?,?,?,?,?,?,?,?)",
+                       ("demo",f"exec{n}",'["sample"]',"pull",mode,now-180*n,2,secret))
+        states = ("awaiting_review","running","queued","needs_user","completed","blocked","cancelled","running")
+        for i,state in enumerate(states):
+            task = f"task{i}"
+            count = int(state not in ("queued","blocked"))
+            db.execute("INSERT INTO tasks VALUES (?,?,?,?,?,?,?)",
+                       ("demo","sample",task,state,now-120*i,count,secret))
+            if not count:
+                continue
+            phase = "unknown" if state=="needs_user" else state
+            db.execute("INSERT INTO attempts VALUES (?,?,?,?,?,?,?,?,?)",
+                       ("demo","sample",task,1,f"a{i}",f"exec{i%3}",phase,f"j{i}",secret))
+            if state in ("completed","awaiting_review"):
+                db.execute("INSERT INTO result_receipts VALUES (?,?,?,?,?)",("demo",task,f"a{i}",1,secret))
+            if state=="running":
+                db.execute("INSERT INTO pull_jobs VALUES (?,?,?,?)",
+                           (f"a{i}",f"j{i}","running" if i==1 else "queued",secret))
+
+
+def build(root: Path, *, thinker=False, work=False, reflection=False, dispatch=False) -> None:
     # Refuse pre-existing directories, including symlinks. Nothing is overwritten.
     os.umask(0o077)
     root.mkdir(mode=0o700, parents=False, exist_ok=False)
     data = root / "data"
     data.mkdir(mode=0o700)
+    if dispatch:
+        add_dispatch(data / "agent_dispatch.db")
     (root / "demo.json").write_text(json.dumps({
+        **({"matrix_dispatch_demo": True, "matrix_dispatch": {
+            "owner_user_id": OWNER, "subject_id": "demo", "project_id": "sample"}} if dispatch else {}),
         "owner_user_id": OWNER,
         "subject_id": OWNER,
         "matrix_thinker_demo": thinker,
@@ -207,6 +250,7 @@ if __name__ == "__main__":
     parser.add_argument("--thinker", action="store_true", help="include synthetic scheduler history")
     parser.add_argument("--work",action="store_true",help="add synthetic tasks and project aggregates")
     parser.add_argument("--reflection", action="store_true", help="include synthetic review metadata")
+    parser.add_argument("--dispatch", action="store_true", help="include synthetic dispatch metadata")
     args = parser.parse_args()
-    build(args.root, thinker=args.thinker, work=args.work, reflection=args.reflection)
+    build(args.root, thinker=args.thinker, work=args.work, reflection=args.reflection, dispatch=args.dispatch)
     print("Created synthetic database and demo.json; no existing data was read.")

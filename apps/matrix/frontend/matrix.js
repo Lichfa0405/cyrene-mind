@@ -11,6 +11,7 @@ function clearChat(){
 }
 const icons={
  work:'M3 5h7l2 2h9v13H3z M7 13l3 3 6-6',
+ dispatch:'M3 4h7v6H3z M14 14h7v6h-7z M10 7h7v7 M7 10v7h7',
  reflect:'M12 2a10 10 0 1 1-9 6M2 3v6h6 M12 7v5l3 2',
  thinker:'M3 12h4l3-8 4 16 3-8h4',
  chat:'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5',
@@ -31,7 +32,7 @@ const icons={
  refresh:'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5'}
 function icon(k,size=20){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[k]||icons.db)+'"/></svg>'}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const pages={home:'矩阵总览',chat:'独立聊天',flag:'项目进度',grid:'模块矩阵',db:'记忆中心',work:'项目与任务',reflect:'反思中心',thinker:'思考任务',star:'德谬歌评测',alert:'待解决问题',book:'数据来源'}
+const pages={home:'矩阵总览',chat:'独立聊天',flag:'项目进度',grid:'模块矩阵',db:'记忆中心',work:'项目与任务',dispatch:'Agent 调度',reflect:'反思中心',thinker:'思考任务',star:'德谬歌评测',alert:'待解决问题',book:'数据来源'}
 const acc=window.MATRIX_ACCEPTANCE||{label:'R2.5-03A 验收记录（静态）',date:'2026-12-28',valid:0,absent:0,lenientOutcome:0,strictOutcome:0,lenientCitation:0,strictCitation:0,lenientConclusion:0,strictConclusion:0,multiAll:0,multiAny:0,multiTotal:0,first:{completed:0,failed:0,insufficient:0,interrupted:0},retry:0,fabrication:0,note:'暂无验收记录。'}
 const stages=[
  ['R2.4','思考内核','已合并','思考、记忆读取与模型调用组件已进入 Mind 主线。'],
@@ -51,7 +52,7 @@ const issues=[
  ['旧记忆排序遗漏','P1','关键词匹配按时间倒序截断，较早的相关记录可能被近期内容挤出。建议做独立排序对照实验。','检索实验']]
 const moduleDefs=[
  ['home','Cyrene Matrix'],['flag','项目进度'],['grid','模块矩阵'],['db','记忆中心'],
- ['work','项目与任务'],['thinker','思考任务'],['reflect','反思中心'],['star','德谬歌评测'],['alert','待解决问题'],['book','数据来源']]
+ ['work','项目与任务'],['thinker','思考任务'],['dispatch','Agent 调度'],['reflect','反思中心'],['star','德谬歌评测'],['alert','待解决问题'],['book','数据来源']]
 const fmt=n=>n==null?'—':Number(n).toLocaleString('en-US')
 const pct=(n,m)=>m?((100*Number(n||0))/Number(m)).toFixed(1)+'%':'—'
 const chip=(t,c='')=>'<span class="tag '+c+'">'+esc(t)+'</span>'
@@ -247,6 +248,7 @@ function book(){
   ['POST /matrix/api/memory-center/search','只读记忆时间轴、分类筛选与搜索（需单独启用）'],
   ['POST /matrix/api/memory-center/detail','只读记忆详情与已验证的来源关系（需单独启用）'],
   ['GET /matrix/api/tasks/summary','任务 active/paused/done 分布'],
+  ['GET /matrix/api/dispatch/activity','项目执行器、任务进度与回执状态'],
   ['GET /matrix/api/reflection/activity','反思控制、批次与候选审核统计'],
   ['GET /matrix/api/reflection/summary','反思批次、运行模式与归档批次'],
   ['GET /matrix/api/runtime','Matrix、独立 Memory、AstrBot 与数据源探测'],
@@ -277,7 +279,10 @@ function workView(){
   note('任务记录没有项目关联字段，两组数据分别统计。项目进度页展示 Cyrene Mind 的研发里程碑。')+
   '<div id="work-records" class="memory-center"></div>'
 }
-const views={home,reflect:()=>'<div id="reflection-root"></div>',work:workView,thinker:()=>'<div id="thinker-root"></div>',chat:()=>'<div id="chat-root"></div>',db:memoryView,star,grid,book,flag:flagView,alert:alertView}
+const views={home,dispatch:()=>'<div id="dispatch-root"></div>',reflect:()=>'<div id="reflection-root"></div>',work:workView,thinker:()=>'<div id="thinker-root"></div>',chat:()=>'<div id="chat-root"></div>',db:memoryView,star,grid,book,flag:flagView,alert:alertView}
+let disposeDispatch=null
+function clearDispatch(){disposeDispatch?.();disposeDispatch=null}
+window.addEventListener('pagehide',clearDispatch)
 let disposeReflection=null
 function clearReflection(){disposeReflection?.();disposeReflection=null}
 window.addEventListener('pagehide',clearReflection)
@@ -285,6 +290,11 @@ function render(){
  let k=location.hash.slice(1)
  if(!Object.hasOwn(views,k))k='home'
  $('aside').classList.remove('open')
+ if(k==='dispatch'&&disposeDispatch&&state.error!=='authentication_required'){
+  if(!state.loading)disposeDispatch.refresh()
+  return
+ }
+ clearDispatch()
  if(k==='reflect'&&disposeReflection&&state.error!=='authentication_required'){
   if(!state.loading)disposeReflection.refresh()
   return
@@ -308,6 +318,11 @@ function render(){
  const previousCenter=centerId&&memoryCenter.root?.id===centerId&&memoryCenter.root.isConnected?memoryCenter.root:null
  if(!previousCenter)clearMemoryCenter()
  main.innerHTML='<section><div class="heading"><h1>'+pages[k]+'</h1><div class="date">'+icon('date',17)+esc(mi.label)+'　'+stamp+'</div></div>'+views[k]()+'<footer>Cyrene Matrix　·　'+(live?'只读聚合 · 最近成功 '+fmtTime(state.lastSuccess):'等待实时数据')+'　·　正文需单独授权，不提供写回</footer></section>'
+ if(k==='dispatch'&&state.error!=='authentication_required'&&window.mountDispatch){
+  main.querySelector('.heading .date').textContent='调度快照 · 只读'
+  main.querySelector('footer').textContent='短编号仅用于本次服务运行期间对照。任务正文、模型输出与领取凭证均不展示。'
+  disposeDispatch=window.mountDispatch($('#dispatch-root'))
+ }
  if(k==='reflect'&&state.error!=='authentication_required'&&window.mountReflection){
   main.querySelector('.heading .date').textContent='反思账本 · 只读'
   main.querySelector('footer').textContent='仅展示授权主体的统计与批次状态。审核和正式写回均未开放。'
@@ -368,7 +383,7 @@ function downloadLive(){
  a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
  a.download='matrix-live-'+(state.lastSuccess||'current').slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-$('nav').innerHTML='<small>工作空间</small>'+['home','chat','thinker','reflect','work','flag','grid'].map(navLink).join('')+'<small>分析与复查</small>'+['db','star','alert'].map(navLink).join('')
+$('nav').innerHTML='<small>工作空间</small>'+['home','chat','thinker','dispatch','reflect','work','flag','grid'].map(navLink).join('')+'<small>分析与复查</small>'+['db','star','alert'].map(navLink).join('')
 $('#foot').innerHTML=navLink('book')+'<div class="data" id="data-state"></div>'
 $('#find').innerHTML=icon('search',17)+'<span>搜索矩阵</span><kbd>/</kbd>'
 $('#info').innerHTML=icon('info');$('#menu').innerHTML=icon('menu');$('#refresh').innerHTML=icon('refresh',18)
@@ -389,7 +404,7 @@ window.addEventListener('pagehide',clearMemoryCenter)
 window.addEventListener('pagehide',clearChat)
 window.addEventListener('pagehide',clearThinker)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-document.addEventListener('submit',e=>{if(e.target?.matches?.('form[action*="/matrix/auth/logout"]')){clearReflection();clearThinker();clearChat();clearMemoryCenter()}})
+document.addEventListener('submit',e=>{if(e.target?.matches?.('form[action*="/matrix/auth/logout"]')){clearDispatch();clearReflection();clearThinker();clearChat();clearMemoryCenter()}})
 // Memory text stays in a disposable DOM subtree. No persistent client storage,
 // URLs containing queries/IDs, background prefetch, or DOM HTML interpretation.
 const memoryKinds={
