@@ -26,12 +26,14 @@ if __package__ in (None, ""):
     from agent_dispatch.adapters import ManualHandoffAdapter, SyntheticAdapter
     from agent_dispatch.errors import DispatchError
     from agent_dispatch.http_stub import LoopbackHttpAdapter
+    from agent_dispatch.pull import PullAdapter
     from agent_dispatch.script_adapter import FixedScriptAdapter
     from agent_dispatch.service import CONTRACT_VERSION, AgentDispatchService
 else:
     from .adapters import ManualHandoffAdapter, SyntheticAdapter
     from .errors import DispatchError
     from .http_stub import LoopbackHttpAdapter
+    from .pull import PullAdapter
     from .script_adapter import FixedScriptAdapter
     from .service import CONTRACT_VERSION, AgentDispatchService
 
@@ -74,10 +76,10 @@ def _load_json_arg(spec: str | None, path: str | None, field: str, *, required: 
     return None
 
 
-def _build_adapters(svc: AgentDispatchService, config_path: str | None) -> None:
+def _build_adapters(svc: AgentDispatchService, config_path: str | None, subject: str) -> None:
     """Register local adapters from a JSON file mapping executor_id -> spec.
 
-    Supported kinds: synthetic, loopback_http, fixed_script, manual_handoff.
+    Supported kinds: pull, synthetic, loopback_http, fixed_script, manual_handoff.
     The file is opt-in; without it dispatch reports ``adapter_unavailable``.
     """
     if config_path is None:
@@ -95,7 +97,11 @@ def _build_adapters(svc: AgentDispatchService, config_path: str | None) -> None:
             raise CliError(f"--adapters[{executor_id}]: expected an object")
         kind = spec.get("kind", "synthetic")
         try:
-            if kind == "synthetic":
+            if kind == "pull":
+                if set(spec) != {"kind", "project", "subject"} or spec["subject"] != subject:
+                    raise CliError("pull requires exact subject and project")
+                adapter = PullAdapter(svc, subject, executor_id, spec["project"])
+            elif kind == "synthetic":
                 adapter: Any = SyntheticAdapter(
                     executor_id, profile=spec.get("profile"), behaviours=spec.get("behaviours"),
                 )
@@ -138,7 +144,7 @@ def _add_common(parser: argparse.ArgumentParser, *, sub: bool = False) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agent_dispatch",
-        description="R3-B00 unified agent dispatch - local JSON CLI (no real executors).",
+        description="Agent dispatch - no real executors by default. Opt-in local pull bridge.",
     )
     _add_common(parser)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -182,6 +188,10 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--limit", type=int, default=None, help="maximum tasks/attempts this call")
         p.add_argument("--adapters", default=None, help="opt-in JSON adapter configuration file")
 
+    p = add("pull", "trusted local worker bridge, private JSON via stdin/stdout")
+    p.add_argument("--executor", required=True)
+    p.add_argument("operation", choices=("claim", "check", "stopped", "finish"))
+
     add("status", "compact operational status (stable contract subset)")
     add("summary", "full Matrix-facing summary snapshot")
 
@@ -190,6 +200,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--audit", action="store_true", help="include audit events for the task")
 
     p = add("cancel", "cancel a task (waits for external confirmation when needed)")
+    p.add_argument("--adapters")
     p.add_argument("--task-id", required=True)
 
     p = add("confirm-cancel", "confirm that an external job stopped after a cancel request")
@@ -218,6 +229,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--notes", default="")
 
     p = add("verify-unknown", "check an UNKNOWN attempt without re-dispatching")
+    p.add_argument("--adapters")
     p.add_argument("--task-id", required=True)
 
     p = add("retry-unknown", "human-confirmed re-dispatch of an UNKNOWN attempt as a new attempt")
@@ -245,6 +257,24 @@ def run_command(args: argparse.Namespace) -> dict[str, Any]:
     subject = args.subject
     actor = args.actor
     svc = AgentDispatchService(args.db)
+
+    if command == "pull":
+        bridge = PullAdapter(svc, subject, args.executor, args.project)
+        if args.operation == "claim":
+            return bridge.claim()
+        packet = sys.stdin.buffer.read(131073)
+        if len(packet) > 131072:
+            raise CliError("worker packet too large")
+        try:
+            message = json.loads(packet)
+        except (ValueError, RecursionError) as exc:
+            raise CliError("invalid worker JSON") from exc
+        fields = {"job_id", "token"}
+        if args.operation == "finish":
+            fields.add("report")
+        if not isinstance(message, dict) or set(message) != fields:
+            raise CliError("invalid worker envelope")
+        return bridge.worker(args.operation, **message)
 
     if command == "init":
         return {"ok": True, "initialized": True, "contract_version": CONTRACT_VERSION}
@@ -297,11 +327,11 @@ def run_command(args: argparse.Namespace) -> dict[str, Any]:
         )
 
     if command == "dispatch":
-        _build_adapters(svc, args.adapters)
+        _build_adapters(svc, args.adapters, subject)
         return svc.dispatch_once(subject, worker_id=args.worker, limit=args.limit if args.limit is not None else 1)
 
     if command == "poll":
-        _build_adapters(svc, args.adapters)
+        _build_adapters(svc, args.adapters, subject)
         return svc.poll_once(subject, worker_id=args.worker, limit=args.limit)
 
     if command == "status":
@@ -317,6 +347,7 @@ def run_command(args: argparse.Namespace) -> dict[str, Any]:
         return detail
 
     if command == "cancel":
+        _build_adapters(svc, args.adapters, subject)
         return svc.cancel_task(subject, args.task_id, actor=actor)
 
     if command == "confirm-cancel":
@@ -344,6 +375,7 @@ def run_command(args: argparse.Namespace) -> dict[str, Any]:
         )
 
     if command == "verify-unknown":
+        _build_adapters(svc, args.adapters, subject)
         return svc.verify_unknown(subject, args.task_id, actor=actor)
 
     if command == "retry-unknown":

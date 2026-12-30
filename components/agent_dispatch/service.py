@@ -1015,6 +1015,19 @@ class AgentDispatchService:
                 raise
             return {"recovered": count, "startup": startup}
 
+    def _available_adapters(self, db: sqlite3.Connection, task: Any) -> set[str]:
+        pull_ids = {row[0] for row in db.execute(
+            "SELECT executor_id FROM executors WHERE subject_id=? AND adapter_kind='pull'",
+            (task["subject_id"],),
+        )}
+        available = set()
+        for key, adapter in self._adapters.items():
+            if (key in pull_ids) != (getattr(adapter, "transport_kind", None) == "pull"):
+                continue
+            if key not in pull_ids or adapter.available_for(db, task, key):
+                available.add(key)
+        return available
+
     def _eligible_task(self, db: sqlite3.Connection, task: Any, now: float, adapters: set[str]) -> dict[str, Any]:
         return registry.select_executor(
             db, task["subject_id"], task, adapters_available=adapters, now=now,
@@ -1063,7 +1076,8 @@ class AgentDispatchService:
                             self._audit(db, now, subject_id=subject_id, project_id=task["project_id"],
                                         task_id=task["task_id"], actor="scheduler", event="rework_exhausted")
                             continue
-                        selection = self._eligible_task(db, task, now, set(self._adapters))
+                        available = self._available_adapters(db, task)
+                        selection = self._eligible_task(db, task, now, available)
                         if selection["selected"] is None:
                             skipped.append({
                                 "task_id": task["task_id"], "selected": None,
@@ -2016,7 +2030,7 @@ class AgentDispatchService:
                 raise
             task = self._get_task(db, subject_id, task_id)
             selection = registry.select_executor(
-                db, subject_id, task, adapters_available=set(self._adapters), now=now,
+                db, subject_id, task, adapters_available=self._available_adapters(db, task), now=now,
                 stale_after=self.stale_after, default_reserve=self.reserve_percent,
             )
             selection["task_id"] = task_id
