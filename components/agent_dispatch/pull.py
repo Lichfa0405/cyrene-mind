@@ -237,11 +237,30 @@ class PullAdapter:
             )
             return {"state": state}
 
+    def abandon(self, job_id, token):
+        """Invalidate a lost claim without claiming that execution stopped."""
+        with self._tx() as db:
+            row = self._get(db, require_id(job_id, "job_id"))
+            if (
+                row["state"] != "running"
+                or not isinstance(token, str)
+                or not secrets.compare_digest(row["claim_digest"] or "", digest_value(token))
+            ):
+                raise AdapterError("inactive claim")
+            # No new schema or retry path. A running job with no live capability
+            # is permanently uncertain. Keep its external slot unresolved.
+            db.execute(
+                "UPDATE pull_jobs SET claim_digest=NULL,updated_at=? WHERE job_id=?",
+                (self.service.now(), job_id),
+            )
+
     def status(self, executor_id, job_id):
         self._executor(executor_id)
         with self._tx() as db:
             row = self._get(db, job_id)
             state = row["state"]
+            if state == "running" and row["claim_digest"] is None:
+                state = "unknown"
             if (
                 state in ("queued", "running")
                 and self._blocked(db, row)
