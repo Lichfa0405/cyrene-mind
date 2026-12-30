@@ -6,7 +6,7 @@ const path=require('node:path')
 const {once}=require('node:events')
 const {spawn,execFileSync}=require('node:child_process')
 const {chromium}=require('playwright')
-async function demoBrowser({work=false,body=false,reflection=false,dispatch=false},check){
+async function demoBrowser({work=false,body=false,reflection=false,dispatch=false,orders=false},check){
   const root=path.resolve(__dirname,'..')
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'matrix-ui-'))
   const demo=path.join(temp,'demo')
@@ -15,7 +15,11 @@ async function demoBrowser({work=false,body=false,reflection=false,dispatch=fals
   const options={cwd:root,env}
   let proc,browser
   try{
-    execFileSync('python3',['docs/make_memory_demo.py',demo,dispatch?'--dispatch':reflection?'--reflection':work?'--work':'--thinker'],options)
+    if(orders){
+      env.PYTHONPATH=process.env.MATRIX_B03_COMPONENTS||path.resolve(root,'../../components')
+      env.MATRIX_DISPATCH_CONTROL_DIR=path.join(demo,'work-orders')
+      execFileSync('python3',['docs/make_orders_demo.py',demo],options)
+    }else execFileSync('python3',['docs/make_memory_demo.py',demo,dispatch?'--dispatch':reflection?'--reflection':work?'--work':'--thinker'],options)
     proc=spawn('python3',['backend/server.py','--host','127.0.0.1','--port','0',
       '--prod-config',path.join(demo,'demo.json'),'--db-dir',path.join(demo,'data'),
       '--token-file',path.join(temp,'token')],{...options,stdio:['ignore','pipe','inherit']})

@@ -159,7 +159,11 @@ def activity(a):
     if not scope:
         return result
     now = time.time()
-    with closing(a._connect("agent_dispatch.db", "dispatch")) as db:
+    desk = getattr(a, "order_desk", None)
+    if desk and not desk.current():
+        raise ValueError("desk changed")
+    result["management"] = bool(desk)
+    with closing(a._connect(desk.api.path if desk else "agent_dispatch.db", "dispatch")) as db:
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("BEGIN")
         tables = dict(
@@ -174,7 +178,7 @@ def activity(a):
             raise ValueError("unsupported dispatch schema")
         agents = _agents(db, *scope, a.dispatch_key, now)
         counts, groups = _tasks(db, scope, a.dispatch_key, agents)
-    if _scope(a) != scope:
+    if _scope(a) != scope or (desk and not desk.current()):
         raise ValueError("scope changed")
     return {
         **result,

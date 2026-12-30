@@ -164,3 +164,27 @@ dialog,.chat-composer textarea {background:var(--surface);color:var(--ink)}
 .ad-pill.warn{background:var(--warn-bg);color:var(--warn-fg)}
 @media(max-width:960px){.ad-columns{grid-template-columns:minmax(0,1fr)}.ad-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){.ad-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ad-filters button:last-child{grid-column:span 2}}
+
+/* Operator controls are available only in an explicitly enabled session. */
+#dispatch-root .ord-open,.ord-dialog button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+#dispatch-root .ord-open{margin-top:14px}
+dialog.ord-dialog{width:min(650px,94vw);max-height:90dvh;overflow:auto;padding:0;border:1px solid var(--edge);border-radius:20px;color:var(--ink);background:var(--surface);overflow-wrap:anywhere}
+.ord-dialog::backdrop{background:rgba(18,18,38,.52)}
+.ord-dialog h2,.ord-dialog h3,.ord-dialog p{margin:0}
+.ord-dialog h2{font-size:19px}.ord-dialog h3{font-size:15px;margin-top:10px}
+.ord-dialog small,.ord-note{color:var(--secondary);font-size:14px}
+.ord-dialog>.ord-bar{position:sticky;top:0;background:var(--surface);padding:16px 22px;border-bottom:1px solid var(--edge)}
+.ord-note{padding:14px 22px 0}
+.ord-content{padding:14px 22px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.ord-bar,.ord-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ord-bar{justify-content:space-between}
+.ord-actions{margin-top:12px}
+.ord-dialog button,.ord-dialog input,.ord-dialog select,.ord-dialog textarea{min-width:0;font:inherit;color:var(--ink);border:1px solid var(--edge);background:var(--soft);padding:9px 12px;border-radius:10px}
+.ord-dialog button{cursor:pointer;font-size:14px}
+.ord-dialog button:hover{border-color:var(--accent)}
+.ord-dialog :disabled{opacity:.55;cursor:default}
+.ord-dialog .ord-item{display:grid;text-align:left;gap:4px;overflow-wrap:anywhere}
+.ord-dialog label{display:grid;gap:6px;font-size:15px;margin:10px 0}
+.ord-dialog input,.ord-dialog select,.ord-dialog textarea{width:100%;font-size:16px}
+.ord-dialog textarea{min-height:130px;resize:vertical}
+.ord-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0;background:var(--soft);border-radius:12px;padding:14px;max-height:32dvh;overflow:auto}

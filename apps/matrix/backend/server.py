@@ -21,10 +21,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 try:
-    from . import chat
+    from . import chat, dispatch_control
     from .aggregator import DataSourceUnavailable, MatrixAggregator
 except ImportError:  # direct execution: python3 apps/matrix/backend/server.py
     import chat
+    import dispatch_control
     from aggregator import DataSourceUnavailable, MatrixAggregator
 
 
@@ -32,6 +33,7 @@ STATIC_FILES = {
     "/": "index.html",
     "/index.html": "index.html",
     "/chat.js": "chat.js",
+    "/orders.js": "orders.js",
     "/dispatch.js": "dispatch.js",
     "/reflection.js": "reflection.js",
     "/thinker.js": "thinker.js",
@@ -170,13 +172,18 @@ class MatrixServer(ThreadingHTTPServer):
 
     def __init__(self, address, handler, *, static_dir, aggregator, token,
                  allowed_hosts, build_commit="unknown", token_file=None,
-                 secure_cookie=None, revoke_file=None, memory_body_enabled=False, chat_config=None):
+                 secure_cookie=None, revoke_file=None, memory_body_enabled=False, chat_config=None, dispatch_control_dir=None):
         if not isinstance(memory_body_enabled, bool):
             raise ValueError("memory_body_enabled must be boolean")
         if secure_cookie is None:
             secure_cookie = _secure_cookie_setting()
+        if dispatch_control_dir and (secure_cookie is not True or not _loopback_bind(address[0])):
+            raise ValueError("Dispatch management requires Secure cookies and a literal IPv4 loopback bind.")
         if (memory_body_enabled or chat_config) and (secure_cookie is not True or not _loopback_bind(address[0])):
             raise ValueError("Memory body requires Secure cookies and a literal IPv4 loopback bind; use a trusted HTTPS reverse proxy.")
+        self.order_desk = None
+        if dispatch_control_dir:
+            self.order_desk = dispatch_control.Desk(aggregator, dispatch_control_dir)
         self.memory_body_enabled = memory_body_enabled
         self.memory_center = None
         self.chat = None
@@ -395,7 +402,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
             path = urlsplit(getattr(self, "path", "") or "").path
         except ValueError:
             path = ""
-        if path not in (*STATIC_FILES, *API_ROUTES, *MEMORY_ROUTES, *chat.ROUTES,
+        if path not in (*STATIC_FILES, *API_ROUTES, *MEMORY_ROUTES, *chat.ROUTES, dispatch_control.PATH,
                         "/matrix/auth/login", "/matrix/auth/logout", "/matrix/auth/logout-all"):
             path = "unregistered"
         method = getattr(self, "command", "")
@@ -855,6 +862,8 @@ class MatrixHandler(BaseHTTPRequestHandler):
     def _dispatch(self, head=False):
         self.server.refresh_token()
         path = urlsplit(self.path).path
+        if path == dispatch_control.PATH:
+            return dispatch_control.handle(self)
         if path == "/matrix/auth/login":
             self._handle_login()
             return
@@ -899,6 +908,8 @@ class MatrixHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.server.refresh_token()
         path = urlsplit(self.path).path
+        if path == dispatch_control.PATH:
+            return dispatch_control.handle(self)
         if path == "/matrix/auth/login":
             self._handle_login()
         elif path == "/matrix/auth/logout":
@@ -928,7 +939,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
 
 def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None,
                 build_commit="unknown", token_file=None, secure_cookie=None,
-                revoke_file=None, memory_body_enabled=False, chat_config=None):
+                revoke_file=None, memory_body_enabled=False, chat_config=None, dispatch_control_dir=None):
     if allowed_hosts is None:
         actual = port
         allowed_hosts = [f"127.0.0.1:{actual}", f"localhost:{actual}"]
@@ -936,7 +947,8 @@ def make_server(*, host, port, static_dir, aggregator, token, allowed_hosts=None
                           aggregator=aggregator, token=token,
                           allowed_hosts=allowed_hosts, build_commit=build_commit,
                           token_file=token_file, secure_cookie=secure_cookie,
-                          revoke_file=revoke_file, memory_body_enabled=memory_body_enabled, chat_config=chat_config)
+                          revoke_file=revoke_file, memory_body_enabled=memory_body_enabled, chat_config=chat_config,
+                          dispatch_control_dir=dispatch_control_dir)
     if port == 0:
         actual = server.server_address[1]
         server.allowed_hosts = {f"127.0.0.1:{actual}", f"localhost:{actual}"}
@@ -982,7 +994,8 @@ def main(argv=None):
                          aggregator=aggregator, token=token, allowed_hosts=allowed,
                          build_commit=args.build_commit, token_file=watch_token_file,
                          revoke_file=revoke_path, memory_body_enabled=args.memory_body_enabled,
-                         chat_config=os.environ.get("MATRIX_CHAT_CONFIG"))
+                         chat_config=os.environ.get("MATRIX_CHAT_CONFIG"),
+                         dispatch_control_dir=os.environ.get("MATRIX_DISPATCH_CONTROL_DIR"))
     if args.port == 0:
         aggregator.listen_port = server.server_address[1]
     print(f"Matrix listening on http://{args.host}:{server.server_address[1]}/", flush=True)
