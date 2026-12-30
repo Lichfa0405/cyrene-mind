@@ -32,6 +32,7 @@ STATIC_FILES = {
     "/": "index.html",
     "/index.html": "index.html",
     "/chat.js": "chat.js",
+    "/reflection.js": "reflection.js",
     "/thinker.js": "thinker.js",
     "/theme.js": "theme.js",
     "/matrix.js": "matrix.js",
@@ -41,6 +42,7 @@ STATIC_FILES = {
 }
 
 API_ROUTES = {
+    "/matrix/api/reflection/activity": "reflection_activity",
     "/matrix/api/thinker/activity": "thinker_activity",
     "/matrix/api/overview": "overview",
     "/matrix/api/memory": "memory",
@@ -820,7 +822,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
         if not self._authenticated():
             self._json(401, {"ok": False, "error": "authentication_required"})
             return
-        if path == "/matrix/api/thinker/activity":
+        if path in ("/matrix/api/thinker/activity", "/matrix/api/reflection/activity"):
             if self.path != path:
                 return self._json(400, {"ok": False, "error": "invalid_request"})
             auth, status, code = self._memory_auth_generation()
@@ -841,7 +843,7 @@ class MatrixHandler(BaseHTTPRequestHandler):
         except Exception:
             self._json(500, {"ok": False, "error": "internal_error"})
             return
-        if method == "thinker_activity":
+        if method in ("thinker_activity", "reflection_activity"):
             self.server.refresh_token()
             if self._memory_auth_generation()[0] != auth:
                 return self._json(403, {"ok": False, "error": "auth_revoked"})

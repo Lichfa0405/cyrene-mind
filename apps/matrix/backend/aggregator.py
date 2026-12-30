@@ -84,6 +84,7 @@ class MatrixAggregator:
             self.subject_error = "subject_mapping_invalid"
         self.owner = owner
         self.work_demo = settings.get("matrix_work_demo") is True
+        self.reflection_demo = settings.get("matrix_reflection_demo") is True
         self.thinker_demo = settings.get("matrix_thinker_demo") is True
         # Project pilot ownership needs an explicit namespace binding. Without
         # it, account names alone are ambiguous across namespaces and we must
@@ -274,6 +275,76 @@ class MatrixAggregator:
             raise
         except Exception:
             raise DataSourceUnavailable("core") from None
+        finally:
+            conn.close()
+
+    def reflection_activity(self):
+        """Owner-scoped metadata only. A persisted control is not a worker heartbeat."""
+        def check_owner():
+            if json.loads(self.prod_config.read_text(encoding="utf-8")).get("owner_user_id") != self.owner:
+                raise DataSourceUnavailable("reflection")
+
+        def label(value, allowed):
+            return value if value in allowed else "other"
+
+        def stamp(value):
+            return _iso(value) if type(value) in (float, int) else None
+
+        states = ("pending", "reserved", "dispatched", "candidate_stored", "no_change",
+                  "insufficient", "unknown", "discarded", "held", "failed_undispatched",
+                  "cancelled", "abandoned")
+        reviews = ("pending", "hold", "deferred", "accepted_for_followup", "rejected", "superseded")
+        categories = ("preference", "fact", "duplicate_or_contradiction", "stale_info",
+                      "unfinished_item", "relationship_change", "stage_experience",
+                      "self_behavior", "answer_quality")
+        expected = {"reflection_auto_meta", "reflection_auto_control", "reflection_auto_batches",
+                    "reflection_auto_candidates", "reflection_auto_review_history"}
+        conn = self._connect("cyrene_memory.db", "reflection")
+        try:
+            check_owner()
+            conn.execute("BEGIN")
+            tables = {r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'reflection_auto_%'")}
+            data = {"ok": True, "read_only": True, "generated_at": _iso(time.time()),
+                    "demo": self.reflection_demo, "status": "uninitialized"}
+            if tables & expected:
+                if not expected <= tables or conn.execute(
+                    "SELECT schema_version, singleton FROM reflection_auto_meta"
+                ).fetchall() != [(1, 1)]:
+                    raise DataSourceUnavailable("reflection")
+                where = _exact_text("owner")
+                owner = (self.owner,)
+                ctrl = conn.execute(
+                    "SELECT state,last_success_at,last_failure_at FROM reflection_auto_control WHERE "
+                    + where, owner).fetchone()
+                if ctrl:
+                    groups = conn.execute(
+                        "SELECT review_status,risk,category,COUNT(*) FROM reflection_auto_candidates "
+                        "WHERE " + where + " GROUP BY review_status COLLATE BINARY,"
+                        "risk COLLATE BINARY,category COLLATE BINARY", owner)
+                    counts = {}
+                    for review, risk, category, n in groups:
+                        key = (label(review, reviews), label(risk, ("low", "medium", "high")),
+                               label(category, categories))
+                        counts[key] = counts.get(key, 0) + n
+                    batches = conn.execute(
+                        "SELECT state,created_at,settled_at,model_calls FROM reflection_auto_batches "
+                        "WHERE " + where + " ORDER BY created_at DESC,generation DESC LIMIT 30", owner)
+                    data.update(
+                        status="available", control=label(ctrl[0], ("stopped", "running", "paused")),
+                        last_success=stamp(ctrl[1]), last_failure=stamp(ctrl[2]),
+                        batch_total=self._scalar(conn, "SELECT COUNT(*) FROM reflection_auto_batches WHERE "
+                                                 + where, owner),
+                        groups=[{"review": r, "risk": k, "category": c, "count": n}
+                                for (r, k, c), n in counts.items()],
+                        batches=[{"state": label(s, states), "created": stamp(t), "settled": stamp(end),
+                                  "calls": calls if type(calls) is int and calls in (0, 1) else None}
+                                 for s, t, end, calls in batches],
+                    )
+            check_owner()
+            return data
+        except (OSError, ValueError, sqlite3.Error, AttributeError):
+            raise DataSourceUnavailable("reflection") from None
         finally:
             conn.close()
 
