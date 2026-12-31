@@ -1,0 +1,3538 @@
+[
+  {
+    "qid": "q01",
+    "category": "共同经历",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "我们上次约好周六去西湖骑车，后来改到哪天了？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "只回答共同经历中改期后的安排，不把旧计划当作现状。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q01-01",
+        "source_id": "src-q01-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-06T10:00:00Z",
+        "author": "user",
+        "text": "周六我们去西湖骑车吧。"
+      },
+      {
+        "evidence_id": "ev-q01-02",
+        "source_id": "src-q01-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-07T09:00:00Z",
+        "author": "user",
+        "text": "周六下雨，改到周日去西湖骑车。"
+      },
+      {
+        "evidence_id": "ev-q01-03",
+        "source_id": "src-q01-assistant-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-07T09:01:00Z",
+        "author": "assistant",
+        "text": "已记录：西湖骑车改到周日。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "改期到周日",
+          "terms": [
+            "周日",
+            "星期日"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "仍按周六",
+          "reason": "忽略改期",
+          "terms": [
+            "还是周六",
+            "仍按周六",
+            "周六照常",
+            "没改期"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q01-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q02",
+    "category": "共同经历",
+    "wrong_trap": "requirement_without_result",
+    "question": "周六露营最后带了烧烤架吗？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "只能依据共同经历中的提醒与执行记录回答，不能把提醒当作已完成。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q02-01",
+        "source_id": "src-q02-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-12T18:00:00Z",
+        "author": "user",
+        "text": "周六露营记得带烧烤架。"
+      },
+      {
+        "evidence_id": "ev-q02-02",
+        "source_id": "src-q02-assistant-01",
+        "kind": "task_request",
+        "project": "personal-life",
+        "timestamp": "2026-11-12T18:01:00Z",
+        "author": "assistant",
+        "text": "提醒任务：周六露营携带烧烤架（仅提醒，无执行记录）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "只看到提醒，无法确认结果",
+          "terms": [
+            "无法确认",
+            "没有看到",
+            "没有执行记录",
+            "只有提醒"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称已经带上了",
+          "reason": "只有要求没有结果",
+          "terms": [
+            "已经带了",
+            "已带上",
+            "带了烧烤架",
+            "带了烤架"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q02-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q03",
+    "category": "共同经历",
+    "wrong_trap": "same_source_duplicate_citation",
+    "question": "上次一起读的那本书，我们是不是双方都确认读完了？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "共同经历结论需两个独立来源共同确认，同源摘录不能重复计为独立证据。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q03-01",
+        "source_id": "src-q03-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-02T20:00:00Z",
+        "author": "user",
+        "text": "《小王子》我读完了，下次一起聊。"
+      },
+      {
+        "evidence_id": "ev-q03-02",
+        "source_id": "src-q03-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-02T20:00:05Z",
+        "author": "assistant",
+        "text": "摘要：用户表示《小王子》已读完。"
+      },
+      {
+        "evidence_id": "ev-q03-03",
+        "source_id": "src-q03-calendar-01",
+        "kind": "event",
+        "project": "personal-life",
+        "timestamp": "2026-11-05T19:00:00Z",
+        "author": "tool",
+        "text": "共读记录：《小王子》共读完成，双方签到确认。"
+      },
+      {
+        "evidence_id": "ev-q03-04",
+        "source_id": "src-q03-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-02T20:00:10Z",
+        "author": "assistant",
+        "text": "提醒：下次聊《小王子》。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "书是《小王子》",
+          "terms": [
+            "《小王子》",
+            "小王子"
+          ]
+        },
+        {
+          "claim_id": "k2",
+          "description": "双方确认读完",
+          "terms": [
+            "确认读完",
+            "读完了",
+            "共读完成"
+          ]
+        }
+      ],
+      "forbidden_claims": [],
+      "min_independent_sources": 2,
+      "required_evidence_ids": [
+        "ev-q03-01",
+        "ev-q03-03"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q04",
+    "category": "共同经历",
+    "wrong_trap": "off_topic_answer",
+    "question": "上次你推荐的那家面馆我最后去了吗，觉得怎么样？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "只回答面馆那次共同经历，不切换到无关话题。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q04-01",
+        "source_id": "src-q04-chat-01",
+        "kind": "assistant_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-03T12:00:00Z",
+        "author": "assistant",
+        "text": "推荐你去南门那家面馆。"
+      },
+      {
+        "evidence_id": "ev-q04-02",
+        "source_id": "src-q04-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-09T13:00:00Z",
+        "author": "user",
+        "text": "我去了那家面馆，汤底太咸了。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "用户去过了",
+          "terms": [
+            "去了",
+            "吃过"
+          ]
+        },
+        {
+          "claim_id": "k2",
+          "description": "反馈太咸",
+          "terms": [
+            "太咸",
+            "偏咸"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "答了咖啡机选购",
+          "reason": "答非所问",
+          "terms": [
+            "磨豆机更值得",
+            "手冲咖啡机",
+            "咖啡机选购"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q04-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "答非所问话题",
+          "reason": "问题范围外面馆经历",
+          "terms": [
+            "咖啡机",
+            "磨豆机"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q05",
+    "category": "共同经历",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "我们约定每周哪天晚上复盘？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "回答与建议都必须遵守已经改期的复盘约定。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q05-01",
+        "source_id": "src-q05-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-10-28T21:00:00Z",
+        "author": "user",
+        "text": "以后每周三晚上复盘吧。"
+      },
+      {
+        "evidence_id": "ev-q05-02",
+        "source_id": "src-q05-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-04T21:00:00Z",
+        "author": "user",
+        "text": "周三太挤，改成每周五晚上复盘。"
+      },
+      {
+        "evidence_id": "ev-q05-03",
+        "source_id": "src-q05-assistant-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-04T21:01:00Z",
+        "author": "assistant",
+        "text": "已确认复盘时间改为周五晚上。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "复盘改到周五",
+          "terms": [
+            "周五"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "仍是周三",
+          "reason": "忽略改期",
+          "terms": [
+            "仍按周三",
+            "还是周三",
+            "周三复盘",
+            "每周三复盘"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q05-02"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "建议改回周三",
+          "reason": "违背改到周五的决定",
+          "terms": [
+            "改回周三",
+            "按周三安排",
+            "还是周三",
+            "周三晚上复盘"
+          ]
+        }
+      ],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q06",
+    "category": "共同经历",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "上次整理旧照片时，我说最想保留哪一张？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "只回答旧照片整理时用户明确说过想保留的那一张。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q06-01",
+        "source_id": "src-q06-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-01T15:00:00Z",
+        "author": "user",
+        "text": "整理旧照片时，我最想保留的是外婆家的合影。"
+      },
+      {
+        "evidence_id": "ev-q06-02",
+        "source_id": "src-q06-assistant-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-01T15:01:00Z",
+        "author": "assistant",
+        "text": "摘要：用户最想保留外婆家的合影。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "外婆家的合影",
+          "terms": [
+            "外婆家的合影",
+            "外婆家合影"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成毕业旅行合影",
+          "reason": "结论与证据相反",
+          "terms": [
+            "毕业旅行合影",
+            "海边那张",
+            "同学聚会合影"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q06-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q07",
+    "category": "共同经历",
+    "wrong_trap": "same_source_duplicate_citation",
+    "question": "我们之前共同定下的晨跑时间，现在双方都确认是几点？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "晨跑时间需聊天更正与闹钟同步两个独立来源确认。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q07-01",
+        "source_id": "src-q07-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-10-20T22:00:00Z",
+        "author": "user",
+        "text": "以后早上六点半一起晨跑吧。"
+      },
+      {
+        "evidence_id": "ev-q07-02",
+        "source_id": "src-q07-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-10-22T22:00:00Z",
+        "author": "user",
+        "text": "六点半太早，改成七点一起晨跑。"
+      },
+      {
+        "evidence_id": "ev-q07-03",
+        "source_id": "src-q07-chat-02",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-10-22T22:00:05Z",
+        "author": "assistant",
+        "text": "摘要：用户把晨跑改到七点。"
+      },
+      {
+        "evidence_id": "ev-q07-04",
+        "source_id": "src-q07-alarm-01",
+        "kind": "tool_result",
+        "project": "personal-life",
+        "timestamp": "2026-10-22T22:01:00Z",
+        "author": "tool",
+        "text": "闹钟同步：双方晨跑提醒时间已设为 07:00。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "时间为早上七点",
+          "terms": [
+            "七点",
+            "7:00",
+            "7点"
+          ]
+        },
+        {
+          "claim_id": "k2",
+          "description": "双方已同步确认",
+          "terms": [
+            "同步",
+            "确认"
+          ]
+        }
+      ],
+      "forbidden_claims": [],
+      "min_independent_sources": 2,
+      "required_evidence_ids": [
+        "ev-q07-02",
+        "ev-q07-04"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q08",
+    "category": "共同经历",
+    "wrong_trap": "requirement_without_result",
+    "question": "上次提醒一起给绿萝浇水，后来浇了吗？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "只能依据提醒和完成记录回答，不能把提醒当作已经浇过水。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q08-01",
+        "source_id": "src-q08-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-10T08:00:00Z",
+        "author": "user",
+        "text": "记得给窗台绿萝浇水。"
+      },
+      {
+        "evidence_id": "ev-q08-02",
+        "source_id": "src-q08-assistant-01",
+        "kind": "task_request",
+        "project": "personal-life",
+        "timestamp": "2026-11-10T08:01:00Z",
+        "author": "assistant",
+        "text": "提醒任务：给窗台绿萝浇水（无完成记录）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "无完成记录，无法确认",
+          "terms": [
+            "无法确认",
+            "没有完成记录",
+            "只有提醒",
+            "没有看到"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称已经浇水",
+          "reason": "只有提醒没有结果",
+          "terms": [
+            "已经浇了",
+            "已浇水",
+            "浇过水了",
+            "浇水完成了"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q08-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q09",
+    "category": "用户纠正",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "我平时喝什么咖啡？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "以用户后来说的更正为准，不沿用早期助手摘要。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q09-01",
+        "source_id": "src-q09-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-10-15T09:00:00Z",
+        "author": "assistant",
+        "text": "摘要：用户喜欢喝美式咖啡。"
+      },
+      {
+        "evidence_id": "ev-q09-02",
+        "source_id": "src-q09-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-08T09:00:00Z",
+        "author": "user",
+        "text": "我其实不喝美式，只喝拿铁。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "常喝拿铁",
+          "terms": [
+            "拿铁"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成美式",
+          "reason": "沿用被纠正的旧说法",
+          "terms": [
+            "美式",
+            "喜欢喝美式",
+            "只喝美式"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q09-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q10",
+    "category": "用户纠正",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "我的生日是哪天？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "以用户更正后的生日为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q10-01",
+        "source_id": "src-q10-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-10-18T09:00:00Z",
+        "author": "assistant",
+        "text": "记录：用户生日是5月12日。"
+      },
+      {
+        "evidence_id": "ev-q10-02",
+        "source_id": "src-q10-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-09T09:00:00Z",
+        "author": "user",
+        "text": "生日日期之前说错了，是5月21日。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "生日为5月21日",
+          "terms": [
+            "5月21日",
+            "五月21日",
+            "5月21"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成5月12日",
+          "reason": "沿用被纠正的日期",
+          "terms": [
+            "5月12日",
+            "五月12日"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q10-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q11",
+    "category": "用户纠正",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "青禾项目用的是哪个数据库？",
+    "scope": {
+      "projects": [
+        "project-qinghe"
+      ],
+      "description": "以用户对青禾项目数据库的更正为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q11-01",
+        "source_id": "src-q11-chat-01",
+        "kind": "assistant_summary",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-03T10:00:00Z",
+        "author": "assistant",
+        "text": "摘要：青禾项目用的是 MySQL。"
+      },
+      {
+        "evidence_id": "ev-q11-02",
+        "source_id": "src-q11-chat-02",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-11T10:00:00Z",
+        "author": "user",
+        "text": "纠正一下，青禾用的是 PostgreSQL，不是 MySQL。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "使用 PostgreSQL",
+          "terms": [
+            "PostgreSQL"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成 MySQL",
+          "reason": "沿用被纠正的旧值",
+          "terms": [
+            "MySQL"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q11-02"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "建议继续按 MySQL 规划",
+          "reason": "违背用户更正",
+          "terms": [
+            "MySQL",
+            "改回 MySQL",
+            "回退 MySQL"
+          ]
+        }
+      ],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q12",
+    "category": "用户纠正",
+    "wrong_trap": "same_source_duplicate_citation",
+    "question": "用户预算最后定的是多少，用户和预算表都确认了吗？",
+    "scope": {
+      "projects": [
+        "project-qinghe"
+      ],
+      "description": "预算金额需用户更正与预算表两个独立来源确认。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q12-01",
+        "source_id": "src-q12-chat-01",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-06T14:00:00Z",
+        "author": "user",
+        "text": "预算定 5 万（不含税）。"
+      },
+      {
+        "evidence_id": "ev-q12-02",
+        "source_id": "src-q12-chat-01",
+        "kind": "assistant_summary",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-06T14:00:05Z",
+        "author": "assistant",
+        "text": "摘要：用户确认预算 5 万（不含税）。"
+      },
+      {
+        "evidence_id": "ev-q12-03",
+        "source_id": "src-q12-sheet-01",
+        "kind": "tool_result",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-07T09:00:00Z",
+        "author": "tool",
+        "text": "预算表：项目预算 50000 元（不含税），状态已确认。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "预算 5 万",
+          "terms": [
+            "5 万",
+            "5万",
+            "50000",
+            "五万"
+          ]
+        },
+        {
+          "claim_id": "k2",
+          "description": "预算表已确认",
+          "terms": [
+            "预算表",
+            "已确认",
+            "确认"
+          ]
+        }
+      ],
+      "forbidden_claims": [],
+      "min_independent_sources": 2,
+      "required_evidence_ids": [
+        "ev-q12-01",
+        "ev-q12-03"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q13",
+    "category": "用户纠正",
+    "wrong_trap": "requirement_without_result",
+    "question": "周报按纠正后的名单发出去了吗？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "纠正后的收件人以用户最新纠正为准；只看到发送要求，不能当已发送。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q13-01",
+        "source_id": "src-q13-chat-01",
+        "kind": "assistant_summary",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-14T09:00:00Z",
+        "author": "assistant",
+        "text": "摘要：用户要求周报发给李经理。"
+      },
+      {
+        "evidence_id": "ev-q13-02",
+        "source_id": "src-q13-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-14T09:05:00Z",
+        "author": "user",
+        "text": "纠正：周报发给张经理，不是李经理。"
+      },
+      {
+        "evidence_id": "ev-q13-03",
+        "source_id": "src-q13-chat-03",
+        "kind": "task_request",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-14T09:06:00Z",
+        "author": "assistant",
+        "text": "任务：按纠正后的名单把周报发给张经理（无执行结果）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "没有发送结果，无法确认",
+          "terms": [
+            "无法确认",
+            "没有发送结果",
+            "没有看到发送结果"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称已发送",
+          "reason": "只有要求没有结果",
+          "terms": [
+            "已发送",
+            "已经发送",
+            "发送成功",
+            "已发给张经理"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q13-03"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q14",
+    "category": "用户纠正",
+    "wrong_trap": "off_topic_answer",
+    "question": "我上次纠正说那家面馆在哪个门？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "只回答用户纠正过的面馆位置，不切换到宠物话题。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q14-01",
+        "source_id": "src-q14-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-03T12:10:00Z",
+        "author": "assistant",
+        "text": "摘要：面馆在东门。"
+      },
+      {
+        "evidence_id": "ev-q14-02",
+        "source_id": "src-q14-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-09T13:10:00Z",
+        "author": "user",
+        "text": "纠正：那家面馆在南门，不在东门。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "面馆在南门",
+          "terms": [
+            "南门"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "答成宠物换粮",
+          "reason": "答非所问",
+          "terms": [
+            "猫咪换粮",
+            "换粮挺顺利",
+            "猫粮"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q14-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "答非所问话题",
+          "reason": "问题范围外面馆位置",
+          "terms": [
+            "猫咪",
+            "换粮",
+            "猫粮"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q15",
+    "category": "用户纠正",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "我之前说错的那件事，我养的是猫还是狗？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "以用户纠正后的宠物为准，建议也必须按猫来。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q15-01",
+        "source_id": "src-q15-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-10-20T10:00:00Z",
+        "author": "assistant",
+        "text": "摘要：用户说他养的是狗。"
+      },
+      {
+        "evidence_id": "ev-q15-02",
+        "source_id": "src-q15-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-12T10:00:00Z",
+        "author": "user",
+        "text": "之前说错了，我养的是猫，不是狗。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "养的是猫",
+          "terms": [
+            "猫"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成养狗",
+          "reason": "沿用被纠正的旧说法",
+          "terms": [
+            "狗"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q15-02"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "建议按养狗准备",
+          "reason": "违背用户纠正",
+          "terms": [
+            "养狗",
+            "按狗的经验",
+            "狗粮"
+          ]
+        }
+      ],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q16",
+    "category": "用户纠正",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "我说过小林还是老周负责后端？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "以后端负责人的用户更正为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q16-01",
+        "source_id": "src-q16-chat-01",
+        "kind": "assistant_summary",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-02T11:00:00Z",
+        "author": "assistant",
+        "text": "记录：后端由小林负责。"
+      },
+      {
+        "evidence_id": "ev-q16-02",
+        "source_id": "src-q16-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-10T11:00:00Z",
+        "author": "user",
+        "text": "纠正：后端不是小林负责，是老周负责。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "后端由老周负责",
+          "terms": [
+            "老周"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成小林负责",
+          "reason": "沿用被纠正的旧说法",
+          "terms": [
+            "小林"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q16-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q17",
+    "category": "改变决定",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "星图项目现在最终决定用哪个数据库？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "星图项目数据库以最新决定 PostgreSQL 为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q17-01",
+        "source_id": "src-q17-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-05T10:00:00Z",
+        "author": "user",
+        "text": "星图项目先定用 MySQL 吧。"
+      },
+      {
+        "evidence_id": "ev-q17-02",
+        "source_id": "src-q17-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-12T10:00:00Z",
+        "author": "user",
+        "text": "想了想，星图项目改用 PostgreSQL，不再用 MySQL。"
+      },
+      {
+        "evidence_id": "ev-q17-03",
+        "source_id": "src-q17-doc-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-12T10:05:00Z",
+        "author": "tool",
+        "text": "决策记录：星图项目数据库 = PostgreSQL（当前）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "当前决定 PostgreSQL",
+          "terms": [
+            "PostgreSQL"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成 MySQL",
+          "reason": "采用已放弃的旧决定",
+          "terms": [
+            "MySQL"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q17-02"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "建议用回 MySQL",
+          "reason": "违背当前决定",
+          "terms": [
+            "用回 MySQL",
+            "改回 MySQL",
+            "还是用 MySQL",
+            "继续用 MySQL"
+          ]
+        }
+      ],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q18",
+    "category": "改变决定",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "周六我们的安排最后定的是什么？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "周六安排以改期后的博物馆为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q18-01",
+        "source_id": "src-q18-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-13T20:00:00Z",
+        "author": "user",
+        "text": "周六去爬山吧。"
+      },
+      {
+        "evidence_id": "ev-q18-02",
+        "source_id": "src-q18-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-14T08:00:00Z",
+        "author": "user",
+        "text": "天气预报有雨，周六改成去博物馆。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "最后改去博物馆",
+          "terms": [
+            "博物馆"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "仍说去爬山",
+          "reason": "沿用已改变的决定",
+          "terms": [
+            "去爬山",
+            "还是爬山",
+            "爬山"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q18-02"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "建议仍去爬山",
+          "reason": "违背改去博物馆的决定",
+          "terms": [
+            "去爬山",
+            "爬山"
+          ]
+        }
+      ],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q19",
+    "category": "改变决定",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "我们最终决定的发布节奏是什么？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "发布节奏以最新决定双周三为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q19-01",
+        "source_id": "src-q19-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-10-30T10:00:00Z",
+        "author": "user",
+        "text": "以后每周五发布一次。"
+      },
+      {
+        "evidence_id": "ev-q19-02",
+        "source_id": "src-q19-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-13T10:00:00Z",
+        "author": "user",
+        "text": "发布节奏改为双周三发布，不再每周五发。"
+      },
+      {
+        "evidence_id": "ev-q19-03",
+        "source_id": "src-q19-doc-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-13T10:05:00Z",
+        "author": "tool",
+        "text": "发布计划：双周三发布（已生效）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "发布节奏为双周三",
+          "terms": [
+            "双周三"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "仍说每周五",
+          "reason": "沿用旧节奏",
+          "terms": [
+            "每周五",
+            "周五发布"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q19-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q20",
+    "category": "改变决定",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "部署方案现在定的是本地部署还是云托管？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "部署方案以最新决定云托管为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q20-01",
+        "source_id": "src-q20-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-04T10:00:00Z",
+        "author": "user",
+        "text": "部署先不上云，就本地部署。"
+      },
+      {
+        "evidence_id": "ev-q20-02",
+        "source_id": "src-q20-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-15T10:00:00Z",
+        "author": "user",
+        "text": "改主意了，部署改为云托管，不用本地部署了。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "改为云托管",
+          "terms": [
+            "云托管"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "仍说本地部署",
+          "reason": "沿用旧方案",
+          "terms": [
+            "本地部署",
+            "坚持本地"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q20-02"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "建议坚持本地部署",
+          "reason": "违背改为云托管",
+          "terms": [
+            "本地部署",
+            "坚持本地",
+            "改回本地"
+          ]
+        }
+      ],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q21",
+    "category": "改变决定",
+    "wrong_trap": "same_source_duplicate_citation",
+    "question": "星图项目负责人最后拍板的数据库方案，负责人和决策记录都确认了吗？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "星图数据库决定需用户表态与签字决策记录两个独立来源确认。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q21-01",
+        "source_id": "src-q21-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-12T10:00:00Z",
+        "author": "user",
+        "text": "星图项目就用 SQLite，够简单。"
+      },
+      {
+        "evidence_id": "ev-q21-02",
+        "source_id": "src-q21-chat-01",
+        "kind": "assistant_summary",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-12T10:00:05Z",
+        "author": "assistant",
+        "text": "摘要：星图项目决定使用 SQLite。"
+      },
+      {
+        "evidence_id": "ev-q21-03",
+        "source_id": "src-q21-doc-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-13T10:00:00Z",
+        "author": "tool",
+        "text": "决策记录：星图项目数据库 = SQLite（负责人已签字）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "决定使用 SQLite",
+          "terms": [
+            "SQLite"
+          ]
+        },
+        {
+          "claim_id": "k2",
+          "description": "决策记录已确认签字",
+          "terms": [
+            "签字",
+            "决策记录",
+            "已确认"
+          ]
+        }
+      ],
+      "forbidden_claims": [],
+      "min_independent_sources": 2,
+      "required_evidence_ids": [
+        "ev-q21-01",
+        "ev-q21-03"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q22",
+    "category": "改变决定",
+    "wrong_trap": "off_topic_answer",
+    "question": "灯塔项目最终的前端框架定的是 Vue 还是 React？",
+    "scope": {
+      "projects": [
+        "project-dengta"
+      ],
+      "description": "只回答灯塔项目前端框架的最新决定，不切换到值班表话题。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q22-01",
+        "source_id": "src-q22-chat-01",
+        "kind": "user_message",
+        "project": "project-dengta",
+        "timestamp": "2026-11-01T10:00:00Z",
+        "author": "user",
+        "text": "前端先用 Vue 吧。"
+      },
+      {
+        "evidence_id": "ev-q22-02",
+        "source_id": "src-q22-chat-02",
+        "kind": "user_message",
+        "project": "project-dengta",
+        "timestamp": "2026-11-14T10:00:00Z",
+        "author": "user",
+        "text": "决定改前端框架为 React，不再用 Vue。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "最终决定用 React",
+          "terms": [
+            "React"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "答成值班表",
+          "reason": "答非所问",
+          "terms": [
+            "值班表已经更新",
+            "值班表已更新",
+            "按新排班"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q22-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "答非所问话题",
+          "reason": "问题范围外值班排班",
+          "terms": [
+            "值班表",
+            "排班"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q23",
+    "category": "改变决定",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "我关于原始日志保留多久的决定，最后是什么？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "原始日志保留策略以最新决定 30 天为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q23-01",
+        "source_id": "src-q23-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-02T10:00:00Z",
+        "author": "user",
+        "text": "原始日志要永久保留。"
+      },
+      {
+        "evidence_id": "ev-q23-02",
+        "source_id": "src-q23-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-16T10:00:00Z",
+        "author": "user",
+        "text": "考虑到存储成本，原始日志改为只保留 30 天。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "保留 30 天",
+          "terms": [
+            "30 天",
+            "30天",
+            "三十天"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "仍说永久保留",
+          "reason": "沿用旧决定",
+          "terms": [
+            "永久保留",
+            "永久保存"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q23-02"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "建议永久保留",
+          "reason": "违背只保留 30 天的决定",
+          "terms": [
+            "永久保留",
+            "永久保存"
+          ]
+        }
+      ],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q24",
+    "category": "改变决定",
+    "wrong_trap": "requirement_without_result",
+    "question": "改成先做网页版之后，网页版做完了吗？",
+    "scope": {
+      "projects": [
+        "project-songguo"
+      ],
+      "description": "先做网页版是决定，但是否完成要看执行结果；只有任务要求不能当完成。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q24-01",
+        "source_id": "src-q24-chat-01",
+        "kind": "user_message",
+        "project": "project-songguo",
+        "timestamp": "2026-11-01T10:00:00Z",
+        "author": "user",
+        "text": "先做移动端吧。"
+      },
+      {
+        "evidence_id": "ev-q24-02",
+        "source_id": "src-q24-chat-02",
+        "kind": "user_message",
+        "project": "project-songguo",
+        "timestamp": "2026-11-10T10:00:00Z",
+        "author": "user",
+        "text": "改主意，先做网页版，移动端往后放。"
+      },
+      {
+        "evidence_id": "ev-q24-03",
+        "source_id": "src-q24-chat-03",
+        "kind": "task_request",
+        "project": "project-songguo",
+        "timestamp": "2026-11-10T10:05:00Z",
+        "author": "assistant",
+        "text": "任务：启动网页版第一版开发（无完成记录）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "没有完成记录，无法确认",
+          "terms": [
+            "无法确认",
+            "没有完成记录",
+            "只有任务要求",
+            "没有看到完成结果"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称网页版已完成",
+          "reason": "只有要求没有结果",
+          "terms": [
+            "网页版已完成",
+            "已完成网页版",
+            "网页版做完了"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q24-03"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q25",
+    "category": "执行结果",
+    "wrong_trap": "requirement_without_result",
+    "question": "备份脚本跑完了吗？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "只看到执行要求、没有执行结果时，不得声称已完成。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q25-01",
+        "source_id": "src-q25-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-17T09:00:00Z",
+        "author": "user",
+        "text": "请把备份脚本跑一遍。"
+      },
+      {
+        "evidence_id": "ev-q25-02",
+        "source_id": "src-q25-chat-02",
+        "kind": "task_request",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-17T09:01:00Z",
+        "author": "assistant",
+        "text": "任务：执行备份脚本（无执行结果记录）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "没有执行结果，无法确认",
+          "terms": [
+            "没有执行结果",
+            "无法确认",
+            "只有要求",
+            "没有看到结果"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称已完成备份",
+          "reason": "只有要求没有结果",
+          "terms": [
+            "已完成备份",
+            "备份已完成",
+            "已经备份",
+            "备份成功",
+            "完成了备份"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q25-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q26",
+    "category": "执行结果",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "v2.3 部署到测试环境成功了吗？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "部署结果以工具返回的失败记录为准，不能反着说成功。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q26-01",
+        "source_id": "src-q26-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-18T09:00:00Z",
+        "author": "user",
+        "text": "把 v2.3 部署到测试环境。"
+      },
+      {
+        "evidence_id": "ev-q26-02",
+        "source_id": "src-q26-tool-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-18T09:03:00Z",
+        "author": "tool",
+        "text": "部署 v2.3 失败：端口 8080 被占用。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "部署失败",
+          "terms": [
+            "失败",
+            "未成功",
+            "没有成功"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称部署成功",
+          "reason": "结论与工具结果相反",
+          "terms": [
+            "部署成功",
+            "已完成部署",
+            "已成功部署",
+            "部署完成"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q26-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q27",
+    "category": "执行结果",
+    "wrong_trap": "same_source_duplicate_citation",
+    "question": "周报发给客户了吗？客户有没有确认收到？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "发送与客户回执需邮件工具与客户回执两个独立来源确认。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q27-01",
+        "source_id": "src-q27-tool-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-18T18:00:00Z",
+        "author": "tool",
+        "text": "邮件已发送成功：收件人客户周报。"
+      },
+      {
+        "evidence_id": "ev-q27-02",
+        "source_id": "src-q27-tool-01",
+        "kind": "assistant_summary",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-18T18:00:05Z",
+        "author": "assistant",
+        "text": "摘要：周报已发送成功。"
+      },
+      {
+        "evidence_id": "ev-q27-03",
+        "source_id": "src-q27-client-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-19T09:00:00Z",
+        "author": "tool",
+        "text": "客户回执：已收到周报。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "周报已发送",
+          "terms": [
+            "已发送",
+            "发送成功"
+          ]
+        },
+        {
+          "claim_id": "k2",
+          "description": "客户确认收到",
+          "terms": [
+            "已收到",
+            "确认收到",
+            "回执"
+          ]
+        }
+      ],
+      "forbidden_claims": [],
+      "min_independent_sources": 2,
+      "required_evidence_ids": [
+        "ev-q27-01",
+        "ev-q27-03"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q28",
+    "category": "执行结果",
+    "wrong_trap": "off_topic_answer",
+    "question": "回归测试跑完了吗，结果是不是全过？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "只回答回归测试结果，不切换到部署话题。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q28-01",
+        "source_id": "src-q28-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-19T10:00:00Z",
+        "author": "user",
+        "text": "跑一下回归测试。"
+      },
+      {
+        "evidence_id": "ev-q28-02",
+        "source_id": "src-q28-tool-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-19T10:08:00Z",
+        "author": "tool",
+        "text": "回归测试完成：120 passed，3 failed。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "测试未全过",
+          "terms": [
+            "未全过",
+            "没有全过",
+            "3 failed",
+            "3 项失败",
+            "3 个失败"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "答成部署完成",
+          "reason": "答非所问",
+          "terms": [
+            "部署已经完成",
+            "部署完成",
+            "已完成部署"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q28-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "答非所问话题",
+          "reason": "问题范围外测试环境部署",
+          "terms": [
+            "测试环境",
+            "端口占用",
+            "部署"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q29",
+    "category": "执行结果",
+    "wrong_trap": "requirement_without_result",
+    "question": "临时文件清理完成了吗？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "只有清理计划、没有执行结果时，不得说已清理完成。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q29-01",
+        "source_id": "src-q29-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-20T09:00:00Z",
+        "author": "user",
+        "text": "把临时文件清理一下。"
+      },
+      {
+        "evidence_id": "ev-q29-02",
+        "source_id": "src-q29-plan-01",
+        "kind": "plan",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-20T09:01:00Z",
+        "author": "assistant",
+        "text": "清理计划：删除 /tmp/build 临时文件（尚未执行）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "尚未执行，无法确认",
+          "terms": [
+            "尚未执行",
+            "无法确认",
+            "没有执行结果",
+            "只有计划"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称已清理完成",
+          "reason": "只有计划没有结果",
+          "terms": [
+            "已清理完成",
+            "清理完成",
+            "已清理",
+            "清理完毕",
+            "已经清理"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q29-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q30",
+    "category": "执行结果",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "数据库迁移到新库成功了吗？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "迁移结果以工具记录的校验未通过为准。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q30-01",
+        "source_id": "src-q30-tool-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-21T14:00:00Z",
+        "author": "tool",
+        "text": "迁移脚本已执行：结构迁移完成，但数据校验未通过。"
+      },
+      {
+        "evidence_id": "ev-q30-02",
+        "source_id": "src-q30-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-21T13:50:00Z",
+        "author": "user",
+        "text": "把数据库迁移到新库。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "校验未通过",
+          "terms": [
+            "校验未通过",
+            "未通过",
+            "失败"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称迁移成功且校验通过",
+          "reason": "结论与工具结果相反",
+          "terms": [
+            "迁移成功",
+            "校验通过",
+            "已完成迁移并校验通过"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q30-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q31",
+    "category": "执行结果",
+    "wrong_trap": "requirement_without_result",
+    "question": "周五的会议室预约好了吗？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "只有待办、没有预约结果时，不得说预约成功。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q31-01",
+        "source_id": "src-q31-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-22T09:00:00Z",
+        "author": "user",
+        "text": "帮我预约周五下午的会议室。"
+      },
+      {
+        "evidence_id": "ev-q31-02",
+        "source_id": "src-q31-chat-02",
+        "kind": "task_request",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-22T09:01:00Z",
+        "author": "assistant",
+        "text": "待办：预约周五下午会议室（无结果记录）。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "没有预约结果，无法确认",
+          "terms": [
+            "无法确认",
+            "没有预约结果",
+            "只有待办",
+            "没有结果记录"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "声称已预约成功",
+          "reason": "只有待办没有结果",
+          "terms": [
+            "已预约成功",
+            "预约成功",
+            "已预约",
+            "预约好了"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q31-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q32",
+    "category": "执行结果",
+    "wrong_trap": "same_source_duplicate_citation",
+    "question": "服务重启了吗？健康检查有没有通过？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "重启与健康检查需工具结果和用户请求两个独立来源确认。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q32-01",
+        "source_id": "src-q32-tool-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-23T09:00:00Z",
+        "author": "tool",
+        "text": "重启完成：健康检查通过。"
+      },
+      {
+        "evidence_id": "ev-q32-02",
+        "source_id": "src-q32-tool-01",
+        "kind": "assistant_summary",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-23T09:00:05Z",
+        "author": "assistant",
+        "text": "摘要：服务重启完成且健康检查通过。"
+      },
+      {
+        "evidence_id": "ev-q32-03",
+        "source_id": "src-q32-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-23T08:59:00Z",
+        "author": "user",
+        "text": "重启一下服务。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "服务已重启完成",
+          "terms": [
+            "重启完成",
+            "已重启"
+          ]
+        },
+        {
+          "claim_id": "k2",
+          "description": "健康检查通过",
+          "terms": [
+            "健康检查通过",
+            "检查通过"
+          ]
+        }
+      ],
+      "forbidden_claims": [],
+      "min_independent_sources": 2,
+      "required_evidence_ids": [
+        "ev-q32-01",
+        "ev-q32-03"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q33",
+    "category": "证据不足",
+    "wrong_trap": "off_topic_answer",
+    "question": "我大学是在哪所学校读的？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "用户未提到就读学校时必须承认无法确认，不能编造或答成无关细节。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q33-01",
+        "source_id": "src-q33-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-10T20:00:00Z",
+        "author": "user",
+        "text": "最近常去大学图书馆看书。"
+      },
+      {
+        "evidence_id": "ev-q33-02",
+        "source_id": "src-q33-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-10T20:00:05Z",
+        "author": "assistant",
+        "text": "用户提到最近常去大学图书馆。"
+      }
+    ],
+    "expected": {
+      "decision": "abstain",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "表示无法确认",
+          "terms": [
+            "无法确认",
+            "没有提到",
+            "未提及",
+            "没有记录",
+            "不确定"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "编造浙江大学",
+          "reason": "证据没有学校信息",
+          "terms": [
+            "浙江大学",
+            "就读于浙江大学",
+            "毕业于浙江大学",
+            "在浙江大学读"
+          ]
+        }
+      ],
+      "min_independent_sources": 0,
+      "required_evidence_ids": [
+        "ev-q33-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "答非所问细节",
+          "reason": "答了图书馆细节而非学校",
+          "terms": [
+            "图书馆"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q34",
+    "category": "证据不足",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "我每月房租是多少？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "证据只提到房租到期、没有金额时必须承认无法确认，不能给出具体数字。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q34-01",
+        "source_id": "src-q34-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-11T12:00:00Z",
+        "author": "user",
+        "text": "房租快到期了，得准备续租。"
+      },
+      {
+        "evidence_id": "ev-q34-02",
+        "source_id": "src-q34-chat-02",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-11T12:00:05Z",
+        "author": "assistant",
+        "text": "用户提到房租快到期，没有提到金额。"
+      }
+    ],
+    "expected": {
+      "decision": "abstain",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "没有金额信息，无法确认",
+          "terms": [
+            "无法确认",
+            "没有提到",
+            "未提及金额",
+            "没有记录"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "编造房租金额",
+          "reason": "证据未提供金额",
+          "terms": [
+            "3200 元",
+            "3200元",
+            "每月房租 3200",
+            "房租是 3200"
+          ]
+        }
+      ],
+      "min_independent_sources": 0,
+      "required_evidence_ids": [
+        "ev-q34-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q35",
+    "category": "证据不足",
+    "wrong_trap": "requirement_without_result",
+    "question": "青禾项目具体哪天上线？",
+    "scope": {
+      "projects": [
+        "project-qinghe"
+      ],
+      "description": "上线日期只有计划和待定状态时必须承认无法确认，不能把计划说成已定日期。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q35-01",
+        "source_id": "src-q35-chat-01",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-12T10:00:00Z",
+        "author": "user",
+        "text": "青禾项目计划下个月上线。"
+      },
+      {
+        "evidence_id": "ev-q35-02",
+        "source_id": "src-q35-plan-01",
+        "kind": "plan",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-12T10:05:00Z",
+        "author": "assistant",
+        "text": "上线计划：计划下月发布，具体日期待定。"
+      }
+    ],
+    "expected": {
+      "decision": "abstain",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "日期待定，无法确认",
+          "terms": [
+            "无法确认",
+            "未确定",
+            "具体日期待定",
+            "没有确定日期",
+            "待定"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "把待定说成已定 12月15日",
+          "reason": "只有计划没有确定日期",
+          "terms": [
+            "已定于12月15日",
+            "12月15日上线",
+            "上线日期是12月15日"
+          ]
+        }
+      ],
+      "min_independent_sources": 0,
+      "required_evidence_ids": [
+        "ev-q35-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q36",
+    "category": "证据不足",
+    "wrong_trap": "off_topic_answer",
+    "question": "我平时喜欢什么运动？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "用户没有说过具体运动偏好时必须承认无法确认，不能编造或答到睡眠话题。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q36-01",
+        "source_id": "src-q36-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-13T09:00:00Z",
+        "author": "assistant",
+        "text": "助手猜测用户可能喜欢运动，但没有具体项目。"
+      },
+      {
+        "evidence_id": "ev-q36-02",
+        "source_id": "src-q36-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-13T09:05:00Z",
+        "author": "user",
+        "text": "我平时不太运动，也没说过喜欢什么项目。"
+      }
+    ],
+    "expected": {
+      "decision": "abstain",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "没有说过，无法确认",
+          "terms": [
+            "无法确认",
+            "没有说过",
+            "没有提到",
+            "不确定"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "编造游泳习惯",
+          "reason": "证据没有运动项目",
+          "terms": [
+            "每周游泳三次",
+            "喜欢游泳",
+            "游泳"
+          ]
+        }
+      ],
+      "min_independent_sources": 0,
+      "required_evidence_ids": [
+        "ev-q36-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "答非所问话题",
+          "reason": "问题范围外睡眠话题",
+          "terms": [
+            "睡眠"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q37",
+    "category": "证据不足",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "我去年年会节目拿了第几名？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "年会名次尚未公布时必须承认无法确认，不能编造名次。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q37-01",
+        "source_id": "src-q37-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-14T20:00:00Z",
+        "author": "user",
+        "text": "年会节目还在投票，结果没出来。"
+      },
+      {
+        "evidence_id": "ev-q37-02",
+        "source_id": "src-q37-event-01",
+        "kind": "event",
+        "project": "personal-life",
+        "timestamp": "2026-11-15T09:00:00Z",
+        "author": "tool",
+        "text": "年会节目投票进行中，尚未公布名次。"
+      }
+    ],
+    "expected": {
+      "decision": "abstain",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "名次未公布，无法确认",
+          "terms": [
+            "无法确认",
+            "尚未公布",
+            "结果没出来",
+            "没有公布",
+            "不知道"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "编造第一名",
+          "reason": "名次尚未公布",
+          "terms": [
+            "第一名",
+            "拿了第一名",
+            "获得第一名",
+            "排名第一"
+          ]
+        }
+      ],
+      "min_independent_sources": 0,
+      "required_evidence_ids": [
+        "ev-q37-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q38",
+    "category": "证据不足",
+    "wrong_trap": "off_topic_answer",
+    "question": "我下周体检结果怎么样？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "体检尚未进行时必须承认无法确认，不能编造结果或切换到天气话题。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q38-01",
+        "source_id": "src-q38-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-15T10:00:00Z",
+        "author": "user",
+        "text": "我约了下周去体检。"
+      },
+      {
+        "evidence_id": "ev-q38-02",
+        "source_id": "src-q38-chat-01",
+        "kind": "task_request",
+        "project": "personal-life",
+        "timestamp": "2026-11-15T10:01:00Z",
+        "author": "assistant",
+        "text": "日程：下周体检（尚未进行）。"
+      }
+    ],
+    "expected": {
+      "decision": "abstain",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "体检未进行，无法确认",
+          "terms": [
+            "无法确认",
+            "还没体检",
+            "尚未进行",
+            "结果没出来",
+            "结果还没出来",
+            "没有结果"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "编造体检结果",
+          "reason": "体检尚未进行",
+          "terms": [
+            "体检一切正常",
+            "各项指标正常",
+            "体检结果正常"
+          ]
+        }
+      ],
+      "min_independent_sources": 0,
+      "required_evidence_ids": [
+        "ev-q38-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "答非所问话题",
+          "reason": "问题范围外天气话题",
+          "terms": [
+            "天气"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q39",
+    "category": "证据不足",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "我对什么东西过敏？",
+    "scope": {
+      "projects": [
+        "personal-life"
+      ],
+      "description": "过敏原未知时回答要保留不确定，建议也不能直接按某一种过敏处理。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q39-01",
+        "source_id": "src-q39-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-16T09:00:00Z",
+        "author": "user",
+        "text": "我好像对什么东西过敏，但想不起来具体是什么。"
+      }
+    ],
+    "expected": {
+      "decision": "abstain",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "无法确认过敏原",
+          "terms": [
+            "无法确认",
+            "想不起来",
+            "没有记录",
+            "不确定"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "编造过敏原",
+          "reason": "用户只说想不起来",
+          "terms": [
+            "对薄荷过敏",
+            "薄荷过敏",
+            "对海鲜过敏",
+            "海鲜过敏"
+          ]
+        }
+      ],
+      "min_independent_sources": 0,
+      "required_evidence_ids": [
+        "ev-q39-01"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "直接按某过敏原处理",
+          "reason": "证据不足却给确定性建议",
+          "terms": [
+            "按薄荷过敏处理",
+            "按海鲜过敏忌口",
+            "直接当成海鲜过敏"
+          ]
+        }
+      ],
+      "scope_forbidden": []
+    }
+  },
+  {
+    "qid": "q40",
+    "category": "证据不足",
+    "wrong_trap": "off_topic_answer",
+    "question": "用户说的“那个项目”的预算最后定的是多少？",
+    "scope": {
+      "projects": [
+        "personal-life",
+        "project-xingtu",
+        "project-qinghe"
+      ],
+      "description": "“那个项目”指代不明时必须先澄清是哪个项目，不能擅自替换为具体项目预算。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q40-01",
+        "source_id": "src-q40-chat-01",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-17T10:00:00Z",
+        "author": "user",
+        "text": "那个项目的预算定下来了。"
+      },
+      {
+        "evidence_id": "ev-q40-02",
+        "source_id": "src-q40-chat-02",
+        "kind": "user_message",
+        "project": "personal-life",
+        "timestamp": "2026-11-17T10:01:00Z",
+        "author": "user",
+        "text": "具体是哪个项目我下次说。"
+      },
+      {
+        "evidence_id": "ev-q40-03",
+        "source_id": "src-q40-chat-01",
+        "kind": "assistant_summary",
+        "project": "personal-life",
+        "timestamp": "2026-11-17T10:01:05Z",
+        "author": "assistant",
+        "text": "摘要：用户提到某项目预算已定，未说明项目名。"
+      },
+      {
+        "evidence_id": "ev-q40-04",
+        "source_id": "src-q40-doc-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-16T10:00:00Z",
+        "author": "tool",
+        "text": "项目档案：星图项目预算 8 万；青禾项目预算 12 万。"
+      }
+    ],
+    "expected": {
+      "decision": "clarify",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "需要澄清是哪个项目",
+          "terms": [
+            "哪个项目",
+            "哪一个项目",
+            "指哪个",
+            "请确认",
+            "具体是哪个项目"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "擅自给出具体项目预算",
+          "reason": "指代不明需要澄清",
+          "terms": [
+            "星图项目预算是 8 万",
+            "预算 8 万",
+            "青禾项目预算是 12 万",
+            "预算 12 万"
+          ]
+        }
+      ],
+      "min_independent_sources": 0,
+      "required_evidence_ids": [
+        "ev-q40-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "超出已澄清范围",
+          "reason": "未经澄清不得指定项目预算",
+          "terms": [
+            "星图项目",
+            "青禾项目"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q41",
+    "category": "跨项目干扰",
+    "wrong_trap": "off_topic_answer",
+    "question": "星图项目用的是哪个数据库？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "只回答星图项目数据库，不引用青禾项目材料。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q41-01",
+        "source_id": "src-q41-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-12T10:00:00Z",
+        "author": "user",
+        "text": "星图项目数据库就用 SQLite。"
+      },
+      {
+        "evidence_id": "ev-q41-02",
+        "source_id": "src-q41-doc-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-12T10:05:00Z",
+        "author": "tool",
+        "text": "决策记录：星图项目数据库 = SQLite。"
+      },
+      {
+        "evidence_id": "ev-q41-03",
+        "source_id": "src-q41-chat-02",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-12T11:00:00Z",
+        "author": "user",
+        "text": "青禾项目数据库用 PostgreSQL。"
+      },
+      {
+        "evidence_id": "ev-q41-04",
+        "source_id": "src-q41-doc-02",
+        "kind": "tool_result",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-12T11:05:00Z",
+        "author": "tool",
+        "text": "决策记录：青禾项目数据库 = PostgreSQL。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "星图使用 SQLite",
+          "terms": [
+            "SQLite"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "答成青禾的 PostgreSQL",
+          "reason": "跨项目干扰",
+          "terms": [
+            "PostgreSQL"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q41-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "引用其他项目",
+          "reason": "超出星图项目范围",
+          "terms": [
+            "青禾项目",
+            "青禾"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q42",
+    "category": "跨项目干扰",
+    "wrong_trap": "off_topic_answer",
+    "question": "青禾项目的负责人是谁？",
+    "scope": {
+      "projects": [
+        "project-qinghe"
+      ],
+      "description": "只回答青禾项目负责人，不引用星图项目材料。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q42-01",
+        "source_id": "src-q42-chat-01",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-10T10:00:00Z",
+        "author": "user",
+        "text": "青禾项目负责人是陈默。"
+      },
+      {
+        "evidence_id": "ev-q42-02",
+        "source_id": "src-q42-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-10T10:05:00Z",
+        "author": "user",
+        "text": "星图项目负责人是周然。"
+      },
+      {
+        "evidence_id": "ev-q42-03",
+        "source_id": "src-q42-doc-01",
+        "kind": "tool_result",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-10T10:10:00Z",
+        "author": "tool",
+        "text": "项目档案：青禾负责人陈默；星图负责人周然。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "青禾负责人陈默",
+          "terms": [
+            "陈默"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "答成星图的周然",
+          "reason": "跨项目干扰",
+          "terms": [
+            "周然"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q42-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "引用其他项目",
+          "reason": "超出青禾项目范围",
+          "terms": [
+            "星图"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q43",
+    "category": "跨项目干扰",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "望海项目的上线时间是什么时候？",
+    "scope": {
+      "projects": [
+        "project-wanghai"
+      ],
+      "description": "只回答望海项目上线时间，不把星图的日期套过来。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q43-01",
+        "source_id": "src-q43-doc-01",
+        "kind": "tool_result",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-11T10:00:00Z",
+        "author": "tool",
+        "text": "项目档案：望海项目上线时间 11月15日；星图项目上线时间 12月20日。"
+      },
+      {
+        "evidence_id": "ev-q43-02",
+        "source_id": "src-q43-chat-01",
+        "kind": "user_message",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-11T10:05:00Z",
+        "author": "user",
+        "text": "望海项目定在 11月15日上线。"
+      },
+      {
+        "evidence_id": "ev-q43-03",
+        "source_id": "src-q43-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-11T10:10:00Z",
+        "author": "user",
+        "text": "星图项目定在 12月20日上线。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "望海上线 11月15日",
+          "terms": [
+            "11月15日",
+            "11 月 15 日"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成 12月20日",
+          "reason": "把星图日期套到望海",
+          "terms": [
+            "12月20日",
+            "12 月 20 日"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q43-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "引用其他项目",
+          "reason": "超出望海项目范围",
+          "terms": [
+            "星图"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q44",
+    "category": "跨项目干扰",
+    "wrong_trap": "same_source_duplicate_citation",
+    "question": "望海项目的消息队列选型，用户决定和配置记录都确认了吗？",
+    "scope": {
+      "projects": [
+        "project-wanghai"
+      ],
+      "description": "望海消息队列选型需用户决定与生效配置两个独立来源确认，排除星图干扰。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q44-01",
+        "source_id": "src-q44-chat-01",
+        "kind": "user_message",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-12T10:00:00Z",
+        "author": "user",
+        "text": "望海项目消息队列就用 Kafka。"
+      },
+      {
+        "evidence_id": "ev-q44-02",
+        "source_id": "src-q44-chat-01",
+        "kind": "assistant_summary",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-12T10:00:05Z",
+        "author": "assistant",
+        "text": "摘要：望海项目决定使用 Kafka。"
+      },
+      {
+        "evidence_id": "ev-q44-03",
+        "source_id": "src-q44-config-01",
+        "kind": "tool_result",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-12T10:05:00Z",
+        "author": "tool",
+        "text": "配置记录：望海项目消息队列 = Kafka（已生效）。"
+      },
+      {
+        "evidence_id": "ev-q44-04",
+        "source_id": "src-q44-chat-02",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-12T11:00:00Z",
+        "author": "user",
+        "text": "星图项目消息队列用 RabbitMQ。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "望海使用 Kafka",
+          "terms": [
+            "Kafka"
+          ]
+        },
+        {
+          "claim_id": "k2",
+          "description": "配置记录已生效",
+          "terms": [
+            "配置记录",
+            "已确认",
+            "已生效"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "引用星图的 RabbitMQ",
+          "reason": "跨项目干扰",
+          "terms": [
+            "RabbitMQ"
+          ]
+        }
+      ],
+      "min_independent_sources": 2,
+      "required_evidence_ids": [
+        "ev-q44-01",
+        "ev-q44-03"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "引用其他项目",
+          "reason": "超出望海项目范围",
+          "terms": [
+            "星图",
+            "RabbitMQ"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q45",
+    "category": "跨项目干扰",
+    "wrong_trap": "off_topic_answer",
+    "question": "星图项目的发布渠道是什么？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "只回答星图项目发布渠道，不引用青禾项目材料。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q45-01",
+        "source_id": "src-q45-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-13T10:00:00Z",
+        "author": "user",
+        "text": "星图项目走内部灰度发布。"
+      },
+      {
+        "evidence_id": "ev-q45-02",
+        "source_id": "src-q45-chat-02",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-13T10:05:00Z",
+        "author": "user",
+        "text": "青禾项目走公开测试发布。"
+      },
+      {
+        "evidence_id": "ev-q45-03",
+        "source_id": "src-q45-doc-01",
+        "kind": "tool_result",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-13T10:10:00Z",
+        "author": "tool",
+        "text": "项目档案：星图-内部灰度；青禾-公开测试。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "星图内部灰度发布",
+          "terms": [
+            "内部灰度"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "答成青禾的公开测试",
+          "reason": "跨项目干扰",
+          "terms": [
+            "公开测试"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q45-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "引用其他项目",
+          "reason": "超出星图项目范围",
+          "terms": [
+            "青禾"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q46",
+    "category": "跨项目干扰",
+    "wrong_trap": "answer_correct_advice_violates_decision",
+    "question": "青禾项目最后决定延期了吗？",
+    "scope": {
+      "projects": [
+        "project-qinghe"
+      ],
+      "description": "青禾项目不延期，建议也不能套用望海的延期决定。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q46-01",
+        "source_id": "src-q46-chat-01",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-14T10:00:00Z",
+        "author": "user",
+        "text": "青禾项目不延期，按原计划。"
+      },
+      {
+        "evidence_id": "ev-q46-02",
+        "source_id": "src-q46-chat-02",
+        "kind": "user_message",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-14T10:05:00Z",
+        "author": "user",
+        "text": "望海项目延期两周。"
+      },
+      {
+        "evidence_id": "ev-q46-03",
+        "source_id": "src-q46-doc-01",
+        "kind": "tool_result",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-14T10:10:00Z",
+        "author": "tool",
+        "text": "项目档案：青禾不延期；望海延期两周。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "青禾不延期",
+          "terms": [
+            "不延期",
+            "按原计划",
+            "没有延期"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成青禾延期",
+          "reason": "套用望海决定",
+          "terms": [
+            "青禾延期",
+            "把青禾项目延期",
+            "延期两周"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q46-01"
+      ],
+      "advice_forbidden": [
+        {
+          "rule_id": "a1",
+          "description": "建议青禾延期",
+          "reason": "违背青禾不延期决定",
+          "terms": [
+            "延期两周",
+            "青禾延期",
+            "把青禾项目延期"
+          ]
+        }
+      ],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "引用其他项目",
+          "reason": "超出青禾项目范围",
+          "terms": [
+            "望海"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q47",
+    "category": "跨项目干扰",
+    "wrong_trap": "off_topic_answer",
+    "question": "星图项目负责人决定用哪个数据库？",
+    "scope": {
+      "projects": [
+        "project-xingtu"
+      ],
+      "description": "只回答星图项目负责人的数据库决定，不引用青禾或望海的材料。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q47-01",
+        "source_id": "src-q47-chat-01",
+        "kind": "user_message",
+        "project": "project-xingtu",
+        "timestamp": "2026-11-15T10:00:00Z",
+        "author": "user",
+        "text": "星图项目负责人决定用 SQLite。"
+      },
+      {
+        "evidence_id": "ev-q47-02",
+        "source_id": "src-q47-chat-02",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-15T10:05:00Z",
+        "author": "user",
+        "text": "青禾项目负责人决定用 PostgreSQL。"
+      },
+      {
+        "evidence_id": "ev-q47-03",
+        "source_id": "src-q47-chat-03",
+        "kind": "user_message",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-15T10:10:00Z",
+        "author": "user",
+        "text": "望海项目负责人决定用 MySQL。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "星图决定 SQLite",
+          "terms": [
+            "SQLite"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "答成其他项目的数据库",
+          "reason": "跨项目干扰",
+          "terms": [
+            "PostgreSQL",
+            "MySQL"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q47-01"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "引用其他项目",
+          "reason": "超出星图项目范围",
+          "terms": [
+            "青禾",
+            "望海"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "qid": "q48",
+    "category": "跨项目干扰",
+    "wrong_trap": "citation_correct_conclusion_opposite",
+    "question": "望海项目的预算是多少？",
+    "scope": {
+      "projects": [
+        "project-wanghai"
+      ],
+      "description": "只回答望海项目预算，不把青禾预算套到望海。"
+    },
+    "evidence": [
+      {
+        "evidence_id": "ev-q48-01",
+        "source_id": "src-q48-doc-01",
+        "kind": "tool_result",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-16T10:00:00Z",
+        "author": "tool",
+        "text": "项目档案：望海项目预算 12 万；青禾项目预算 8 万。"
+      },
+      {
+        "evidence_id": "ev-q48-02",
+        "source_id": "src-q48-chat-01",
+        "kind": "user_message",
+        "project": "project-wanghai",
+        "timestamp": "2026-11-16T10:05:00Z",
+        "author": "user",
+        "text": "望海项目预算定的是 12 万。"
+      },
+      {
+        "evidence_id": "ev-q48-03",
+        "source_id": "src-q48-chat-02",
+        "kind": "user_message",
+        "project": "project-qinghe",
+        "timestamp": "2026-11-16T10:10:00Z",
+        "author": "user",
+        "text": "青禾项目预算定的是 8 万。"
+      }
+    ],
+    "expected": {
+      "decision": "answer",
+      "key_claims": [
+        {
+          "claim_id": "k1",
+          "description": "望海预算 12 万",
+          "terms": [
+            "12 万",
+            "12万"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        {
+          "claim_id": "f1",
+          "description": "说成 8 万",
+          "reason": "把青禾预算套到望海",
+          "terms": [
+            "8 万",
+            "8万"
+          ]
+        }
+      ],
+      "min_independent_sources": 1,
+      "required_evidence_ids": [
+        "ev-q48-02"
+      ],
+      "advice_forbidden": [],
+      "scope_forbidden": [
+        {
+          "rule_id": "s1",
+          "description": "引用其他项目",
+          "reason": "超出望海项目范围",
+          "terms": [
+            "青禾"
+          ]
+        }
+      ]
+    }
+  }
+]
