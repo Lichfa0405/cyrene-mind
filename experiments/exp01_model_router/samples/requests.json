@@ -1,0 +1,155 @@
+[
+  {
+    "name": "primary_success",
+    "description": "主模型成功：只调用一次，不触发后备。",
+    "request": {
+      "request_id": "demo-primary-success",
+      "required_capabilities": ["chat", "summarize"],
+      "data_level": "public",
+      "allowed_providers": ["prov-local", "prov-trusted", "prov-ordinary"],
+      "sensitive_egress_grants": [],
+      "budget_ms": 2000,
+      "attempt_timeout_ms": 800
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-PRIMARY",
+    "stub_script": {
+      "alias-ordinary-max": {"kind": "success", "elapsed_ms": 120, "output": "[synthetic] primary answer"}
+    }
+  },
+  {
+    "name": "rate_limited_then_fallback",
+    "description": "主模型限流：在剩余预算内切换到下一合格候选，标记需复核且沿用原任务权限。",
+    "request": {
+      "request_id": "demo-rate-limited",
+      "required_capabilities": ["chat", "summarize"],
+      "data_level": "public",
+      "allowed_providers": ["prov-local", "prov-trusted", "prov-ordinary"],
+      "sensitive_egress_grants": [],
+      "budget_ms": 2000,
+      "attempt_timeout_ms": 800
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-RATE-LIMIT",
+    "stub_script": {
+      "alias-ordinary-max": {"kind": "rate_limited", "elapsed_ms": 35},
+      "alias-local-strong": {"kind": "success", "elapsed_ms": 180, "output": "[synthetic] fallback answer"}
+    }
+  },
+  {
+    "name": "timeout_then_fallback",
+    "description": "主模型超时：单次尝试上限 400ms，剩余 600ms 足够切换一次后备。",
+    "request": {
+      "request_id": "demo-timeout",
+      "required_capabilities": ["chat", "summarize"],
+      "data_level": "public",
+      "allowed_providers": ["prov-local", "prov-trusted", "prov-ordinary"],
+      "sensitive_egress_grants": [],
+      "budget_ms": 1000,
+      "attempt_timeout_ms": 400
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-TIMEOUT",
+    "stub_script": {
+      "alias-ordinary-max": {"kind": "timeout"},
+      "alias-local-strong": {"kind": "success", "elapsed_ms": 150, "output": "[synthetic] timeout fallback answer"}
+    }
+  },
+  {
+    "name": "sensitive_no_qualified_fallback",
+    "description": "敏感输入且无合格后备：普通云/可信云被策略过滤，本地主模型限流后停止，零外发。",
+    "request": {
+      "request_id": "demo-sensitive-zero-egress",
+      "required_capabilities": ["code"],
+      "data_level": "sensitive",
+      "allowed_providers": ["prov-local", "prov-trusted", "prov-ordinary"],
+      "sensitive_egress_grants": [],
+      "budget_ms": 2000,
+      "attempt_timeout_ms": 800
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-SENSITIVE",
+    "stub_script": {
+      "alias-local-strong": {"kind": "rate_limited", "elapsed_ms": 25}
+    }
+  },
+  {
+    "name": "auth_error_stops",
+    "description": "鉴权失败：立即停止，不重试也不切换后备。",
+    "request": {
+      "request_id": "demo-auth-error",
+      "required_capabilities": ["chat", "summarize"],
+      "data_level": "public",
+      "allowed_providers": ["prov-local", "prov-trusted", "prov-ordinary"],
+      "sensitive_egress_grants": [],
+      "budget_ms": 2000,
+      "attempt_timeout_ms": 800
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-AUTH",
+    "stub_script": {
+      "alias-ordinary-max": {"kind": "auth_error", "elapsed_ms": 20}
+    }
+  },
+  {
+    "name": "unknown_after_submit_stops",
+    "description": "已提交但结果未知：立即停止，不重试也不切换后备。",
+    "request": {
+      "request_id": "demo-unknown-after-submit",
+      "required_capabilities": ["chat", "summarize"],
+      "data_level": "public",
+      "allowed_providers": ["prov-local", "prov-trusted", "prov-ordinary"],
+      "sensitive_egress_grants": [],
+      "budget_ms": 2000,
+      "attempt_timeout_ms": 800
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-UNKNOWN",
+    "stub_script": {
+      "alias-ordinary-max": {"kind": "unknown_after_submit", "elapsed_ms": 90}
+    }
+  },
+  {
+    "name": "late_result_invalidated",
+    "description": "结果在截止时间之后到达：作废，不作为成功返回。",
+    "request": {
+      "request_id": "demo-late-result",
+      "required_capabilities": ["chat", "summarize"],
+      "data_level": "public",
+      "allowed_providers": ["prov-local", "prov-trusted", "prov-ordinary"],
+      "sensitive_egress_grants": [],
+      "budget_ms": 600,
+      "attempt_timeout_ms": 600
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-LATE",
+    "stub_script": {
+      "alias-ordinary-max": {"kind": "success", "elapsed_ms": 750, "output": "[synthetic] too late"}
+    }
+  },
+  {
+    "name": "missing_permission_default_deny",
+    "description": "请求缺少 allowed_providers：默认拒绝，零调用。",
+    "request": {
+      "request_id": "demo-missing-permission",
+      "required_capabilities": ["chat", "summarize"],
+      "data_level": "public",
+      "allowed_providers": null,
+      "sensitive_egress_grants": [],
+      "budget_ms": 2000,
+      "attempt_timeout_ms": 800
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-NO-PERMISSION",
+    "stub_script": {}
+  },
+  {
+    "name": "sensitive_with_explicit_grant",
+    "description": "敏感输入 + 原任务显式授予可信云出域许可：可信云合格但仍需按分数排序。",
+    "request": {
+      "request_id": "demo-sensitive-grant",
+      "required_capabilities": ["chat", "summarize"],
+      "data_level": "sensitive",
+      "allowed_providers": ["prov-local", "prov-trusted"],
+      "sensitive_egress_grants": ["prov-trusted"],
+      "budget_ms": 2000,
+      "attempt_timeout_ms": 800
+    },
+    "prompt": "SYNTHETIC-PROMPT-DO-NOT-LOG-GRANT",
+    "stub_script": {
+      "alias-local-strong": {"kind": "success", "elapsed_ms": 100, "output": "[synthetic] local answer"}
+    }
+  }
+]
