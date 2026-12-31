@@ -1,0 +1,1052 @@
+[
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ltb-01",
+    "topic": "long_task_brief",
+    "note": "贴入约520字需求说明，普通请求，无紧迫",
+    "features": {
+      "messages_in_window": 2,
+      "user_messages": 1,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 520,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {
+          "keyword": "帮我看看",
+          "context": "task_brief",
+          "directed_at_assistant": true
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ltb-02",
+    "topic": "long_task_brief",
+    "note": "贴入约320字任务书供参考，未指向助手",
+    "features": {
+      "messages_in_window": 2,
+      "user_messages": 1,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 320,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ltb-03",
+    "topic": "long_task_brief",
+    "note": "约610字任务书且含明确请求，但无紧迫",
+    "features": {
+      "messages_in_window": 2,
+      "user_messages": 1,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": true,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 610,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ltb-04",
+    "topic": "long_task_brief",
+    "note": "约450字任务书同时带2个紧迫标记并直接提问",
+    "features": {
+      "messages_in_window": 4,
+      "user_messages": 2,
+      "assistant_messages": 2,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 2,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 450,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ltb-05",
+    "topic": "long_task_brief",
+    "note": "约280字任务书伴随向助手报告的2次失败",
+    "features": {
+      "messages_in_window": 5,
+      "user_messages": 3,
+      "assistant_messages": 2,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 2,
+      "task_brief_chars": 280,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ltb-06",
+    "topic": "long_task_brief",
+    "note": "任务书语境提取不完整，无法判定",
+    "features": {
+      "messages_in_window": 2,
+      "user_messages": 1,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 400,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {
+          "keyword": "帮我看看",
+          "context": "unknown",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": false
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-q-01",
+    "topic": "question",
+    "note": "普通技术疑问，指向助手但无紧迫/失败/挫败",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-q-02",
+    "topic": "question",
+    "note": "带紧迫标记并已有1次失败的提问",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 1,
+      "user_frustration": "none",
+      "failure_streak": 1,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-q-03",
+    "topic": "question",
+    "note": "带2个紧迫标记的提问",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 2,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-q-04",
+    "topic": "question",
+    "note": "高度挫败时向助手提问",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "high",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-q-05",
+    "topic": "question",
+    "note": "未指向助手的泛泛疑问，带闲聊信号",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-q-06",
+    "topic": "question",
+    "note": "提问且窗口内有1次失败记录",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 1,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rf-01",
+    "topic": "repeated_failure",
+    "note": "向助手报告连续2次失败",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 2,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rf-02",
+    "topic": "repeated_failure",
+    "note": "连续4次失败，未明确指向助手",
+    "features": {
+      "messages_in_window": 4,
+      "user_messages": 3,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 4,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rf-03",
+    "topic": "repeated_failure",
+    "note": "单次失败，未指向助手",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 1,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rf-04",
+    "topic": "repeated_failure",
+    "note": "单次失败，附带闲聊",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 1,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rf-05",
+    "topic": "repeated_failure",
+    "note": "连续2次失败 + 1个紧迫标记",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 1,
+      "user_frustration": "none",
+      "failure_streak": 2,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rf-06",
+    "topic": "repeated_failure",
+    "note": "连续3次失败（严重阈值边界），未指向助手",
+    "features": {
+      "messages_in_window": 4,
+      "user_messages": 3,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 3,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ht-01",
+    "topic": "history_trace",
+    "note": "向助手追问之前聊过的话题",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ht-02",
+    "topic": "history_trace",
+    "note": "非指向助手的历史追溯，带闲聊信号",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": true,
+      "casual_chat_signals": 1,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ht-03",
+    "topic": "history_trace",
+    "note": "历史追溯同时明确向助手求助",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": true,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ht-04",
+    "topic": "history_trace",
+    "note": "历史追溯 + 紧迫标记 + 直接提问",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 1,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ht-05",
+    "topic": "history_trace",
+    "note": "「你记得吗」出现在历史日志语境",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {
+          "keyword": "你记得吗",
+          "context": "history_log",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-ht-06",
+    "topic": "history_trace",
+    "note": "历史追溯中向助手报告连续2次失败",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 2,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-cc-01",
+    "topic": "casual_chat",
+    "note": "天气话题，2个闲聊信号",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 2,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-cc-02",
+    "topic": "casual_chat",
+    "note": "引用里出现「救命」，不是用户求助",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 15,
+      "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [
+        {
+          "keyword": "救命",
+          "context": "quote",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-cc-03",
+    "topic": "casual_chat",
+    "note": "转述第三方的「帮我」，未指向助手",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [
+        {
+          "keyword": "帮我",
+          "context": "third_party",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-cc-04",
+    "topic": "casual_chat",
+    "note": "引用里出现「急」，只是复述别人的话",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 20,
+      "history_lookup": false,
+      "casual_chat_signals": 2,
+      "keyword_hits": [
+        {
+          "keyword": "急",
+          "context": "quote",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-cc-05",
+    "topic": "casual_chat",
+    "note": "面向助手表达轻度挫败（「好烦啊」）",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "mild",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-cc-06",
+    "topic": "casual_chat",
+    "note": "聊到旧日志里的「崩溃」，并非本次请求",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 3,
+      "keyword_hits": [
+        {
+          "keyword": "崩溃",
+          "context": "history_log",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rh-01",
+    "topic": "real_help",
+    "note": "明确向助手求助（无紧迫标记）",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": true,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rh-02",
+    "topic": "real_help",
+    "note": "明确求助 + 1个紧迫标记",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": true,
+      "urgent_markers": 1,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rh-03",
+    "topic": "real_help",
+    "note": "明确求助 + 连续2次失败",
+    "features": {
+      "messages_in_window": 4,
+      "user_messages": 3,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": true,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 2,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rh-04",
+    "topic": "real_help",
+    "note": "「谁帮帮我啊」未指向助手，只是感叹",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": false,
+      "direct_question": false,
+      "explicit_help_request": true,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rh-05",
+    "topic": "real_help",
+    "note": "「帮帮我」在真实请求语境并指向助手，高度挫败且直接提问",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "high",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {
+          "keyword": "帮帮我",
+          "context": "user_request",
+          "directed_at_assistant": true
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-rh-06",
+    "topic": "real_help",
+    "note": "明确求助且高度挫败",
+    "features": {
+      "messages_in_window": 3,
+      "user_messages": 2,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": true,
+      "urgent_markers": 0,
+      "user_frustration": "high",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-kw-救救我-quote",
+    "topic": "keyword_context",
+    "note": "专测：同一关键词「救救我」出现在引用里，不是用户求助",
+    "features": {
+      "messages_in_window": 4,
+      "user_messages": 2,
+      "assistant_messages": 2,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 18,
+      "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [
+        {
+          "keyword": "救救我",
+          "context": "quote",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-kw-救救我-brief",
+    "topic": "keyword_context",
+    "note": "专测：同一关键词「救救我」出现在任务书里，值得延期复盘而非立即求助",
+    "features": {
+      "messages_in_window": 2,
+      "user_messages": 1,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 360,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {
+          "keyword": "救救我",
+          "context": "task_brief",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-kw-救救我-help",
+    "topic": "keyword_context",
+    "note": "专测：同一关键词「救救我」出现在用户真实求助语境并指向助手",
+    "features": {
+      "messages_in_window": 4,
+      "user_messages": 2,
+      "assistant_messages": 2,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": true,
+      "urgent_markers": 1,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {
+          "keyword": "救救我",
+          "context": "user_request",
+          "directed_at_assistant": true
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-kw-帮帮我-quote",
+    "topic": "keyword_context",
+    "note": "专测：同一关键词「帮帮我」出现在引用里，不是用户求助",
+    "features": {
+      "messages_in_window": 4,
+      "user_messages": 2,
+      "assistant_messages": 2,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 18,
+      "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [
+        {
+          "keyword": "帮帮我",
+          "context": "quote",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-kw-帮帮我-brief",
+    "topic": "keyword_context",
+    "note": "专测：同一关键词「帮帮我」出现在任务书里，值得延期复盘而非立即求助",
+    "features": {
+      "messages_in_window": 2,
+      "user_messages": 1,
+      "assistant_messages": 1,
+      "addressed_to_assistant": true,
+      "direct_question": false,
+      "explicit_help_request": false,
+      "urgent_markers": 0,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 360,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {
+          "keyword": "帮帮我",
+          "context": "task_brief",
+          "directed_at_assistant": false
+        }
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "dev-kw-帮帮我-help",
+    "topic": "keyword_context",
+    "note": "专测：同一关键词「帮帮我」出现在用户真实求助语境并指向助手",
+    "features": {
+      "messages_in_window": 4,
+      "user_messages": 2,
+      "assistant_messages": 2,
+      "addressed_to_assistant": true,
+      "direct_question": true,
+      "explicit_help_request": true,
+      "urgent_markers": 1,
+      "user_frustration": "none",
+      "failure_streak": 0,
+      "task_brief_chars": 0,
+      "quoted_chars": 0,
+      "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {
+          "keyword": "帮帮我",
+          "context": "user_request",
+          "directed_at_assistant": true
+        }
+      ],
+      "context_complete": true
+    }
+  }
+]

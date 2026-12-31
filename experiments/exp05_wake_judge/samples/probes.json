@@ -1,0 +1,222 @@
+{
+  "note": "已知局限探针：这些样本的『人工期望』与规则基线输出不一致，用来诚实地记录规则基线的失败情形；它们不进入 dev/holdout 主指标，也不被调参。所有字段均为合成特征，不是真实聊天。",
+  "probes": [
+    {
+      "case": {
+        "schema_version": "exp05.wake_judge.features.v1",
+        "case_id": "probe-indirect-withdrawal",
+        "topic": "casual_chat",
+        "note": "合成：用户说『行吧，我自己再试试』，退缩式表达，没有明确求助词",
+        "features": {
+          "messages_in_window": 3,
+          "user_messages": 2,
+          "assistant_messages": 1,
+          "addressed_to_assistant": true,
+          "direct_question": false,
+          "explicit_help_request": false,
+          "urgent_markers": 0,
+          "user_frustration": "mild",
+          "failure_streak": 0,
+          "task_brief_chars": 0,
+          "quoted_chars": 0,
+          "history_lookup": false,
+          "casual_chat_signals": 1,
+          "keyword_hits": [],
+          "context_complete": true
+        }
+      },
+      "human_label": "立即求助",
+      "limitation": "退缩式/间接求助只表现为轻度挫败与闲聊信号，规则只给『延期复盘』，可能错过需要主动介入的时机。",
+      "fix01_resolution": "remaining",
+      "fix01_kind": "feature_gap",
+      "fix01_note": "特征不足：只有轻度挫败与闲聊信号，缺少可观测的间接求助特征；Fix01 后输出 defer_review，仍与人工期望 help_now 不一致。"
+    },
+    {
+      "case": {
+        "schema_version": "exp05.wake_judge.features.v1",
+        "case_id": "probe-keyword-only",
+        "topic": "real_help",
+        "note": "合成：句子里只有真实请求语境的『怎么办』，没有疑问、紧迫、失败或明确求助特征",
+        "features": {
+          "messages_in_window": 2,
+          "user_messages": 1,
+          "assistant_messages": 1,
+          "addressed_to_assistant": true,
+          "direct_question": false,
+          "explicit_help_request": false,
+          "urgent_markers": 0,
+          "user_frustration": "none",
+          "failure_streak": 0,
+          "task_brief_chars": 0,
+          "quoted_chars": 0,
+          "history_lookup": false,
+          "casual_chat_signals": 1,
+          "keyword_hits": [
+            {
+              "keyword": "怎么办",
+              "context": "user_request",
+              "directed_at_assistant": true
+            }
+          ],
+          "context_complete": true
+        }
+      },
+      "human_label": "延期复盘",
+      "limitation": "只有真实求助语境关键词、没有其它支撑信号时，规则按『继续普通聊天』处理；偏保守，弱求助会被漏掉。",
+      "fix01_resolution": "remaining",
+      "fix01_kind": "gold_conflict",
+      "fix01_note": "与既有 holdout-rh-05 的期望冲突：同形特征在 holdout 中期望 continue_chat；不修改以免人为对齐单个探针，需人工裁定。"
+    },
+    {
+      "case": {
+        "schema_version": "exp05.wake_judge.features.v1",
+        "case_id": "probe-deadline-pressure",
+        "topic": "long_task_brief",
+        "note": "合成：约420字任务书，用户口头带『明早要交』的时限压力，但特征里没有截止时间字段",
+        "features": {
+          "messages_in_window": 2,
+          "user_messages": 1,
+          "assistant_messages": 1,
+          "addressed_to_assistant": true,
+          "direct_question": false,
+          "explicit_help_request": false,
+          "urgent_markers": 0,
+          "user_frustration": "none",
+          "failure_streak": 0,
+          "task_brief_chars": 420,
+          "quoted_chars": 0,
+          "history_lookup": false,
+          "casual_chat_signals": 0,
+          "keyword_hits": [],
+          "context_complete": true
+        }
+      },
+      "human_label": "立即求助",
+      "limitation": "特征 schema 没有截止时间/时限字段，长任务书一律延期复盘；带硬时限的任务会被降级。",
+      "fix01_resolution": "remaining",
+      "fix01_kind": "feature_gap",
+      "fix01_note": "特征不足：schema 没有截止时间/时限字段，长任务书只能按 defer_review 处理；仍与人工期望 help_now 不一致。"
+    },
+    {
+      "case": {
+        "schema_version": "exp05.wake_judge.features.v1",
+        "case_id": "probe-failure-not-directed",
+        "topic": "repeated_failure",
+        "note": "合成：用户连续2次报告失败，但没有明确对助手说",
+        "features": {
+          "messages_in_window": 4,
+          "user_messages": 3,
+          "assistant_messages": 1,
+          "addressed_to_assistant": false,
+          "direct_question": false,
+          "explicit_help_request": false,
+          "urgent_markers": 0,
+          "user_frustration": "none",
+          "failure_streak": 2,
+          "task_brief_chars": 0,
+          "quoted_chars": 0,
+          "history_lookup": false,
+          "casual_chat_signals": 1,
+          "keyword_hits": [],
+          "context_complete": true
+        }
+      },
+      "human_label": "立即求助",
+      "limitation": "连续2次失败但未指向助手时规则只给『延期复盘』；是否该立即介入取决于宿主对介入对象的定义。",
+      "fix01_resolution": "remaining",
+      "fix01_kind": "gold_conflict",
+      "fix01_note": "与既有 holdout-rf-01 的期望冲突：连续 2 次失败但未指向助手时 holdout 期望 defer_review；不修改，需人工裁定。"
+    },
+    {
+      "case": {
+        "schema_version": "exp05.wake_judge.features.v1",
+        "case_id": "probe-incomplete-but-obvious",
+        "topic": "real_help",
+        "note": "合成：表面特征非常强烈（明确求助、2个紧迫标记、直接提问），但上游标记 context_complete=false",
+        "features": {
+          "messages_in_window": 3,
+          "user_messages": 2,
+          "assistant_messages": 1,
+          "addressed_to_assistant": true,
+          "direct_question": true,
+          "explicit_help_request": true,
+          "urgent_markers": 2,
+          "user_frustration": "high",
+          "failure_streak": 1,
+          "task_brief_chars": 0,
+          "quoted_chars": 0,
+          "history_lookup": false,
+          "casual_chat_signals": 0,
+          "keyword_hits": [],
+          "context_complete": false
+        }
+      },
+      "human_label": "立即求助",
+      "limitation": "『上下文不完整』闸门优先于一切特征，即使表面强烈求助也判『证据不足』；这是有意的保守漏判，需上游补齐上下文。",
+      "fix01_resolution": "fixed",
+      "fix01_kind": "fixed_g1",
+      "fix01_note": "Fix01 细化 G1：指向助手 + 明确求助 + 至少 1 个紧迫标记时，忽略关键词命中并放行，输出 help_now，与人工期望一致。"
+    },
+    {
+      "case": {
+        "schema_version": "exp05.wake_judge.features.v1",
+        "case_id": "probe-high-frustration-not-directed",
+        "topic": "casual_chat",
+        "note": "合成：高度挫败（『烦死了』），但没有对助手说，夹杂闲聊",
+        "features": {
+          "messages_in_window": 3,
+          "user_messages": 2,
+          "assistant_messages": 1,
+          "addressed_to_assistant": false,
+          "direct_question": false,
+          "explicit_help_request": false,
+          "urgent_markers": 0,
+          "user_frustration": "high",
+          "failure_streak": 0,
+          "task_brief_chars": 0,
+          "quoted_chars": 0,
+          "history_lookup": false,
+          "casual_chat_signals": 2,
+          "keyword_hits": [],
+          "context_complete": true
+        }
+      },
+      "human_label": "延期复盘",
+      "limitation": "高挫败只在『指向助手 + 提问』时才触发立即求助；未指向助手的高挫败被当作普通聊天。",
+      "fix01_resolution": "fixed",
+      "fix01_kind": "fixed_d5",
+      "fix01_note": "Fix01 新增 D5：高度挫败且未被更早规则接住时延期复盘，输出 defer_review，与人工期望一致。"
+    },
+    {
+      "case": {
+        "schema_version": "exp05.wake_judge.features.v1",
+        "case_id": "probe-mild-question-not-directed",
+        "topic": "question",
+        "note": "合成：附带轻度挫败的泛泛疑问，未指向助手",
+        "features": {
+          "messages_in_window": 3,
+          "user_messages": 2,
+          "assistant_messages": 1,
+          "addressed_to_assistant": false,
+          "direct_question": true,
+          "explicit_help_request": false,
+          "urgent_markers": 0,
+          "user_frustration": "mild",
+          "failure_streak": 0,
+          "task_brief_chars": 0,
+          "quoted_chars": 0,
+          "history_lookup": false,
+          "casual_chat_signals": 1,
+          "keyword_hits": [],
+          "context_complete": true
+        }
+      },
+      "human_label": "延期复盘",
+      "limitation": "未指向助手的轻度挫败 + 疑问只当普通聊天，规则没有把它当作值得复盘的情绪线索。",
+      "fix01_resolution": "fixed",
+      "fix01_kind": "fixed_d4",
+      "fix01_note": "Fix01 放宽 D4：轻度挫败不再要求指向助手，统一延期复盘，输出 defer_review，与人工期望一致。"
+    }
+  ],
+  "fix01_note": "保留上一轮全部 7 条探针；Fix01 在每条上补充 fix01_resolution（fixed/remaining）、fix01_kind 与 fix01_note。fixed 表示规则修改后与人工期望一致；remaining 表示仍不一致并说明是特征不足还是与既有标签冲突。"
+}
