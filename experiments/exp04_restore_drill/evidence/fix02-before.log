@@ -1,0 +1,535 @@
+test_claimed_writers_joined_but_write_activity_disagrees_refused (selftest_fix02_restore_drill.AdmissionTests.test_claimed_writers_joined_but_write_activity_disagrees_refused) ... FAIL
+test_cross_db_seq_error_then_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_cross_db_seq_error_then_direct_restore_refused) ... FAIL
+test_join_timeout_fail_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_join_timeout_fail_manifest_direct_restore_refused) ... FAIL
+test_restore_without_historical_restore_dir_succeeds (selftest_fix02_restore_drill.AdmissionTests.test_restore_without_historical_restore_dir_succeeds) ... FAIL
+test_result_fail_concurrent_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_result_fail_concurrent_manifest_direct_restore_refused) ... FAIL
+test_result_fail_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_result_fail_manifest_direct_restore_refused) ... FAIL
+test_stop_proof_contradiction_then_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_stop_proof_contradiction_then_direct_restore_refused) ... FAIL
+test_verify_and_restore_share_admission_findings (selftest_fix02_restore_drill.AdmissionTests.test_verify_and_restore_share_admission_findings) ... FAIL
+test_marker_identity_or_token_mismatch_is_preserved (selftest_fix02_restore_drill.CleanupScopeTests.test_marker_identity_or_token_mismatch_is_preserved) ... FAIL
+test_staging_with_extra_file_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_extra_file_is_preserved_and_reported) ... FAIL
+test_staging_with_symlink_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_symlink_is_preserved_and_reported) ... FAIL
+test_staging_with_unknown_subdir_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_unknown_subdir_is_preserved_and_reported) ... FAIL
+test_concurrent_cleanup_during_restore_is_refused (selftest_fix02_restore_drill.MutexTests.test_concurrent_cleanup_during_restore_is_refused) ... FAIL
+test_killed_restore_then_cleanup_and_retry (selftest_fix02_restore_drill.MutexTests.test_killed_restore_then_cleanup_and_retry) ... ok
+test_restore_lock_contended_by_second_restore (selftest_fix02_restore_drill.MutexTests.test_restore_lock_contended_by_second_restore) ... FAIL
+test_two_simultaneous_restores_exactly_one_wins (selftest_fix02_restore_drill.MutexTests.test_two_simultaneous_restores_exactly_one_wins) ... ok
+test_normal_concurrent_snapshot_restore_succeeds (selftest_fix02_restore_drill.NormalRestoreTests.test_normal_concurrent_snapshot_restore_succeeds) ... ERROR
+test_normal_quiesced_snapshot_restore_succeeds (selftest_fix02_restore_drill.NormalRestoreTests.test_normal_quiesced_snapshot_restore_succeeds) ... ERROR
+test_first_db_corrupted_before_publish_aborts (selftest_fix02_restore_drill.PublishCheckTests.test_first_db_corrupted_before_publish_aborts) ... FAIL
+test_first_db_missing_before_publish_aborts (selftest_fix02_restore_drill.PublishCheckTests.test_first_db_missing_before_publish_aborts) ... FAIL
+test_staging_vanishes_before_publish_is_not_recreated (selftest_fix02_restore_drill.PublishCheckTests.test_staging_vanishes_before_publish_is_not_recreated) ... FAIL
+
+======================================================================
+ERROR: test_normal_concurrent_snapshot_restore_succeeds (selftest_fix02_restore_drill.NormalRestoreTests.test_normal_concurrent_snapshot_restore_succeeds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 446, in test_normal_concurrent_snapshot_restore_succeeds
+    self.assertEqual(report["admission"]["mode"], "concurrent")
+                     ~~~~~~^^^^^^^^^^^^^
+KeyError: 'admission'
+
+======================================================================
+ERROR: test_normal_quiesced_snapshot_restore_succeeds (selftest_fix02_restore_drill.NormalRestoreTests.test_normal_quiesced_snapshot_restore_succeeds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 464, in test_normal_quiesced_snapshot_restore_succeeds
+    self.assertEqual(report["admission"]["mode"], "quiesced")
+                     ~~~~~~^^^^^^^^^^^^^
+KeyError: 'admission'
+
+======================================================================
+FAIL: test_claimed_writers_joined_but_write_activity_disagrees_refused (selftest_fix02_restore_drill.AdmissionTests.test_claimed_writers_joined_but_write_activity_disagrees_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 274, in test_claimed_writers_joined_but_write_activity_disagrees_refused
+    self.assertEqual(proc.returncode, 18, proc.stdout + proc.stderr)
+AssertionError: 0 != 18 : {
+  "databases": {
+    "memory": {
+      "file": "restore-contra/memory.db",
+      "restored_at_utc": "2026-12-31T06:51:34.223843Z",
+      "started_at_utc": "2026-12-31T06:51:34.222447Z",
+      "duration_ms": 1.407,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    },
+    "aux": {
+      "file": "restore-contra/aux.db",
+      "restored_at_utc": "2026-12-31T06:51:34.224937Z",
+      "started_at_utc": "2026-12-31T06:51:34.224386Z",
+      "duration_ms": 0.555,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    }
+  },
+  "passed": true,
+  "published": true,
+  "target_dir": "/var/tmp/exp04-fix02-ft12po0i/drill-f2-contra/restore-contra"
+}
+
+
+======================================================================
+FAIL: test_cross_db_seq_error_then_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_cross_db_seq_error_then_direct_restore_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 250, in test_cross_db_seq_error_then_direct_restore_refused
+    self.assertEqual(proc.returncode, 18, proc.stdout + proc.stderr)
+AssertionError: 0 != 18 : {
+  "databases": {
+    "memory": {
+      "file": "restore-seq/memory.db",
+      "restored_at_utc": "2026-12-31T06:51:34.342703Z",
+      "started_at_utc": "2026-12-31T06:51:34.341443Z",
+      "duration_ms": 1.267,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    },
+    "aux": {
+      "file": "restore-seq/aux.db",
+      "restored_at_utc": "2026-12-31T06:51:34.344581Z",
+      "started_at_utc": "2026-12-31T06:51:34.343307Z",
+      "duration_ms": 1.28,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    }
+  },
+  "passed": true,
+  "published": true,
+  "target_dir": "/var/tmp/exp04-fix02-xbin_t90/drill-f2-seq/restore-seq"
+}
+
+
+======================================================================
+FAIL: test_join_timeout_fail_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_join_timeout_fail_manifest_direct_restore_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 311, in test_join_timeout_fail_manifest_direct_restore_refused
+    self.assertEqual(proc.returncode, 18, proc.stdout + proc.stderr)
+AssertionError: 0 != 18 : {
+  "databases": {
+    "memory": {
+      "file": "restore-hang/memory.db",
+      "restored_at_utc": "2026-12-31T06:51:35.062502Z",
+      "started_at_utc": "2026-12-31T06:51:35.061353Z",
+      "duration_ms": 1.16,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    },
+    "aux": {
+      "file": "restore-hang/aux.db",
+      "restored_at_utc": "2026-12-31T06:51:35.064449Z",
+      "started_at_utc": "2026-12-31T06:51:35.063116Z",
+      "duration_ms": 1.339,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    }
+  },
+  "passed": true,
+  "published": true,
+  "target_dir": "/var/tmp/exp04-fix02-u2fbvew5/out/drill-20261231t065134z-c1f01717/restore-hang"
+}
+
+
+======================================================================
+FAIL: test_restore_without_historical_restore_dir_succeeds (selftest_fix02_restore_drill.AdmissionTests.test_restore_without_historical_restore_dir_succeeds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 320, in test_restore_without_historical_restore_dir_succeeds
+    self.assertEqual(proc.returncode, 0, proc.stderr)
+AssertionError: 16 != 0 : [STRUCTURE_INVALID] 演练目录结构不完整，缺少子目录: restore/
+
+
+======================================================================
+FAIL: test_result_fail_concurrent_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_result_fail_concurrent_manifest_direct_restore_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 300, in test_result_fail_concurrent_manifest_direct_restore_refused
+    self.assertEqual(proc.returncode, 18, proc.stdout + proc.stderr)
+AssertionError: 0 != 18 : {
+  "databases": {
+    "memory": {
+      "file": "restore-cfail/memory.db",
+      "restored_at_utc": "2026-12-31T06:51:35.316537Z",
+      "started_at_utc": "2026-12-31T06:51:35.315215Z",
+      "duration_ms": 1.332,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    },
+    "aux": {
+      "file": "restore-cfail/aux.db",
+      "restored_at_utc": "2026-12-31T06:51:35.317627Z",
+      "started_at_utc": "2026-12-31T06:51:35.317055Z",
+      "duration_ms": 0.578,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    }
+  },
+  "passed": true,
+  "published": true,
+  "target_dir": "/var/tmp/exp04-fix02-zwm7j9oc/out/drill-20261231t065135z-30d66e1f/restore-cfail"
+}
+
+
+======================================================================
+FAIL: test_result_fail_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_result_fail_manifest_direct_restore_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 287, in test_result_fail_manifest_direct_restore_refused
+    self.assertEqual(proc.returncode, 18, proc.stdout + proc.stderr)
+AssertionError: 0 != 18 : {
+  "databases": {
+    "memory": {
+      "file": "restore-fail/memory.db",
+      "restored_at_utc": "2026-12-31T06:51:35.431522Z",
+      "started_at_utc": "2026-12-31T06:51:35.430259Z",
+      "duration_ms": 1.272,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    },
+    "aux": {
+      "file": "restore-fail/aux.db",
+      "restored_at_utc": "2026-12-31T06:51:35.433187Z",
+      "started_at_utc": "2026-12-31T06:51:35.432046Z",
+      "duration_ms": 1.147,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    }
+  },
+  "passed": true,
+  "published": true,
+  "target_dir": "/var/tmp/exp04-fix02-36hnv9zc/out/drill-20261231t065135z-bb75ae86/restore-fail"
+}
+
+
+======================================================================
+FAIL: test_stop_proof_contradiction_then_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_stop_proof_contradiction_then_direct_restore_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 262, in test_stop_proof_contradiction_then_direct_restore_refused
+    self.assertEqual(proc.returncode, 18, proc.stdout + proc.stderr)
+AssertionError: 0 != 18 : {
+  "databases": {
+    "memory": {
+      "file": "restore-stop/memory.db",
+      "restored_at_utc": "2026-12-31T06:51:35.546318Z",
+      "started_at_utc": "2026-12-31T06:51:35.545097Z",
+      "duration_ms": 1.231,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    },
+    "aux": {
+      "file": "restore-stop/aux.db",
+      "restored_at_utc": "2026-12-31T06:51:35.548150Z",
+      "started_at_utc": "2026-12-31T06:51:35.546934Z",
+      "duration_ms": 1.221,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    }
+  },
+  "passed": true,
+  "published": true,
+  "target_dir": "/var/tmp/exp04-fix02-0li56w06/drill-f2-stop/restore-stop"
+}
+
+
+======================================================================
+FAIL: test_verify_and_restore_share_admission_findings (selftest_fix02_restore_drill.AdmissionTests.test_verify_and_restore_share_admission_findings)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 341, in test_verify_and_restore_share_admission_findings
+    self.assertEqual(restored.returncode, 18, restored.stderr)
+AssertionError: 0 != 18 :
+
+======================================================================
+FAIL: test_marker_identity_or_token_mismatch_is_preserved (selftest_fix02_restore_drill.CleanupScopeTests.test_marker_identity_or_token_mismatch_is_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 427, in test_marker_identity_or_token_mismatch_is_preserved
+    self.assertEqual(reasons.get(wrong_token.name), "token-mismatch")
+AssertionError: None != 'token-mismatch'
+
+======================================================================
+FAIL: test_staging_with_extra_file_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_extra_file_is_preserved_and_reported)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 363, in test_staging_with_extra_file_is_preserved_and_reported
+    self.assertEqual(report["removed"], [])
+AssertionError: Lists differ: ['.restore-staging-be557442adb5', '.restore.lock'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'.restore-staging-be557442adb5'
+
+- ['.restore-staging-be557442adb5', '.restore.lock']
++ []
+
+======================================================================
+FAIL: test_staging_with_symlink_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_symlink_is_preserved_and_reported)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 402, in test_staging_with_symlink_is_preserved_and_reported
+    self.assertEqual(report["removed"], [])
+AssertionError: Lists differ: ['.restore-staging-ed787cdd3f24', '.restore.lock'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'.restore-staging-ed787cdd3f24'
+
+- ['.restore-staging-ed787cdd3f24', '.restore.lock']
++ []
+
+======================================================================
+FAIL: test_staging_with_unknown_subdir_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_unknown_subdir_is_preserved_and_reported)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 388, in test_staging_with_unknown_subdir_is_preserved_and_reported
+    self.assertEqual(report["removed"], [])
+AssertionError: Lists differ: ['.restore-staging-f970986c4bee', '.restore.lock'] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+'.restore-staging-f970986c4bee'
+
+- ['.restore-staging-f970986c4bee', '.restore.lock']
++ []
+
+======================================================================
+FAIL: test_concurrent_cleanup_during_restore_is_refused (selftest_fix02_restore_drill.MutexTests.test_concurrent_cleanup_during_restore_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 114, in test_concurrent_cleanup_during_restore_is_refused
+    stage = wait_for_staging(d)
+            ^^^^^^^^^^^^^^^^^^^
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 73, in wait_for_staging
+    raise AssertionError(f"等待临时恢复目录超时: {drill_dir}")
+AssertionError: 等待临时恢复目录超时: /var/tmp/exp04-fix02-3ppgwsg1/out/drill-20261231t065136z-5d9a492e
+
+======================================================================
+FAIL: test_restore_lock_contended_by_second_restore (selftest_fix02_restore_drill.MutexTests.test_restore_lock_contended_by_second_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 139, in test_restore_lock_contended_by_second_restore
+    wait_for_staging(d)
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 73, in wait_for_staging
+    raise AssertionError(f"等待临时恢复目录超时: {drill_dir}")
+AssertionError: 等待临时恢复目录超时: /var/tmp/exp04-fix02-60xgwutc/out/drill-20261231t065144z-60df8b9f
+
+======================================================================
+FAIL: test_first_db_corrupted_before_publish_aborts (selftest_fix02_restore_drill.PublishCheckTests.test_first_db_corrupted_before_publish_aborts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 215, in test_first_db_corrupted_before_publish_aborts
+    self.assertEqual(proc.returncode, 6, proc.stdout + proc.stderr)
+AssertionError: 0 != 6 : {
+  "databases": {
+    "memory": {
+      "file": "restore-badpub/memory.db",
+      "restored_at_utc": "2026-12-31T06:51:53.534330Z",
+      "started_at_utc": "2026-12-31T06:51:53.533375Z",
+      "duration_ms": 0.966,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    },
+    "aux": {
+      "file": "restore-badpub/aux.db",
+      "restored_at_utc": "2026-12-31T06:51:53.535900Z",
+      "started_at_utc": "2026-12-31T06:51:53.534951Z",
+      "duration_ms": 0.953,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    }
+  },
+  "passed": true,
+  "published": true,
+  "target_dir": "/var/tmp/exp04-fix02-ec4scdbn/out/drill-20261231t065153z-bb11627d/restore-badpub"
+}
+
+
+======================================================================
+FAIL: test_first_db_missing_before_publish_aborts (selftest_fix02_restore_drill.PublishCheckTests.test_first_db_missing_before_publish_aborts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 197, in test_first_db_missing_before_publish_aborts
+    self.assertNotEqual(proc.returncode, 0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_staging_vanishes_before_publish_is_not_recreated (selftest_fix02_restore_drill.PublishCheckTests.test_staging_vanishes_before_publish_is_not_recreated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/archil/workspace/project/before/experiments/exp04_restore_drill/selftest_fix02_restore_drill.py", line 226, in test_staging_vanishes_before_publish_is_not_recreated
+    self.assertEqual(proc.returncode, 22, proc.stdout + proc.stderr)
+AssertionError: 0 != 22 : {
+  "databases": {
+    "memory": {
+      "file": "restore-vanish/memory.db",
+      "restored_at_utc": "2026-12-31T06:51:53.759007Z",
+      "started_at_utc": "2026-12-31T06:51:53.757795Z",
+      "duration_ms": 1.221,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    },
+    "aux": {
+      "file": "restore-vanish/aux.db",
+      "restored_at_utc": "2026-12-31T06:51:53.760189Z",
+      "started_at_utc": "2026-12-31T06:51:53.759620Z",
+      "duration_ms": 0.574,
+      "passed": true,
+      "checks": {
+        "readable_sqlite_file": true,
+        "integrity_check_ok": true,
+        "file_sha256_match": true,
+        "logical_digest_match": true,
+        "logical_row_counts_match": true,
+        "logical_total_rows_match": true,
+        "user_version_match": true,
+        "schema_tag_match": true
+      }
+    }
+  },
+  "passed": true,
+  "published": true,
+  "target_dir": "/var/tmp/exp04-fix02-rc2hf4a5/out/drill-20261231t065153z-e2fdb7d5/restore-vanish"
+}
+
+
+----------------------------------------------------------------------
+Ran 21 tests in 19.679s
+
+FAILED (failures=17, errors=2)
