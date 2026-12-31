@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from .agent_catalog import (
+    load_json,
     load_registry,
     load_task,
+    parse_registry,
     render_json,
     render_table,
     select_candidates,
 )
+from .hints import enrich_selection, portfolio_summary
 
 DEFAULT_REGISTRY = Path(__file__).resolve().parent / "samples" / "registry.json"
 DEFAULT_TASK = Path(__file__).resolve().parent / "samples" / "task.json"
@@ -38,15 +42,35 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--output-json", default=None, help="将调度器 JSON 写入文件")
     parser.add_argument("--output-table", default=None, help="将选择表写入文件")
+    parser.add_argument(
+        "--enrich-hints",
+        action="store_true",
+        help="在调度器 JSON 的淘汰项中附加可行动提示（hints）；不改变判定与排序",
+    )
+    parser.add_argument(
+        "--portfolio",
+        action="store_true",
+        help="输出整份注册清单的只读汇总（平台/能力/额度分布），不产出选择结果",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.portfolio:
+            # 单一读取 + 完整校验：load_json 一次，parse_registry 用同一份 raw 做完整 schema
+            # 校验；校验通过后才生成汇总，绝不输出伪造的空统计。
+            registry_raw = load_json(args.registry, "registry")
+            parse_registry(registry_raw)
+            result = portfolio_summary(registry_raw)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
         registry = load_registry(args.registry)
         task = load_task(args.task)
         result = select_candidates(registry, task)
+        if args.enrich_hints:
+            result = enrich_selection(result)
     except (ValueError, OverflowError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
