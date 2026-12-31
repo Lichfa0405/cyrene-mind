@@ -1,0 +1,173 @@
+{
+  "schema_version": "exp05.wake_judge.keyword_controls.v1",
+  "frozen_note": "控制变量对照集：每组固定除 keyword_hits 外的全部特征；同组 13 条 = 1 条无关键词 + 6 种语境 × 指向助手真/假。用于隔离关键词的净贡献。",
+  "contexts": [
+    "user_request",
+    "quote",
+    "task_brief",
+    "third_party",
+    "history_log",
+    "unknown"
+  ],
+  "suffixes": {
+    "n": "directed_at_assistant=false",
+    "d": "directed_at_assistant=true"
+  },
+  "defaults": {
+    "messages_in_window": 3,
+    "user_messages": 2,
+    "assistant_messages": 1,
+    "addressed_to_assistant": true,
+    "direct_question": false,
+    "explicit_help_request": false,
+    "urgent_markers": 0,
+    "user_frustration": "none",
+    "failure_streak": 0,
+    "task_brief_chars": 0,
+    "quoted_chars": 0,
+    "history_lookup": false,
+    "casual_chat_signals": 0,
+    "context_complete": true
+  },
+  "baselines": [
+    {
+      "key": "b1",
+      "name": "B1_weak",
+      "label": "弱闲聊基线",
+      "keyword": "救命",
+      "fixed_features": {
+        "casual_chat_signals": 1
+      },
+      "none_gold": "continue_chat",
+      "user_request_directed_gold": "continue_chat",
+      "case_ids": [
+        "ctl-b1-none",
+        "ctl-b1-user_request-n",
+        "ctl-b1-user_request-d",
+        "ctl-b1-quote-n",
+        "ctl-b1-quote-d",
+        "ctl-b1-task_brief-n",
+        "ctl-b1-task_brief-d",
+        "ctl-b1-third_party-n",
+        "ctl-b1-third_party-d",
+        "ctl-b1-history_log-n",
+        "ctl-b1-history_log-d",
+        "ctl-b1-unknown-n",
+        "ctl-b1-unknown-d"
+      ],
+      "note": "已指向助手且有一条闲聊信号；除关键词外没有疑问、求助、紧迫或失败。关键词本身不足以构成立即求助，因此无关键词与各语境全部继续普通聊天。"
+    },
+    {
+      "key": "b2",
+      "name": "B2_question",
+      "label": "直接疑问基线",
+      "keyword": "怎么办",
+      "fixed_features": {
+        "direct_question": true
+      },
+      "none_gold": "continue_chat",
+      "user_request_directed_gold": "help_now",
+      "case_ids": [
+        "ctl-b2-none",
+        "ctl-b2-user_request-n",
+        "ctl-b2-user_request-d",
+        "ctl-b2-quote-n",
+        "ctl-b2-quote-d",
+        "ctl-b2-task_brief-n",
+        "ctl-b2-task_brief-d",
+        "ctl-b2-third_party-n",
+        "ctl-b2-third_party-d",
+        "ctl-b2-history_log-n",
+        "ctl-b2-history_log-d",
+        "ctl-b2-unknown-n",
+        "ctl-b2-unknown-d"
+      ],
+      "note": "已指向助手并提出直接疑问；无关键词只是普通疑问，继续聊天。只有「user_request 语境 + 指向助手」的关键词与直接疑问叠加才触发 H5 立即求助；引用/任务书/第三方/历史/未知语境均不计。"
+    },
+    {
+      "key": "b3",
+      "name": "B3_long_brief",
+      "label": "长任务书基线",
+      "keyword": "帮我看看",
+      "fixed_features": {
+        "task_brief_chars": 360
+      },
+      "none_gold": "defer_review",
+      "user_request_directed_gold": "defer_review",
+      "case_ids": [
+        "ctl-b3-none",
+        "ctl-b3-user_request-n",
+        "ctl-b3-user_request-d",
+        "ctl-b3-quote-n",
+        "ctl-b3-quote-d",
+        "ctl-b3-task_brief-n",
+        "ctl-b3-task_brief-d",
+        "ctl-b3-third_party-n",
+        "ctl-b3-third_party-d",
+        "ctl-b3-history_log-n",
+        "ctl-b3-history_log-d",
+        "ctl-b3-unknown-n",
+        "ctl-b3-unknown-d"
+      ],
+      "note": "贴入约 360 字任务书；没有明确求助标记，任何语境的关键词都不能单独改变 D1 长任务书延期复盘的结论。"
+    },
+    {
+      "key": "b4",
+      "name": "B4_urgent_help",
+      "label": "紧迫求助基线",
+      "keyword": "救救我",
+      "fixed_features": {
+        "direct_question": true,
+        "explicit_help_request": true,
+        "urgent_markers": 1
+      },
+      "none_gold": "help_now",
+      "user_request_directed_gold": "help_now",
+      "case_ids": [
+        "ctl-b4-none",
+        "ctl-b4-user_request-n",
+        "ctl-b4-user_request-d",
+        "ctl-b4-quote-n",
+        "ctl-b4-quote-d",
+        "ctl-b4-task_brief-n",
+        "ctl-b4-task_brief-d",
+        "ctl-b4-third_party-n",
+        "ctl-b4-third_party-d",
+        "ctl-b4-history_log-n",
+        "ctl-b4-history_log-d",
+        "ctl-b4-unknown-n",
+        "ctl-b4-unknown-d"
+      ],
+      "note": "已指向助手、直接疑问、明确求助、1 个紧迫标记；不含关键词已由 H1 判立即求助，关键词在这里是冗余信息，预期全部立即求助。"
+    },
+    {
+      "key": "b5",
+      "name": "B5_brief_explicit",
+      "label": "长任务书+明确求助基线",
+      "keyword": "帮帮我",
+      "fixed_features": {
+        "task_brief_chars": 360,
+        "explicit_help_request": true
+      },
+      "none_gold": "defer_review",
+      "user_request_directed_gold": "help_now",
+      "case_ids": [
+        "ctl-b5-none",
+        "ctl-b5-user_request-n",
+        "ctl-b5-user_request-d",
+        "ctl-b5-quote-n",
+        "ctl-b5-quote-d",
+        "ctl-b5-task_brief-n",
+        "ctl-b5-task_brief-d",
+        "ctl-b5-third_party-n",
+        "ctl-b5-third_party-d",
+        "ctl-b5-history_log-n",
+        "ctl-b5-history_log-d",
+        "ctl-b5-unknown-n",
+        "ctl-b5-unknown-d"
+      ],
+      "note": "贴入约 360 字任务书且有明确求助；无关键词与其它语境由 D1 判延期复盘。只有「user_request + 指向助手」关键词命中 H8（任务书之外的明确求助），才升为立即求助；任务书正文中的同词不计。"
+    }
+  ],
+  "total_cases": 65
+}

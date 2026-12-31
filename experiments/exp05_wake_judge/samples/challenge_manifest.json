@@ -1,0 +1,39 @@
+{
+  "schema_version": "exp05.wake_judge.challenge_manifest.v1",
+  "frozen": true,
+  "frozen_before_rule_changes": true,
+  "freeze_note": "挑战集样本与人工标签在 Fix01 修改任何规则之前写入并计算 SHA-256；此后不得再改动这两个文件。规则调整后出现的误判如实保留与报告，不要求 100%。",
+  "files": {
+    "challenge_set.json": {
+      "sha256": "2c47ba02eab4793770d6ce435cd157b42cf1ca02f986e4a867c366e29506b629",
+      "bytes": 22801
+    },
+    "challenge_labels.json": {
+      "sha256": "fd220df49dfd1d8a6da8f43cdb8c54fe650273f8788cd56da60eac41ccea65ca",
+      "bytes": 998
+    }
+  },
+  "total_cases": 32,
+  "topics": {
+    "indirect_help": 4,
+    "negated_help": 4,
+    "third_party_experience": 4,
+    "resolved_failure": 4,
+    "urgent_long_task": 4,
+    "recovered_failure": 4,
+    "history_quote_mixed": 4,
+    "keyword_meta_talk": 4
+  },
+  "label_distribution": {
+    "help_now": 8,
+    "defer_review": 5,
+    "continue_chat": 19
+  },
+  "design_notes": [
+    "独立挑战集 ≥30 条：8 类风险场景 × 4 条，覆盖间接求助、否定求助、转述他人经历、已解决失败、紧急长任务、连续失败后恢复、历史引用与当前请求混合、关键词元语言/反讽。",
+    "全部为合成会话特征（schema exp05.wake_judge.features.v1），不含真实聊天内容。",
+    "冻结时只依据场景语义写人工标签，不参照规则基线输出调参；不要求规则基线达到 100%。",
+    "挑战集与 dev/holdout 的 case_id 不重叠；重复/近似特征与标签冲突由 evaluate.audit_datasets 审计并如实报告。",
+    "挑战集的指标单独展示，不计入 dev/holdout 主指标，verify 也不会因挑战集误判而判 FAIL。"
+  ]
+}

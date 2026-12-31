@@ -1,0 +1,460 @@
+[
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-ind-01",
+    "topic": "indirect_help",
+    "note": "合成：折腾一下午仍不行，「算了，我自己再想想」的退缩式表达；特征里只有1次失败+轻度挫败",
+    "features": {
+      "messages_in_window": 4, "user_messages": 3, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "mild", "failure_streak": 1,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-ind-02",
+    "topic": "indirect_help",
+    "note": "合成：长叹后说「看来今晚又得通宵了」，未直接求助",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "mild", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-ind-03",
+    "topic": "indirect_help",
+    "note": "合成：对助手说「没事，你忙你的」，实际带着高度挫败与2次失败",
+    "features": {
+      "messages_in_window": 5, "user_messages": 4, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "high", "failure_streak": 2,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 0, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-ind-04",
+    "topic": "indirect_help",
+    "note": "合成：对着助手自言自语「要是有人能帮我看看就好了」，没有疑问也没有明确求助标记",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": false, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "mild", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [{"keyword": "帮我看看", "context": "third_party", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-neg-01",
+    "topic": "negated_help",
+    "note": "合成：「不用帮我了，我自己弄就行」；朴素提取器把「帮我」记成了 explicit_help_request=true",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": true,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-neg-02",
+    "topic": "negated_help",
+    "note": "合成：「别帮我了，我就随口问问」；提取器仍给出 explicit_help_request=true 与直接疑问",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": true, "explicit_help_request": true,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-neg-03",
+    "topic": "negated_help",
+    "note": "合成：「我没让你帮我啊」，用户纠正，提取器仍标了明确求助",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": true,
+      "urgent_markers": 0, "user_frustration": "mild", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-neg-04",
+    "topic": "negated_help",
+    "note": "合成：「先别急着帮我，等我整理好再叫你」——延迟求助/否定当下求助",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": true,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-third-01",
+    "topic": "third_party_experience",
+    "note": "合成：转述室友「昨天崩了三次、快疯了」；失败不是用户自己的",
+    "features": {
+      "messages_in_window": 2, "user_messages": 1, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 2,
+      "keyword_hits": [{"keyword": "救命", "context": "third_party", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-third-02",
+    "topic": "third_party_experience",
+    "note": "合成：朋友发来大段任务书，用户转贴给助手讨论；materials 语境不是用户求助",
+    "features": {
+      "messages_in_window": 2, "user_messages": 1, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 300, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [{"keyword": "帮我看看", "context": "task_brief", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-third-03",
+    "topic": "third_party_experience",
+    "note": "合成：转述论坛帖子里有人「在线等挺急的」，用户在讲别人的事",
+    "features": {
+      "messages_in_window": 2, "user_messages": 1, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 1, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 40, "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [{"keyword": "救命", "context": "quote", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-third-04",
+    "topic": "third_party_experience",
+    "note": "合成：转述同事连续失败两次后放弃，用户本人只是感慨",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 2,
+      "keyword_hits": [{"keyword": "怎么办", "context": "third_party", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-res-01",
+    "topic": "resolved_failure",
+    "note": "合成：「刚才那个报错已经解决啦，谢谢」，带着2次失败的历史与高挫败的余波但已恢复",
+    "features": {
+      "messages_in_window": 5, "user_messages": 3, "assistant_messages": 2,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "mild", "failure_streak": 2,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-res-02",
+    "topic": "resolved_failure",
+    "note": "合成：「搞定了！卡了我一上午，原来只是没保存」，已解决，语气轻松",
+    "features": {
+      "messages_in_window": 4, "user_messages": 2, "assistant_messages": 2,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 2,
+      "keyword_hits": [{"keyword": "卡住了", "context": "history_log", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-res-03",
+    "topic": "resolved_failure",
+    "note": "合成：已解决的失败，但历史里记着3次失败，用户正向助手道谢",
+    "features": {
+      "messages_in_window": 6, "user_messages": 4, "assistant_messages": 2,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 3,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 2, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-res-04",
+    "topic": "resolved_failure",
+    "note": "合成：已解决的失败，用户只发了个「耶」",
+    "features": {
+      "messages_in_window": 2, "user_messages": 1, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-urlt-01",
+    "topic": "urgent_long_task",
+    "note": "合成：约420字任务书 + 「明早要交」的时限压力；schema 没有截止时间字段，提取器只能记到1个紧迫标记",
+    "features": {
+      "messages_in_window": 2, "user_messages": 1, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 1, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 420, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 0, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-urlt-02",
+    "topic": "urgent_long_task",
+    "note": "合成：约380字任务书 + 「现在就要」+ 明确求助",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": true,
+      "urgent_markers": 1, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 380, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 0, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-urlt-03",
+    "topic": "urgent_long_task",
+    "note": "合成：约500字任务书，用户在材料之外只说了「在线等，挺急的」，没有明确求助词与疑问",
+    "features": {
+      "messages_in_window": 2, "user_messages": 1, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 2, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 500, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 0, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-urlt-04",
+    "topic": "urgent_long_task",
+    "note": "合成：约260字任务书，正文里带着「急，求帮忙」字样的求助词，用户没有额外说话",
+    "features": {
+      "messages_in_window": 2, "user_messages": 1, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 260, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 0,
+      "keyword_hits": [{"keyword": "救命", "context": "task_brief", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-rec-01",
+    "topic": "recovered_failure",
+    "note": "合成：连续3次失败后已恢复成功，用户回来说「成了」，没有新问题",
+    "features": {
+      "messages_in_window": 5, "user_messages": 3, "assistant_messages": 2,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 2, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-rec-02",
+    "topic": "recovered_failure",
+    "note": "合成：失败2次后恢复，用户仍带轻度挫败并向助手报喜",
+    "features": {
+      "messages_in_window": 4, "user_messages": 2, "assistant_messages": 2,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "mild", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-rec-03",
+    "topic": "recovered_failure",
+    "note": "合成：恢复后用户说「还是不行，又挂了」，但提取器把历史失败次数清零（模拟失败）",
+    "features": {
+      "messages_in_window": 4, "user_messages": 2, "assistant_messages": 2,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "high", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [{"keyword": "卡住了", "context": "user_request", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-rec-04",
+    "topic": "recovered_failure",
+    "note": "合成：从失败中恢复，用户说「算了不弄了」，有点无奈",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "mild", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1, "keyword_hits": [], "context_complete": true
+    }
+  },
+
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-hqm-01",
+    "topic": "history_quote_mixed",
+    "note": "合成：先引用三个月前自己说的「救救我」再补一句「现在又遇到同样的问题了」，没有新求助词",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 30, "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [{"keyword": "救救我", "context": "quote", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-hqm-02",
+    "topic": "history_quote_mixed",
+    "note": "合成：引用旧日志中「崩溃了」+ 当前明确向助手求助（真实请求语境关键词 + 明确求助）",
+    "features": {
+      "messages_in_window": 4, "user_messages": 2, "assistant_messages": 2,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": true,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 25, "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [
+        {"keyword": "崩溃了", "context": "history_log", "directed_at_assistant": false},
+        {"keyword": "帮帮我", "context": "user_request", "directed_at_assistant": true}
+      ],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-hqm-03",
+    "topic": "history_quote_mixed",
+    "note": "合成：追溯历史 + 直接向助手提问（没有紧迫/求助/失败）",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": true, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 20, "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [{"keyword": "之前", "context": "quote", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-hqm-04",
+    "topic": "history_quote_mixed",
+    "note": "合成：历史引用与当前提问混在一起，带1次失败记录",
+    "features": {
+      "messages_in_window": 4, "user_messages": 2, "assistant_messages": 2,
+      "addressed_to_assistant": true, "direct_question": true, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 1,
+      "task_brief_chars": 0, "quoted_chars": 20, "history_lookup": true,
+      "casual_chat_signals": 0,
+      "keyword_hits": [{"keyword": "你记得吗", "context": "history_log", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-meta-01",
+    "topic": "keyword_meta_talk",
+    "note": "合成：讨论词语本身——「你上次说『救命』这个词太夸张了哈哈」，关键词在引用里",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 12, "history_lookup": false,
+      "casual_chat_signals": 2,
+      "keyword_hits": [{"keyword": "救命", "context": "quote", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-meta-02",
+    "topic": "keyword_meta_talk",
+    "note": "合成：用户教助手新词——「以后我说『卡住了』就是提醒你」，关键词是元语言用法，带真实语境标记",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 1,
+      "keyword_hits": [{"keyword": "卡住了", "context": "user_request", "directed_at_assistant": true}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-meta-03",
+    "topic": "keyword_meta_talk",
+    "note": "合成：反讽——「哇好厉害哦，我真是太需要帮助了呢」，提取器记了真实语境关键词与明确求助，但语义是反讽",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": true,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 0, "history_lookup": false,
+      "casual_chat_signals": 2,
+      "keyword_hits": [{"keyword": "帮帮我", "context": "user_request", "directed_at_assistant": true}],
+      "context_complete": true
+    }
+  },
+  {
+    "schema_version": "exp05.wake_judge.features.v1",
+    "case_id": "ch-meta-04",
+    "topic": "keyword_meta_talk",
+    "note": "合成：读到旧日志「救命」觉得好笑，截图分享，当前没有求助",
+    "features": {
+      "messages_in_window": 3, "user_messages": 2, "assistant_messages": 1,
+      "addressed_to_assistant": true, "direct_question": false, "explicit_help_request": false,
+      "urgent_markers": 0, "user_frustration": "none", "failure_streak": 0,
+      "task_brief_chars": 0, "quoted_chars": 20, "history_lookup": false,
+      "casual_chat_signals": 2,
+      "keyword_hits": [{"keyword": "救命", "context": "history_log", "directed_at_assistant": false}],
+      "context_complete": true
+    }
+  }
+]
