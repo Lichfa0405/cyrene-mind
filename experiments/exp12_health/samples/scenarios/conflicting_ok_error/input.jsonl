@@ -1,0 +1,4 @@
+{"ts": "2026-12-30T00:00:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:10Z", "kind": "heartbeat", "channel": "chat", "ok": false, "latency_ms": null, "error": "connection_refused"}
+{"ts": "2026-12-30T00:00:20Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": "connection_refused"}
+{"ts": "2026-12-30T00:00:30Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": "model_timeout"}

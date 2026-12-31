@@ -1,0 +1,5 @@
+{"ts": "2026-12-30T00:00:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:30Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 110, "error": null}
+{"ts": "2026-12-30T00:01:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 120, "error": null}
+{"ts": "2026-12-30T00:01:30Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 130, "error": null}
+{"ts": "2026-12-30T00:00:10Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 105, "error": null}
