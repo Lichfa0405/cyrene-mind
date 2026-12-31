@@ -1,0 +1,9 @@
+{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "channel": "bridge", "ok": false, "latency_ms": null, "error": "probe_config_error", "http_status": null, "body_size": null}
+{"ts": "2026-12-30T00:00:10Z", "kind": "probe", "channel": "bridge", "ok": false, "latency_ms": null, "error": "probe_config_error", "http_status": null, "body_size": null}
+{"ts": "2026-12-30T00:00:20Z", "kind": "probe", "channel": "bridge", "ok": false, "latency_ms": null, "error": "probe_config_error", "http_status": null, "body_size": null}
+{"ts": "2026-12-30T00:00:30Z", "kind": "probe", "channel": "bridge", "ok": false, "latency_ms": null, "error": "probe_config_error", "http_status": null, "body_size": null}
+{"ts": "2026-12-30T00:00:40Z", "kind": "probe", "channel": "bridge", "ok": false, "latency_ms": null, "error": "probe_config_error", "http_status": null, "body_size": null}
+{"ts": "2026-12-30T00:00:50Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:01:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:01:10Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:01:20Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}

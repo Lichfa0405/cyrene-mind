@@ -1,0 +1,5 @@
+{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": null, "error": null, "http_status": 200, "body_size": 0}
+{"ts": "2026-12-30T00:00:10Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": null, "error": null, "http_status": 200, "body_size": 0}
+{"ts": "2026-12-30T00:00:20Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": null, "error": null, "http_status": 200, "body_size": 0}
+{"ts": "2026-12-30T00:00:30Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": null, "error": null, "http_status": 200, "body_size": 0}
+{"ts": "2026-12-30T00:00:40Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": null, "error": null, "http_status": 200, "body_size": 0}
