@@ -1,0 +1,534 @@
+[
+  {
+    "note": "启动耗时为本机替身实测，不代表真实执行器",
+    "observed": {
+      "ack_state": "succeeded",
+      "end_to_end_ms": 4.402,
+      "final_state": "succeeded",
+      "ready_ms": 0.001,
+      "settle_ms": 1.071,
+      "submit_ms": 3.331
+    },
+    "ok": true,
+    "scenario": "startup",
+    "transport": "http-stub"
+  },
+  {
+    "note": "",
+    "observed": {
+      "exit_code": 0,
+      "final_state": "succeeded",
+      "output": "stub-ok",
+      "result_known": true,
+      "settle_ms": 0.822
+    },
+    "ok": true,
+    "scenario": "output",
+    "transport": "http-stub"
+  },
+  {
+    "note": "进度只到状态级（RUNNING），无细粒度百分比",
+    "observed": {
+      "progress_field": "",
+      "running_observable": true,
+      "state_after_cancel": "cancelled"
+    },
+    "ok": true,
+    "scenario": "progress",
+    "transport": "http-stub"
+  },
+  {
+    "note": "结果未知时禁止自动重派；取消后仍无法确认外部已停",
+    "observed": {
+      "ack_state": "unknown",
+      "auto_reexecution_observed": true,
+      "cancel_detail": "cancel_requested_unconfirmed",
+      "cancel_state": "unknown",
+      "exec_count_after_cancel": 3,
+      "exec_count_after_submit": 3,
+      "exec_count_before": 2,
+      "result_known": false,
+      "result_known_after_cancel": false,
+      "state": "unknown"
+    },
+    "ok": true,
+    "scenario": "lost_contact",
+    "transport": "http-stub"
+  },
+  {
+    "note": "提交前过期拒收；运行中越过截止 → TIMED_OUT 并回收子进程",
+    "observed": {
+      "overdue_accepted": false,
+      "overdue_reason": "deadline_already_passed",
+      "running_deadline_accepted": true,
+      "running_detail": "deadline exceeded while running",
+      "running_final_state": "timed_out"
+    },
+    "ok": true,
+    "scenario": "timeout",
+    "transport": "http-stub"
+  },
+  {
+    "note": "",
+    "observed": {
+      "result_known": true,
+      "result_state": "cancelled",
+      "state_after": "cancelled",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "cancel",
+    "transport": "http-stub"
+  },
+  {
+    "note": "同键同身份第二次提交返回同一条记录、不新建、不重执行",
+    "observed": {
+      "exec_count_after": 4,
+      "exec_count_before": 4,
+      "first_duplicate": false,
+      "first_job_id": "s-dup-1",
+      "no_reexecution": true,
+      "second_duplicate": true,
+      "second_job_id": "s-dup-1"
+    },
+    "ok": true,
+    "scenario": "duplicate_submit",
+    "transport": "http-stub"
+  },
+  {
+    "note": "相同幂等键但项目/任务/载荷不同必须拒绝",
+    "observed": {
+      "conflict_rejected": true,
+      "first_accepted": true
+    },
+    "ok": true,
+    "scenario": "identity_conflict",
+    "transport": "http-stub"
+  },
+  {
+    "note": "迟到结果为模拟注入（子进程侧绑定 job_id+attempt）；结果未知期间不得自动重派",
+    "observed": {
+      "injection": {
+        "applied": true,
+        "reason": "complete_late",
+        "state": "succeeded"
+      },
+      "late_injection_is_simulated": true,
+      "result_known_after": true,
+      "state_after": "succeeded",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "late_result",
+    "transport": "http-stub"
+  },
+  {
+    "note": "取消是终态，迟到结果不得改写（模拟注入）",
+    "observed": {
+      "injection": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "cancelled"
+      },
+      "state_after_cancel": "cancelled",
+      "state_after_late": "cancelled"
+    },
+    "ok": true,
+    "scenario": "late_after_cancel",
+    "transport": "http-stub"
+  },
+  {
+    "note": "失败是终态，迟到结果不得改写（模拟注入）",
+    "observed": {
+      "injection": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "failed"
+      },
+      "state_after_fail": "failed",
+      "state_after_late": "failed"
+    },
+    "ok": true,
+    "scenario": "late_after_fail",
+    "transport": "http-stub"
+  },
+  {
+    "note": "超时后未轮询就收到结果仍是 TIMED_OUT（模拟注入）；终态不可改写",
+    "observed": {
+      "injection": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "timed_out"
+      },
+      "result_known": true,
+      "result_state": "timed_out",
+      "state_after_timeout": "timed_out"
+    },
+    "ok": true,
+    "scenario": "late_after_timeout",
+    "transport": "http-stub"
+  },
+  {
+    "note": "UNKNOWN 不可被同 attempt 新键覆盖；合法新 attempt 才能显式重派",
+    "observed": {
+      "first_state": "unknown",
+      "legal_attempt_accepted": true,
+      "overwrite_rejected": true
+    },
+    "ok": true,
+    "scenario": "overwrite_unknown",
+    "transport": "http-stub"
+  },
+  {
+    "note": "旧尝试迟到结果不改写新尝试（模拟注入绑定 job_id+attempt）",
+    "observed": {
+      "current_injection": {
+        "applied": true,
+        "reason": "complete_late",
+        "state": "succeeded"
+      },
+      "stale_injection": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "running"
+      },
+      "state_after_stale": "running",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "late_injection_attempt_binding",
+    "transport": "http-stub"
+  },
+  {
+    "note": "子进程已退出时先结算真实结果（exit 0 → SUCCEEDED），保留退出码与输出",
+    "observed": {
+      "cancel_state": "succeeded",
+      "exit_code": 0,
+      "output": "stub-ok",
+      "result_state": "succeeded"
+    },
+    "ok": true,
+    "scenario": "child_cancel_after_exit",
+    "transport": "http-stub"
+  },
+  {
+    "note": "HTTP 替身无子进程，此项仅适用于子进程替身",
+    "observed": {
+      "applicable": false
+    },
+    "ok": true,
+    "scenario": "child_timeout_effective",
+    "transport": "http-stub"
+  },
+  {
+    "note": "迟到注入必须带正确 attempt；缺失/空白/错误编号均忽略",
+    "observed": {
+      "after_blank": "running",
+      "after_correct": "succeeded",
+      "after_missing": "running",
+      "after_wrong": "running",
+      "blank_attempt": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "running"
+      },
+      "correct_attempt": {
+        "applied": true,
+        "reason": "complete_late",
+        "state": "succeeded"
+      },
+      "missing_attempt": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "running"
+      },
+      "state_before": "running",
+      "wrong_attempt": {
+        "applied": false,
+        "reason": "ignored",
+        "state": "running"
+      }
+    },
+    "ok": true,
+    "scenario": "late_injection_requires_attempt",
+    "transport": "http-stub"
+  },
+  {
+    "note": "HTTP 替身无子进程，此项仅适用于子进程替身",
+    "observed": {
+      "applicable": false
+    },
+    "ok": true,
+    "scenario": "poll_delay_not_child_timeout",
+    "transport": "http-stub"
+  },
+  {
+    "note": "HTTP 替身无子进程，此项仅适用于子进程替身",
+    "observed": {
+      "applicable": false
+    },
+    "ok": true,
+    "scenario": "inject_checks_child_timeout",
+    "transport": "http-stub"
+  },
+  {
+    "note": "启动耗时为本机替身实测，不代表真实执行器",
+    "observed": {
+      "ack_state": "running",
+      "end_to_end_ms": 22.743,
+      "final_state": "succeeded",
+      "ready_ms": 0.003,
+      "settle_ms": 20.608,
+      "submit_ms": 2.135
+    },
+    "ok": true,
+    "scenario": "startup",
+    "transport": "child-stub"
+  },
+  {
+    "note": "",
+    "observed": {
+      "exit_code": 0,
+      "final_state": "succeeded",
+      "output": "child-ok",
+      "result_known": true,
+      "settle_ms": 20.557
+    },
+    "ok": true,
+    "scenario": "output",
+    "transport": "child-stub"
+  },
+  {
+    "note": "进度只到状态级（RUNNING），无细粒度百分比",
+    "observed": {
+      "progress_field": "spawned",
+      "running_observable": true,
+      "state_after_cancel": "cancelled"
+    },
+    "ok": true,
+    "scenario": "progress",
+    "transport": "child-stub"
+  },
+  {
+    "note": "结果未知时禁止自动重派；取消后仍无法确认外部已停",
+    "observed": {
+      "ack_state": "unknown",
+      "auto_reexecution_observed": false,
+      "cancel_detail": "cancel_requested_unconfirmed",
+      "cancel_state": "unknown",
+      "exec_count_after_cancel": 3,
+      "exec_count_after_submit": 3,
+      "exec_count_before": 3,
+      "result_known": false,
+      "result_known_after_cancel": false,
+      "state": "unknown"
+    },
+    "ok": true,
+    "scenario": "lost_contact",
+    "transport": "child-stub"
+  },
+  {
+    "note": "提交前过期拒收；运行中越过截止 → TIMED_OUT 并回收子进程",
+    "observed": {
+      "overdue_accepted": false,
+      "overdue_reason": "deadline_already_passed",
+      "running_deadline_accepted": true,
+      "running_detail": "deadline exceeded while running",
+      "running_final_state": "timed_out"
+    },
+    "ok": true,
+    "scenario": "timeout",
+    "transport": "child-stub"
+  },
+  {
+    "note": "",
+    "observed": {
+      "result_known": true,
+      "result_state": "cancelled",
+      "state_after": "cancelled",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "cancel",
+    "transport": "child-stub"
+  },
+  {
+    "note": "同键同身份第二次提交返回同一条记录、不新建、不重执行",
+    "observed": {
+      "exec_count_after": 6,
+      "exec_count_before": 6,
+      "first_duplicate": false,
+      "first_job_id": "s-dup-1",
+      "no_reexecution": true,
+      "second_duplicate": true,
+      "second_job_id": "s-dup-1"
+    },
+    "ok": true,
+    "scenario": "duplicate_submit",
+    "transport": "child-stub"
+  },
+  {
+    "note": "相同幂等键但项目/任务/载荷不同必须拒绝",
+    "observed": {
+      "conflict_rejected": true,
+      "first_accepted": true
+    },
+    "ok": true,
+    "scenario": "identity_conflict",
+    "transport": "child-stub"
+  },
+  {
+    "note": "迟到结果为模拟注入（子进程侧绑定 job_id+attempt）；结果未知期间不得自动重派",
+    "observed": {
+      "injection": {
+        "applied": true,
+        "reason": "applied",
+        "state": "succeeded"
+      },
+      "late_injection_is_simulated": true,
+      "result_known_after": true,
+      "state_after": "succeeded",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "late_result",
+    "transport": "child-stub"
+  },
+  {
+    "note": "取消是终态，迟到结果不得改写（模拟注入）",
+    "observed": {
+      "injection": {
+        "applied": false,
+        "reason": "terminal:cancelled",
+        "state": "cancelled"
+      },
+      "state_after_cancel": "cancelled",
+      "state_after_late": "cancelled"
+    },
+    "ok": true,
+    "scenario": "late_after_cancel",
+    "transport": "child-stub"
+  },
+  {
+    "note": "失败是终态，迟到结果不得改写（模拟注入）",
+    "observed": {
+      "injection": {
+        "applied": false,
+        "reason": "terminal:failed",
+        "state": "failed"
+      },
+      "state_after_fail": "failed",
+      "state_after_late": "failed"
+    },
+    "ok": true,
+    "scenario": "late_after_fail",
+    "transport": "child-stub"
+  },
+  {
+    "note": "超时后未轮询就收到结果仍是 TIMED_OUT（模拟注入）；终态不可改写",
+    "observed": {
+      "injection": {
+        "applied": false,
+        "reason": "terminal:timed_out",
+        "state": "timed_out"
+      },
+      "result_known": true,
+      "result_state": "timed_out",
+      "state_after_timeout": "timed_out"
+    },
+    "ok": true,
+    "scenario": "late_after_timeout",
+    "transport": "child-stub"
+  },
+  {
+    "note": "UNKNOWN 不可被同 attempt 新键覆盖；合法新 attempt 才能显式重派",
+    "observed": {
+      "first_state": "unknown",
+      "legal_attempt_accepted": true,
+      "overwrite_rejected": true
+    },
+    "ok": true,
+    "scenario": "overwrite_unknown",
+    "transport": "child-stub"
+  },
+  {
+    "note": "旧尝试迟到结果不改写新尝试（模拟注入绑定 job_id+attempt）",
+    "observed": {
+      "current_injection": {
+        "applied": true,
+        "reason": "applied",
+        "state": "succeeded"
+      },
+      "stale_injection": {
+        "applied": false,
+        "reason": "attempt_mismatch",
+        "state": "running"
+      },
+      "state_after_stale": "running",
+      "state_before": "running"
+    },
+    "ok": true,
+    "scenario": "late_injection_attempt_binding",
+    "transport": "child-stub"
+  },
+  {
+    "note": "子进程已退出时先结算真实结果（exit 0 → SUCCEEDED），保留退出码与输出",
+    "observed": {
+      "cancel_state": "succeeded",
+      "exit_code": 0,
+      "output": "child-ok",
+      "result_state": "succeeded"
+    },
+    "ok": true,
+    "scenario": "child_cancel_after_exit",
+    "transport": "child-stub"
+  },
+  {
+    "note": "child_timeout_s 真实生效：子进程运行超时被回收",
+    "observed": {
+      "detail": "child_timeout_s exceeded",
+      "final_state": "timed_out",
+      "reaped_count": 1
+    },
+    "ok": true,
+    "scenario": "child_timeout_effective",
+    "transport": "child-stub"
+  },
+  {
+    "note": "attempt 缺省守卫仅 HTTP 替身的 complete_late 存在；子进程侧已强制编号",
+    "observed": {
+      "applicable": false
+    },
+    "ok": true,
+    "scenario": "late_injection_requires_attempt",
+    "transport": "child-stub"
+  },
+  {
+    "note": "子进程在时限内退出后查询来晚，仍为 SUCCEEDED 且保留退出码",
+    "observed": {
+      "child_returncode": 0,
+      "child_timeout_s": 0.3,
+      "exit_code": 0,
+      "result_state": "succeeded",
+      "state": "succeeded"
+    },
+    "ok": true,
+    "scenario": "poll_delay_not_child_timeout",
+    "transport": "child-stub"
+  },
+  {
+    "note": "注入当前尝试的成功结果前先判 child_timeout_s：超时则拒绝并回收",
+    "observed": {
+      "injection": {
+        "applied": false,
+        "reason": "child_timeout",
+        "state": "timed_out"
+      },
+      "reaped_count": 1,
+      "state": "timed_out"
+    },
+    "ok": true,
+    "scenario": "inject_checks_child_timeout",
+    "transport": "child-stub"
+  }
+]
