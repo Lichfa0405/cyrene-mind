@@ -1,0 +1,26 @@
+test_claimed_writers_joined_but_write_activity_disagrees_refused (selftest_fix02_restore_drill.AdmissionTests.test_claimed_writers_joined_but_write_activity_disagrees_refused) ... ok
+test_cross_db_seq_error_then_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_cross_db_seq_error_then_direct_restore_refused) ... ok
+test_join_timeout_fail_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_join_timeout_fail_manifest_direct_restore_refused) ... ok
+test_restore_without_historical_restore_dir_succeeds (selftest_fix02_restore_drill.AdmissionTests.test_restore_without_historical_restore_dir_succeeds) ... ok
+test_result_fail_concurrent_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_result_fail_concurrent_manifest_direct_restore_refused) ... ok
+test_result_fail_manifest_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_result_fail_manifest_direct_restore_refused) ... ok
+test_stop_proof_contradiction_then_direct_restore_refused (selftest_fix02_restore_drill.AdmissionTests.test_stop_proof_contradiction_then_direct_restore_refused) ... ok
+test_verify_and_restore_share_admission_findings (selftest_fix02_restore_drill.AdmissionTests.test_verify_and_restore_share_admission_findings) ... ok
+test_marker_identity_or_token_mismatch_is_preserved (selftest_fix02_restore_drill.CleanupScopeTests.test_marker_identity_or_token_mismatch_is_preserved) ... ok
+test_staging_with_extra_file_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_extra_file_is_preserved_and_reported) ... ok
+test_staging_with_symlink_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_symlink_is_preserved_and_reported) ... ok
+test_staging_with_unknown_subdir_is_preserved_and_reported (selftest_fix02_restore_drill.CleanupScopeTests.test_staging_with_unknown_subdir_is_preserved_and_reported) ... ok
+test_concurrent_cleanup_during_restore_is_refused (selftest_fix02_restore_drill.MutexTests.test_concurrent_cleanup_during_restore_is_refused) ... ok
+test_killed_restore_then_cleanup_and_retry (selftest_fix02_restore_drill.MutexTests.test_killed_restore_then_cleanup_and_retry) ... ok
+test_restore_lock_contended_by_second_restore (selftest_fix02_restore_drill.MutexTests.test_restore_lock_contended_by_second_restore) ... ok
+test_two_simultaneous_restores_exactly_one_wins (selftest_fix02_restore_drill.MutexTests.test_two_simultaneous_restores_exactly_one_wins) ... ok
+test_normal_concurrent_snapshot_restore_succeeds (selftest_fix02_restore_drill.NormalRestoreTests.test_normal_concurrent_snapshot_restore_succeeds) ... ok
+test_normal_quiesced_snapshot_restore_succeeds (selftest_fix02_restore_drill.NormalRestoreTests.test_normal_quiesced_snapshot_restore_succeeds) ... ok
+test_first_db_corrupted_before_publish_aborts (selftest_fix02_restore_drill.PublishCheckTests.test_first_db_corrupted_before_publish_aborts) ... ok
+test_first_db_missing_before_publish_aborts (selftest_fix02_restore_drill.PublishCheckTests.test_first_db_missing_before_publish_aborts) ... ok
+test_staging_vanishes_before_publish_is_not_recreated (selftest_fix02_restore_drill.PublishCheckTests.test_staging_vanishes_before_publish_is_not_recreated) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 6.465s
+
+OK

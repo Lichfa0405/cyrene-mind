@@ -1,0 +1,39 @@
+test_cleanup_never_deletes_foreign_entries (selftest_fix01_restore_drill.AtomicityTests.test_cleanup_never_deletes_foreign_entries) ... ok
+test_competing_restore_processes_only_one_wins (selftest_fix01_restore_drill.AtomicityTests.test_competing_restore_processes_only_one_wins) ... ok
+test_corrupt_second_db_leaves_no_partial_target (selftest_fix01_restore_drill.AtomicityTests.test_corrupt_second_db_leaves_no_partial_target) ... ok
+test_crash_after_first_db_then_cleanup_then_retry (selftest_fix01_restore_drill.AtomicityTests.test_crash_after_first_db_then_cleanup_then_retry) ... ok
+test_db_version_changed_in_snapshot_is_detected (selftest_fix01_restore_drill.AtomicityTests.test_db_version_changed_in_snapshot_is_detected) ... ok
+test_disk_full_during_second_db_restore (selftest_fix01_restore_drill.AtomicityTests.test_disk_full_during_second_db_restore) ... ok
+test_missing_first_db_refused_without_partial_target (selftest_fix01_restore_drill.AtomicityTests.test_missing_first_db_refused_without_partial_target) ... ok
+test_missing_second_db_leaves_no_partial_target (selftest_fix01_restore_drill.AtomicityTests.test_missing_second_db_leaves_no_partial_target) ... ok
+test_second_restore_to_new_dir_keeps_existing_target (selftest_fix01_restore_drill.AtomicityTests.test_second_restore_to_new_dir_keeps_existing_target) ... ok
+test_valid_sqlite_but_content_modified_is_detected (selftest_fix01_restore_drill.AtomicityTests.test_valid_sqlite_but_content_modified_is_detected) ... ok
+test_concurrent_claiming_same_point_is_rejected (selftest_fix01_restore_drill.CrossDbTests.test_concurrent_claiming_same_point_is_rejected) ... ok
+test_different_seq_numbers_per_db_are_accepted (selftest_fix01_restore_drill.CrossDbTests.test_different_seq_numbers_per_db_are_accepted) ... ok
+test_join_timeout_prevents_same_point_claim (selftest_fix01_restore_drill.CrossDbTests.test_join_timeout_prevents_same_point_claim) ... ok
+test_per_database_seq_mismatch_is_rejected (selftest_fix01_restore_drill.CrossDbTests.test_per_database_seq_mismatch_is_rejected) ... ok
+test_quiesced_denying_same_point_is_rejected (selftest_fix01_restore_drill.CrossDbTests.test_quiesced_denying_same_point_is_rejected) ... ok
+test_quiesced_paused_seq_mismatch_is_rejected (selftest_fix01_restore_drill.CrossDbTests.test_quiesced_paused_seq_mismatch_is_rejected) ... ok
+test_seq_recomputed_from_actual_snapshot (selftest_fix01_restore_drill.CrossDbTests.test_seq_recomputed_from_actual_snapshot) ... ok
+test_stop_proof_incomplete_is_rejected (selftest_fix01_restore_drill.CrossDbTests.test_stop_proof_incomplete_is_rejected) ... ok
+test_writer_error_prevents_same_point_claim (selftest_fix01_restore_drill.CrossDbTests.test_writer_error_prevents_same_point_claim) ... ok
+test_database_set_invalid (selftest_fix01_restore_drill.ManifestValidationTests.test_database_set_invalid) ... ok
+test_drill_identity_invalid (selftest_fix01_restore_drill.ManifestValidationTests.test_drill_identity_invalid) ... ok
+test_manifest_absolute_path_rejected (selftest_fix01_restore_drill.ManifestValidationTests.test_manifest_absolute_path_rejected) ... ok
+test_manifest_corrupt_json (selftest_fix01_restore_drill.ManifestValidationTests.test_manifest_corrupt_json) ... ok
+test_manifest_missing_field (selftest_fix01_restore_drill.ManifestValidationTests.test_manifest_missing_field) ... ok
+test_manifest_path_escape_rejected (selftest_fix01_restore_drill.ManifestValidationTests.test_manifest_path_escape_rejected) ... ok
+test_manifest_type_error (selftest_fix01_restore_drill.ManifestValidationTests.test_manifest_type_error) ... ok
+test_manifest_version_missing_is_not_confused_with_db_version (selftest_fix01_restore_drill.ManifestValidationTests.test_manifest_version_missing_is_not_confused_with_db_version) ... ok
+test_manifest_version_unsupported (selftest_fix01_restore_drill.ManifestValidationTests.test_manifest_version_unsupported) ... ok
+test_restore_target_name_cannot_be_hidden_or_nested (selftest_fix01_restore_drill.ManifestValidationTests.test_restore_target_name_cannot_be_hidden_or_nested) ... ok
+test_structure_invalid_missing_restore_dir (selftest_fix01_restore_drill.ManifestValidationTests.test_structure_invalid_missing_restore_dir) ... ok
+test_symlink_snapshot_rejected (selftest_fix01_restore_drill.ManifestValidationTests.test_symlink_snapshot_rejected) ... ok
+test_synthetic_db_flag_invalid (selftest_fix01_restore_drill.ManifestValidationTests.test_synthetic_db_flag_invalid) ... ok
+test_synthetic_flag_invalid (selftest_fix01_restore_drill.ManifestValidationTests.test_synthetic_flag_invalid) ... ok
+test_tool_mismatch (selftest_fix01_restore_drill.ManifestValidationTests.test_tool_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 5.721s
+
+OK
