@@ -3,15 +3,17 @@
 运行：
     python experiments/exp12_health/samples/build_samples.py
 输出：samples/scenarios/<name>/input.jsonl 与 case.json
+
+Fix01 追加了独立恢复、事件顺序、输入合法性、通知一致性的反例场景。
 """
 
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-BASE = datetime(2026, 12, 30, 0, 0, 0, tzinfo=timezone.utc)
+BASE = datetime(2026, 12, 30, 0, 0, 0, tzinfo=UTC)
 OUT = Path(__file__).resolve().parent / "scenarios"
 
 
@@ -60,19 +62,22 @@ def queue(offset: int, depth: int, paused: bool = False) -> dict:
     }
 
 
-def write(name: str, records: list, now: int | None = None, options: dict | None = None) -> None:
+def write(
+    name: str,
+    records: list,
+    now: int | None = None,
+    options: dict | None = None,
+    raw_lines: list[str] | None = None,
+) -> None:
     """now=None 时取「最后一条样本 + 30 秒」作为评估时刻，避免样例被误判为心跳过期。"""
 
     if now is None:
-        offsets = []
-        for record in records:
-            raw = record["ts"].replace("Z", "+00:00")
-            offsets.append(datetime.fromisoformat(raw))
-        now = int((max(offsets) - BASE).total_seconds()) + 30
-
+        stamps = [datetime.fromisoformat(r["ts"].replace("Z", "+00:00")) for r in records]
+        now = int((max(stamps) - BASE).total_seconds()) + 30
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(r, ensure_ascii=False) for r in records]
+    lines.extend(raw_lines or [])
     (folder / "input.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
     case = {"now": ts(now), "options": options or {}}
     (folder / "case.json").write_text(json.dumps(case, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -102,10 +107,7 @@ def main() -> None:
     )
 
     # 3) 全失败：失败率 1.0，分位数 unknown
-    write(
-        "all_failed",
-        [hb(o, ok=False, latency=None, error="connection_refused") for o in (0, 10, 20, 30, 40, 50)],
-    )
+    write("all_failed", [hb(o, ok=False, latency=None, error="connection_refused") for o in range(0, 60, 10)])
 
     # 4) 过期心跳：最后心跳远早于评估时刻
     write("stale_heartbeat", [hb(o, latency=100) for o in (0, 10, 20, 30, 40)], now=3600)
@@ -115,7 +117,7 @@ def main() -> None:
     records.append(hb(10, latency=105))  # 最后到达，水位已是 +90 → 迟到
     write("late_samples", records)
 
-    # 6) 短暂抖动：两次异常落在合并间隔内，恢复后关闭告警并出恢复预览
+    # 6) 短暂抖动：同条件两次异常合并为一个事件，恢复后关闭告警并出恢复预览
     write(
         "transient_jitter",
         [
@@ -147,16 +149,10 @@ def main() -> None:
     # 9) 无效延迟：-1 为哨兵值，绝不进入分位数统计
     write(
         "invalid_latency",
-        [
-            hb(0, latency=100),
-            hb(10, latency=-1),
-            hb(20, latency=200),
-            hb(30, latency=-1),
-            hb(40, latency=300),
-        ],
+        [hb(0, latency=100), hb(10, latency=-1), hb(20, latency=200), hb(30, latency=-1), hb(40, latency=300)],
     )
 
-    # 10) 分类覆盖：数据库忙 / 队列堆积 / 停派保护 / 桥接正常
+    # 10) 分类覆盖：数据库忙 / 队列堆积 / 停派保护 / 桥接正常 + 队列自行恢复
     write(
         "taxonomy_queue",
         [
@@ -169,6 +165,150 @@ def main() -> None:
             hb(50, latency=100),
             probe(60, ok=True, latency=45),
             hb(60, latency=110),
+            queue(70, 6),
+            queue(80, 4),
+        ],
+    )
+
+    # ---------------------------------------------------------- Fix01 反例
+
+    # 11) 跨对象独立恢复：聊天一直健康，桥接故障不得被聊天心跳解除
+    write(
+        "independence_cross_object",
+        [
+            probe(0, ok=True, latency=40),
+            hb(0, latency=100),
+            probe(10, ok=False, latency=None, error="connection_refused", http_status=503, body_size=None),
+            hb(10, latency=100),
+            probe(20, ok=False, latency=None, error="connection_refused", http_status=503, body_size=None),
+            hb(20, latency=100),
+            hb(30, latency=100),
+            hb(40, latency=100),
+            hb(50, latency=100),
+        ],
+    )
+
+    # 12) 普通心跳不能解除停派保护 / 队列堆积
+    write(
+        "queue_needs_queue_sample",
+        [
+            queue(0, 10),
+            hb(0, latency=100),
+            queue(10, 90),
+            queue(20, 90, paused=True),
+            hb(30, latency=100),
+            hb(40, latency=100),
+            hb(50, latency=100),
+            hb(60, latency=100),
+        ],
+    )
+
+    # 13) 心跳过期只能由新的有效心跳解除（桥接样本再健康也不算恢复证据）
+    write(
+        "stale_needs_heartbeat",
+        [
+            hb(0, latency=100),
+            hb(10, latency=100),
+            hb(20, latency=100),
+            probe(120, ok=True, latency=30),
+            probe(130, ok=True, latency=30),
+            probe(140, ok=True, latency=30),
+            hb(300, latency=100),
+            hb(310, latency=100),
+        ],
+    )
+
+    # 14) 已确认恢复的事件再次发生 → 建立新事件
+    write(
+        "reopen_after_recovery",
+        [
+            hb(0, ok=False, latency=None, error="model_timeout"),
+            hb(10, latency=100),
+            hb(20, latency=100),
+            hb(30, ok=False, latency=None, error="model_timeout"),
+            hb(40, latency=100),
+            hb(50, latency=100),
+        ],
+    )
+
+    # 15) 同时间戳顺序：故障前的健康样本不得用于恢复
+    write(
+        "same_ts_order",
+        [
+            hb(0, latency=100),
+            hb(10, latency=105),
+            hb(10, ok=False, latency=None, error="service_unreachable"),
+            hb(20, latency=110),
+        ],
+    )
+
+    # 16) alert_grace_s 边界：确认窗口刚好够用 → 可恢复
+    write(
+        "grace_boundary",
+        [
+            hb(0, latency=100),
+            hb(20, ok=False, latency=None, error="model_timeout"),
+            hb(80, latency=100),
+            hb(140, latency=100),
+        ],
+        options={"alert_grace_s": 60.0, "recovery_confirmations": 2},
+    )
+
+    # 17) alert_grace_s 超窗：确认间隔超过窗口 → 计数清零，保持打开
+    write(
+        "grace_expired",
+        [
+            hb(0, latency=100),
+            hb(20, ok=False, latency=None, error="model_timeout"),
+            hb(81, latency=100),
+            hb(200, latency=100),
+        ],
+        options={"alert_grace_s": 60.0, "recovery_confirmations": 2},
+    )
+
+    # 18) 输入合法性：缺 ok 的 5xx/4xx、缺状态字段、NaN、Infinity
+    bad_lines = [
+        '{"ts": "' + ts(40) + '", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": NaN}',
+        '{"ts": "' + ts(50) + '", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 1e999}',
+    ]
+    write(
+        "input_validity",
+        [
+            probe(0, ok=False, latency=None, error="connection_refused", http_status=None, body_size=None),
+            hb(0, latency=100),
+            {"ts": ts(10), "kind": "probe", "channel": "bridge", "http_status": 500},
+            {"ts": ts(14), "kind": "probe", "channel": "bridge", "http_status": 404},
+            {"ts": ts(16), "kind": "probe", "channel": "bridge"},
+            hb(10, latency=100),
+        ],
+        raw_lines=bad_lines,
+    )
+
+    # 19) 通知一致性：同对象仍有未恢复故障 → 已恢复事件的预览被抑制
+    write(
+        "notify_suppressed",
+        [
+            hb(0, ok=False, latency=None, error="db_busy"),
+            hb(10, latency=100),
+            hb(20, latency=100),
+            hb(30, ok=False, latency=None, error="model_timeout"),
+            hb(40, ok=False, latency=None, error="model_timeout"),
+            hb(50, latency=100),
+        ],
+    )
+
+    # 20) 两个对象各自独立恢复：两条恢复通知各指向自己的事件
+    write(
+        "notify_two_objects",
+        [
+            hb(0, ok=False, latency=None, error="db_busy"),
+            hb(10, latency=100),
+            hb(20, latency=100),
+            probe(0, ok=True, latency=40),
+            probe(10, ok=False, latency=None, error="connection_refused", http_status=503, body_size=None),
+            probe(20, ok=False, latency=None, error="connection_refused", http_status=503, body_size=None),
+            probe(30, ok=True, latency=40),
+            probe(40, ok=True, latency=40),
         ],
     )
 

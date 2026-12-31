@@ -1,0 +1,8 @@
+{"ts": "2026-12-30T00:00:00Z", "kind": "heartbeat", "channel": "chat", "ok": false, "latency_ms": null, "error": "db_busy"}
+{"ts": "2026-12-30T00:00:10Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:20Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": 40, "error": null, "http_status": 200, "body_size": 64}
+{"ts": "2026-12-30T00:00:10Z", "kind": "probe", "channel": "bridge", "ok": false, "latency_ms": null, "error": "connection_refused", "http_status": 503, "body_size": null}
+{"ts": "2026-12-30T00:00:20Z", "kind": "probe", "channel": "bridge", "ok": false, "latency_ms": null, "error": "connection_refused", "http_status": 503, "body_size": null}
+{"ts": "2026-12-30T00:00:30Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": 40, "error": null, "http_status": 200, "body_size": 64}
+{"ts": "2026-12-30T00:00:40Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": 40, "error": null, "http_status": 200, "body_size": 64}

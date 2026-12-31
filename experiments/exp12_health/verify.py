@@ -31,7 +31,10 @@ def load_scenario(name: str) -> dict:
 
 
 def print_table() -> None:
-    header = f"{'scenario':<20}{'overall':<11}{'chat n':>7}{'fail':>6}{'p50':>7}{'p95':>7}{'inc':>5}{'open':>6}{'preview':>9}{'quaran':>8}"
+    header = (
+        f"{'scenario':<28}{'overall':<11}{'chat n':>7}{'fail':>8}{'p50':>7}{'p95':>7}"
+        f"{'inc':>5}{'open':>6}{'prev':>6}{'supp':>6}{'quaran':>8}"
+    )
     print(header)
     print("-" * len(header))
     for folder in sorted(SCENARIOS.iterdir()):
@@ -42,10 +45,10 @@ def print_table() -> None:
         p50 = chat["p50_ms"] if chat["p50_ms"] != UNKNOWN else "unk"
         p95 = chat["p95_ms"] if chat["p95_ms"] != UNKNOWN else "unk"
         print(
-            f"{folder.name:<20}{report['overall']:<11}{chat['sample_count']:>7}"
-            f"{str(chat['failure_rate']):>6}{p50:>7}{p95:>7}"
+            f"{folder.name:<28}{report['overall']:<11}{chat['sample_count']:>7}"
+            f"{str(chat['failure_rate']):>8}{p50:>7}{p95:>7}"
             f"{report['incidents']['total']:>5}{report['incidents']['open']:>6}"
-            f"{'yes' if report['recovery_preview'] else 'no':>9}"
+            f"{len(report['recovery_previews']):>6}{len(report['suppressed_previews']):>6}"
             f"{report['quarantined']['total']:>8}"
         )
 

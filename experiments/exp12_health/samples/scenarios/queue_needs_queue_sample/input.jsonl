@@ -1,0 +1,8 @@
+{"ts": "2026-12-30T00:00:00Z", "kind": "queue", "channel": "ops", "queue_depth": 10, "dispatch_paused": false}
+{"ts": "2026-12-30T00:00:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:10Z", "kind": "queue", "channel": "ops", "queue_depth": 90, "dispatch_paused": false}
+{"ts": "2026-12-30T00:00:20Z", "kind": "queue", "channel": "ops", "queue_depth": 90, "dispatch_paused": true}
+{"ts": "2026-12-30T00:00:30Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:40Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:50Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:01:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}

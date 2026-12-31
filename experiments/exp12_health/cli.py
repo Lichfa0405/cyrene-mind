@@ -9,12 +9,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Iterable
 
 from .health import CHANNEL_LABELS, UNKNOWN, build_report
-from .records import HealthConfig, iso, parse_ts
+from .records import HealthConfig, parse_ts
 
 DEFAULT_INPUT = Path(__file__).resolve().parent / "samples" / "scenarios" / "transient_jitter" / "input.jsonl"
 
@@ -45,7 +45,7 @@ def default_now(lines: Iterable[str]) -> datetime:
         except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
             continue
         latest = ts if latest is None else max(latest, ts)
-    return latest or datetime.now(timezone.utc).replace(microsecond=0)
+    return latest or datetime.now(UTC).replace(microsecond=0)
 
 
 def render_text(report: dict) -> str:
@@ -69,16 +69,19 @@ def render_text(report: dict) -> str:
     out.append(f"异常事件: 共 {inc['total']} · 未恢复 {inc['open']} · 已恢复 {inc['closed']}")
     for row in inc["timeline"]:
         out.append(
-            f"  {row['id']} [{row['state']}] {row['first_seen']} → {row['closed_at'] or row['last_seen']}"
-            f" ({row['duration_seconds']}s) {row['reasons']}"
+            f"  {row['id']} [{row['state']}] {row['target']}/{row['channel']} {row['reason']}"
+            f" {row['first_seen']} → {row['closed_at'] or row['last_seen']} ({row['duration_seconds']}s)"
         )
-    preview = report["recovery_preview"]
-    if preview:
-        out.append("恢复通知预览（未发送）:")
-        out.append(f"  {preview['title']}")
-        out.append(f"  {preview['body']}")
+    previews = report["recovery_previews"]
+    if previews:
+        out.append(f"恢复通知预览（未发送，共 {len(previews)} 条）:")
+        for preview in previews:
+            out.append(f"  {preview['title']}")
+            out.append(f"  {preview['body']}")
     else:
         out.append("恢复通知预览: 无（没有已恢复事件）")
+    for row in report.get("suppressed_previews", []):
+        out.append(f"  已抑制 {row['incident_id']}: {row['suppress_reason']}")
     return "\n".join(out)
 
 
@@ -109,7 +112,8 @@ def main(argv: list[str] | None = None) -> int:
     config = HealthConfig(**{k: v for k, v in overrides.items() if v is not None})
 
     report = build_report(lines, now, config)
-    payload = json.dumps(report, ensure_ascii=False, indent=2)
+    # 严格合法 JSON：NaN / Infinity 一律不允许写出
+    payload = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     if args.out:
         out_path = Path(args.out)
         out_path.parent.mkdir(parents=True, exist_ok=True)

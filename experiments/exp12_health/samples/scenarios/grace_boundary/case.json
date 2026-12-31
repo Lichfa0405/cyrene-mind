@@ -1,0 +1,7 @@
+{
+  "now": "2026-12-30T00:02:50Z",
+  "options": {
+    "alert_grace_s": 60.0,
+    "recovery_confirmations": 2
+  }
+}

@@ -4,7 +4,8 @@
 - 源码基线：`e053e330fcfae5580cab304b16649bc54560533d`
 - 交付分支：`agent/external/exp-12-health`
 - 交付目录：`experiments/exp12_health/`（仅新增文件）
-- 提交 SHA：即本分支 `agent/external/exp-12-health` 的 HEAD（`git rev-parse HEAD`；准确值见交付回执，本记录随该提交一同提交）
+- 首次交付提交（Fix00）：`6086a3286cf6e2ebeb48a0f0369b398133c8d969`（PR #45）
+- 当前修订：**EXP-12-Fix01**（整改记录见第 11 节）
 - 结论：**离线原型通过，待验收**。不宣称生产可用。
 
 ## 1. 结论摘要
@@ -12,14 +13,15 @@
 | 交付项 | 状态 |
 |---|---|
 | 读取心跳 / 队列 / 桥接探针 JSONL | 完成（实测） |
-| 七类故障区分（不可达 / 库忙 / 停派 / 模型超时 / 队列堆积 / 状态过期 / 探针自身错误）+ 会话异常 | 完成（实测） |
+| 八类故障区分（不可达 / 库忙 / 停派 / 模型超时 / 队列堆积 / 状态过期 / 探针自身错误 / 会话异常） | 完成（实测） |
 | 聊天与桥接分别计算 P50/P95、样本数、失败率 | 完成（实测） |
-| 连续异常合并、恢复后关闭告警 | 完成（实测） |
-| 一次恢复通知预览（不发送） | 完成（实测） |
+| 连续异常合并、恢复后关闭告警 | 完成（Fix01 重写为按对象独立恢复） |
+| 恢复通知预览（不发送） | 完成（实测） |
 | 无有效样本显示 unknown，禁止 -1 参与统计 | 完成（实测） |
 | 禁止探测真实主机 / 自动重启 / 主动发消息 | 代码中无任何网络、进程或投递调用（代码审阅） |
-| 合成样例 + 可重复正反例 + 一条命令复验 | 完成（实测：17/17） |
-| 推送远端并开 Draft PR | **见第 7 节（远端交付受阻）** |
+| 合成样例 20 个 + 32 项可重复正反例 + 一条命令复验 | 完成（实测：32/32） |
+| Ruff 检查 | 0 项（`python -m ruff check experiments/exp12_health`） |
+| 推送远端并开 Draft PR | 见第 7 节 |
 
 ## 2. 环境
 
@@ -28,7 +30,7 @@
 | Python | 3.12.14 |
 | 平台 | Linux-7.0.0-48-generic-x86_64-with-glibc2.36 |
 | 依赖 | 仅标准库（json / dataclasses / datetime / argparse / unittest / math / pathlib） |
-| 网络 | 未使用（除 git clone 交付所需操作） |
+| 网络 | 未使用（除 git 交付所需操作） |
 | 数据 | 全部为 `samples/build_samples.py` 生成的合成数据 |
 
 ## 3. 完整命令与实测结果
@@ -38,90 +40,92 @@ cd <repo>
 python3 experiments/exp12_health/samples/build_samples.py     # 重建样例（确定性）
 python3 -m experiments.exp12_health.verify                    # 一条命令复验
 python3 -m unittest experiments.exp12_health.test_health -v    # 只跑测试
+python3 -m ruff check experiments/exp12_health                # 静态检查
 python3 -m experiments.exp12_health.cli \
   --input experiments/exp12_health/samples/scenarios/sustained_failure/input.jsonl \
   --now 2026-12-30T00:02:30Z --text
 ```
 
-`verify` 实测输出（逐字）：
+`verify` 实测输出（Fix01，逐字）：
 
 ```
-EXP-12 health monitor acceptance (synthetic local data, offline, read-only, no delivery)
-python=3.12.14 platform=Linux-7.0.0-48-generic-x86_64-with-glibc2.36
-scenario            overall     chat n  fail    p50    p95  inc  open  preview  quaran
---------------------------------------------------------------------------------------
-all_failed          critical         6   1.0    unk    unk    1     1       no       0
-error_session       recovered        9  0.3333  110.0  130.0    1     0      yes       0
-http_empty_state    unknown          0  None      unk    unk    0     0       no       0
-invalid_latency     healthy          5   0.0  200.0  300.0    0     0       no       0
-late_samples        healthy          4   0.0  110.0  130.0    0     0       no       1
-probe_self_error    healthy          4   0.0  100.0  100.0    1     0      yes       0
-stale_heartbeat     critical         5   0.0  100.0  100.0    1     1       no       0
-sustained_failure   critical        13  0.8462  100.0  100.0    1     1       no       0
-taxonomy_queue      recovered        4   0.5  100.0  110.0    1     0      yes       0
-transient_jitter    recovered       10   0.2  104.0  130.0    1     0      yes       0
-summary: total=17 failures=0 errors=0 skipped=0
+scenario                    overall     chat n    fail    p50    p95  inc  open  prev  supp  quaran
+---------------------------------------------------------------------------------------------------
+all_failed                  critical         6     1.0    unk    unk    1     1     0     0       0
+error_session               recovered        9  0.3333  110.0  130.0    1     0     1     0       0
+grace_boundary              recovered        4    0.25  100.0  100.0    1     0     1     0       0
+grace_expired               critical         4    0.25  100.0  100.0    2     2     0     0       0
+http_empty_state            unknown          0    None    unk    unk    0     0     0     0       0
+independence_cross_object   critical         6     0.0  100.0  100.0    1     1     0     0       0
+input_validity              critical         2     0.0  100.0  100.0    2     2     0     0       3
+invalid_latency             healthy          5     0.0  200.0  300.0    0     0     0     0       0
+late_samples                healthy          4     0.0  110.0  130.0    0     0     0     0       1
+notify_suppressed           critical         6     0.5  100.0  100.0    2     1     0     1       0
+notify_two_objects          recovered        3  0.3333  100.0  100.0    2     0     2     0       0
+probe_self_error            healthy          4     0.0  100.0  100.0    1     1     0     0       0
+queue_needs_queue_sample    critical         5     0.0  100.0  100.0    2     2     0     0       0
+reopen_after_recovery       recovered        6  0.3333  100.0  100.0    2     0     2     0       0
+same_ts_order               critical         4    0.25  105.0  110.0    1     1     0     0       0
+stale_heartbeat             critical         5     0.0  100.0  100.0    1     1     0     0       0
+stale_needs_heartbeat       recovered        5     0.0  100.0  100.0    1     0     1     0       0
+sustained_failure           critical        13  0.8462  100.0  100.0    2     2     0     0       0
+taxonomy_queue              recovered        4     0.5  100.0  110.0    3     0     3     0       0
+transient_jitter            recovered       10     0.2  104.0  130.0    2     0     2     0       0
+summary: total=32 failures=0 errors=0 skipped=0
 ```
 
-单场景文本输出（`sustained_failure`）：
-
-```
-EXP-12 健康摘要 · 评估时刻 2026-12-30T00:02:30Z
-总体状态: critical
-  桥接(bridge): 样本 0 · 有效结论 0 · 失败率 unknown · P50 unknown ms · P95 unknown ms
-  聊天(chat): 样本 13 · 有效结论 13 · 失败率 0.8462 · P50 100.0 ms · P95 100.0 ms
-队列: 深度 latest=None max=None 状态=unknown
-心跳: fresh (age=30.0)
-异常原因计数: {'service_unreachable': 11}
-隔离样本: 0 {}
-异常事件: 共 1 · 未恢复 1 · 已恢复 0
-  INC-1 [open] 2026-12-30T00:00:20Z → 2026-12-30T00:02:00Z (100.0s) ['service_unreachable']
-恢复通知预览: 无（没有已恢复事件）
-```
+`ruff`：`All checks passed!`（修复前 15 项，见第 11 节）。
 
 ## 4. 验收点逐项对照（预期 / 实际）
 
 | 验收点 | 预期 | 实际（实测） | 判定 |
 |---|---|---|---|
-| HTTP 空状态 | 探针 HTTP 200 但空正文 → 无结论，指标 unknown | `empty_response_samples=5`、`conclusive=0`、`failure_rate=null`、`p50/p95="unknown"`、`overall=unknown` | 通过 |
-| 错误会话 | 归类 `session_error` 并形成事件，恢复后关闭 | 3 条异常 → 1 个事件，`closed_at=2026-12-30T00:01:00Z`，失败率 0.3333 | 通过 |
+| HTTP 空状态 | 探针 HTTP 200 空正文 → 无结论，指标 unknown | `empty_response_samples=5`、`conclusive=0`、`p50/p95="unknown"`、`overall=unknown` | 通过 |
+| 错误会话 | 归类 `session_error` 并形成事件，恢复后关闭 | 3 条异常 → 1 个事件，`closed_at=2026-12-30T00:01:00Z` | 通过 |
 | 全失败 | 失败率 1.0，分位数 unknown，无恢复预览 | 同上，`overall=critical`，事件 open | 通过 |
-| 过期心跳 | 末次心跳早于评估时刻 → `state_stale` | `heartbeat.state=stale`，补一个 `state_stale` 异常点，事件 open | 通过 |
-| 迟到样本 | 回退超过容忍度的记录被隔离，不污染统计 | 1 条进 `quarantined.late`，其余 4 条正常统计 | 通过 |
-| 短暂抖动 | 合并间隔内的多次异常合并为 1 个事件 | 2 个异常点 → `INC-1`，`event_count=2`，`closed_at` 正确 | 通过 |
-| 持续故障 | 无健康样本 → 事件保持 open，不结案 | `open=1`、`closed_at=null`、`recovery_preview=null` | 通过 |
-| 无有效样本 → unknown | 不输出数字，不使用 -1 | 空输入、全空响应两种情形均输出 `"unknown"` | 通过 |
-| -1 不参与统计 | 负值延迟被排除 | `invalid_latency_samples=2`，`latency_sample_count=3`，P50=200、P95=300 | 通过 |
-| 七类故障区分 | 各自独立桶 | `db_busy=2`、`queue_backlog=1`、`dispatch_paused=1`、`model_timeout=2`、`service_unreachable=11`、`state_stale=1`、`probe_self_error=5` 分别在样例中命中 | 通过 |
-| 探针自身错误不污染服务判定 | 不计失败率、不触发服务告警 | `conclusive=0`、`overall=healthy`（`reasons` 仍保留提示） | 通过 |
-| 不探测真实主机 / 不重启 / 不发消息 | 代码无网络、子进程、投递调用 | 全文只有 json/datetime/argparse/unittest 等标准库调用；`recovery_preview` 恒 `dry_run=true`、`delivered=false` | 通过（代码审阅） |
-| 只用自建合成数据 | 仓库内可复现生成 | `samples/build_samples.py` 生成 10 个场景，无外部数据 | 通过 |
+| 过期心跳 | 末次有效心跳早于评估时刻 → `state_stale` | `heartbeat.state=stale`，事件 open | 通过 |
+| 迟到样本 | 回退超过容忍度的记录被隔离 | 1 条 `late`，其余 4 条正常统计 | 通过 |
+| 短暂抖动 | 抖动后可恢复 | 2 个独立事件（Fix01 修正判据，见第 11 节） | 通过 |
+| 持续故障 | 无健康样本 → 事件保持 open | `open>=1`、`recovery_preview=null` | 通过 |
+| 无有效样本 → unknown | 不输出数字，不使用 -1 | 空输入与全空响应均输出 `"unknown"` | 通过 |
+| -1 不参与统计 | 负值延迟被排除 | `invalid_latency_samples=2`、P50=200/P95=300 | 通过 |
+| 八类故障区分 | 各自独立桶 | `db_busy` / `queue_backlog` / `dispatch_paused` / `model_timeout` / `service_unreachable` / `state_stale` / `probe_self_error` / `session_error` 均在样例中命中 | 通过 |
+| 探针自身错误不污染服务判定 | 不计失败率、不触发服务告警 | `conclusive=0`、`overall=healthy` | 通过 |
+| 不探测真实主机 / 不重启 / 不发消息 | 代码无网络、子进程、投递调用 | 全文只有标准库调用；预览恒 `dry_run=true`、`delivered=false` | 通过（代码审阅） |
+| 只用自建合成数据 | 仓库内可复现生成 | `samples/build_samples.py` 生成 20 个场景 | 通过 |
 
 ## 5. 失败样本（反例，均已固化为测试）
 
 | 反例 | 断言 | 结果 |
 |---|---|---|
 | 探针 HTTP 200 空正文 | 不得算成功也不得算失败 | 通过 |
-| 输入中含坏 JSON 行、非法 `ts`、未知 `kind` | 进隔离区且不崩溃 | 通过（3 条 malformed） |
-| 乱序到达的早时间戳样本 | 不得回写历史统计 | 通过（1 条 late） |
+| 坏 JSON 行、非法 `ts`、未知 `kind` | 进隔离区且不崩溃 | 通过 |
+| 乱序到达的早时间戳样本 | 不得回写历史统计 | 通过 |
 | `latency_ms = -1` 哨兵 | 不得进入 P50/P95 | 通过 |
-| 失败样本带极大延迟（9999） | 不得进入分位数 | 通过（只用 50） |
+| 失败样本带极大延迟（9999） | 不得进入分位数 | 通过 |
 | 空输入 | 全部 unknown，不抛异常 | 通过 |
 | 持续故障无健康样本 | 不得误判为已恢复 | 通过 |
+| 缺 `ok` 的 HTTP 500 / 404 | 不得判为健康 | 通过（Fix01 新增） |
+| 缺必要状态字段 | 隔离为 `missing_state` | 通过（Fix01 新增） |
+| `NaN` / `1e999` | 拒绝并隔离，输出仍是严格 JSON | 通过（Fix01 新增） |
 
 ## 6. 实测 / 模拟 / 估算 区分
 
 | 类型 | 内容 |
 |---|---|
-| **实测** | 第 3、4、5 节的所有数值与断言，均由本机 Python 3.12.14 实际运行得到（17/17 通过）。 |
+| **实测** | 第 3、4、5 节的所有数值与断言，均由本机 Python 3.12.14 实际运行得到（32/32 通过）。 |
 | **模拟** | 输入数据全部是合成记录（`samples/`），**不是**来自任何真实服务、真实队列或真实探针。 |
-| **估算** | 无。默认阈值（90s 过期、60s 迟到容忍、50 队列深度、120s 合并、2 次确认）是按合成场景设定的**初始取值**，未经真实数据标定。 |
+| **估算** | 无。默认阈值（90s 过期、60s 迟到容忍、50 队列深度、60s 确认窗口、2 次确认）是初始取值，未经真实数据标定。 |
 
-## 7. 远端交付状态
+## 7. 远端交付情况
+
+### 7.1 Fix00 首次交付：权限受阻（原文保留）
 
 - 已按任务书要求从固定提交 `e053e330fcfae5580cab304b16649bc54560533d` 建立独立分支 `agent/external/exp-12-health`。
-- 本环境**没有 GitHub 写凭据**（无 token、无 SSH key、无 `gh` CLI；`git credential fill` 返回 `could not read Username for 'https://github.com'`），`git push` 无法完成 → 标记为 **「远端交付受阻」**。
-- 交付方式改为：本地提交 + 基于固定提交的补丁（`exp12_health.patch`）+ 仅含本目录的压缩包（`exp12_health.tar.gz`），由有写权限者执行：
+- 当时环境**没有 GitHub 写凭据**（无 token、无 SSH key、无 `gh` CLI；`git credential fill` 返回
+  `could not read Username for 'https://github.com'`），`git push` 无法完成 → 标记为 **「远端交付受阻」**。
+- 交付方式改为：本地提交 + 基于固定提交的补丁（`exp12_health.patch`）+ 仅含本目录的压缩包
+  （`exp12_health.tar.gz`），由有写权限者执行：
 
 ```sh
 git clone https://github.com/Lichfa0405/cyrene-mind.git cyrene-health
@@ -132,25 +136,84 @@ git add experiments/exp12_health && git commit -m "feat(exp12): 服务健康与�
 git push -u origin agent/external/exp-12-health
 ```
 
-推送后按任务书要求向 `main` 开 Draft PR（标题以 `[EXP-12]` 开头，附任务书链接）。
+### 7.2 实际远端交付（Fix01 补充）
+
+- 首次交付已由有写权限一方推送成功：远端 `refs/heads/agent/external/exp-12-health` = `6086a3286cf6e2ebeb48a0f0369b398133c8d969`。
+- Draft PR 已建立：**PR #45**（`[EXP-12] 服务健康与故障监测离线原型`，`state=open`，`draft=true`，base=`main`）。
+- Fix01 在本环境仍**无法完成推送**：`GIT_TERMINAL_PROMPT=0 git push` 依旧返回
+  `fatal: could not read Username for 'https://github.com'`；本容器无任何 GitHub 写凭据。
+- 因此 Fix01 以**本地提交 + 基于 `6086a32` 的增量补丁**交付，供有权限者快进推送并更新 PR #45：
+
+```sh
+git switch agent/external/exp-12-health          # 起点应为 6086a32
+git apply exp12_fix01.patch
+git add experiments/exp12_health && git commit -m "fix(exp12): 独立故障恢复与时间线整改（Fix01）"
+git push origin agent/external/exp-12-health      # 快进，不 force
+```
+
+- 未执行：合并、部署、改 Release、改动任务书分支 `brief/exp-12-health`。
 
 ## 8. 建议接入点
 
-1. **数据来源**：`runtime` 侧现有的心跳/队列/探针采样点，把采样结果按本文件第 2 节的 schema 追加写 JSONL；不要为此新增常驻服务。
-2. **告警出口**：`recovery_preview` 的文本结构可交给现有通知适配器，但必须由人工授权后接入，且要先实现投递前的 dry-run 对照。
-3. **阈值标定**：`HealthConfig` 全部字段可覆盖，建议用真实数据回放后确定 `stale_after_s` / `backlog_threshold` / `merge_gap_s`。
-4. **与面板对接**：`channels` / `incidents.timeline` 结构可直接喂给德谬歌面板（EXP-08）的只读视图。
+1. **数据来源**：`runtime` 侧现有心跳/队列/探针采样点，按第 2 节 schema 追加写 JSONL；不新增常驻服务。
+2. **告警出口**：`recovery_previews[]` 已按事件逐条对应，交给通知适配器前必须先实现 dry-run 对照与人工授权。
+3. **阈值标定**：`HealthConfig` 全部字段可覆盖；建议用真实数据回放确定 `stale_after_s` / `backlog_threshold` / `alert_grace_s`。
+4. **与面板对接**：`channels` / `incidents.timeline` 结构可喂给德谬歌面板（EXP-08）只读视图。
 
 ## 9. 修改文件清单 / 回滚
 
-新增文件全部位于 `experiments/exp12_health/`（见 `README.md` 第 10 节），**未修改任何既有文件**。
+新增文件全部位于 `experiments/exp12_health/`，**未修改任何既有文件**。
 回滚：`rm -rf experiments/exp12_health`。不涉及数据库、配置、依赖或 CI。
 
 ## 10. 未验证项与限制
 
 - 未对真实服务、真实队列深度、真实模型超时做任何回放；阈值均为初始设定。
-- 只解析本原型定义的 JSONL schema，与现有运行日志的字段映射尚未核对（需要一次真实日志样本）。
+- 只解析本原型定义的 JSONL schema，与现有运行日志的字段映射尚未核对。
 - P50/P95 用最近秩法，样本量很小时（n<20）分位数分辨率有限。
-- 事件合并是「相邻异常间隔」启发式，不具备根因归并能力。
-- 未实现通知投递、告警抑制与多通道分发。
-- 待验收：需由复核方按任务书复跑第 3 节命令并核对结果。
+- 事件归并是「同条件（对象+通道+原因）」粒度的启发式，不具备根因归并能力；`merge_gap_s` 已降级为展示参数。
+- 未实现通知投递、告警抑制策略与多通道分发。
+- 待验收：需由复核方按第 3 节命令复跑并核对结果。
+
+## 11. Fix01 整改记录（故障恢复判定与时间线）
+
+### 11.1 整改内容
+
+| # | 问题 | 整改 |
+|---|---|---|
+| 1 | 恢复判定是全局的：任意通道连续 2 条健康样本即关闭所有事件 | 改为「对象 + 通道 + 故障类型」三元组独立状态机；恢复证据必须同对象、同通道、同类样本 |
+| 2 | 心跳过期由 `now` 单点计算，无法体现"被新心跳解除" | 心跳过期进入状态机：在 `最后心跳 + stale_after_s` 处产生 `state_stale` 条件，只能由新的有效心跳解除 |
+| 3 | 事件合并只看相邻异常间隔，恢复后再次故障被并入旧事件 | 已确认恢复的条件再次命中 → 建立新事件 |
+| 4 | 同时间戳记录顺序不稳定 | 按 `(ts, 输入序号)` 稳定排序；故障前的健康样本不参与恢复计数 |
+| 5 | `alert_grace_s` 是死参数（只在旧代码里出现一个空分支） | 落实为恢复确认窗口：超窗清零计数；窗内无观测 → `silent=true` |
+| 6 | 缺 `ok` 时默认 `ok=true`，HTTP 500 被判健康 | 缺 `ok` 时按 `http_status` 兜底（2xx 健康 / 4xx 探针自身错误 / 5xx 不可达） |
+| 7 | 缺字段记录被当作健康或失败 | 统一隔离为 `missing_state` |
+| 8 | `NaN` / `Infinity` 可进入统计并被写出 | 严格 JSON 解析（`parse_constant` 抛错）+ 有限值校验 + `allow_nan=False` 输出 |
+| 9 | 恢复通知只给"最新一条"，无法对应具体事件；仍在故障的对象也会出通知 | 逐事件生成 `recovery_previews[]`；对象仍有 open 事件时，其恢复预览进入 `suppressed_previews` |
+| 10 | Ruff 15 项问题 | 已修复（`python -m ruff check experiments/exp12_health` → `All checks passed!`） |
+
+### 11.2 旧判据修正说明（原 17 项测试中 3 项）
+
+| 旧判据 | 为何不合理 | 新判据 |
+|---|---|---|
+| `transient_jitter`：两次异常合并为 **1** 个事件 | 两次异常之间已有 2 个健康样本（=确认恢复），按「恢复后再发建立新事件」必须拆成 2 个 | 2 个独立事件，各自有 `closed_at` 与预览 |
+| `taxonomy_queue`：3 种原因合并为 **1** 个多原因事件 | 三种条件的解除证据不同（库忙看心跳、堆积/停派看队列快照），合并后无法独立恢复 | 3 个独立事件，各自成立与恢复 |
+| 事件行字段 `reasons: [...]` | 一个事件现在只对应一个原因 | 行内改为 `reason`（标量）+ `target` |
+
+其余 14 项判据保持不变，全部继续通过；另新增 15 项 Fix01 反例测试（共 32 项）。
+
+### 11.3 整改前后对照（同一合成输入，分别跑 Fix00 代码 `6086a32` 与 Fix01）
+
+| 反例场景 | Fix00（`6086a32`）实际输出 | Fix01 实际输出 |
+|---|---|---|
+| `independence_cross_object`（聊天一直健康、桥接故障） | 桥接事件在 00:00:30 被**聊天心跳**关闭，`overall=recovered` | 桥接事件保持 open，`overall=critical` |
+| `queue_needs_queue_sample`（停派/堆积后只有心跳） | 队列事件在 00:00:40 被**普通心跳**关闭，`overall=recovered` | 两个队列事件保持 open，`overall=critical` |
+| `stale_needs_heartbeat`（心跳缺失 280s，桥接探针健康） | **完全没有** `state_stale` 事件，`overall=healthy` | 00:01:50 产生 `state_stale`，直到 00:05:10 新心跳才关闭 |
+| `reopen_after_recovery`（恢复后再次超时） | 两次故障合并成 1 个事件 | 2 个独立事件（各自 `closed_at`） |
+| `grace_expired`（确认间隔 119s > 60s 窗口） | 依旧在 00:03:20 判定恢复 | 计数清零，事件保持 open |
+| `input_validity`（缺 `ok` 的 500/404、缺字段、NaN、Infinity） | 500/404 被当**健康**，事件在 00:00:10 关闭，`overall=recovered`，隔离 0 条 | 500→`service_unreachable`、404→`probe_self_error`、缺字段/NaN/Infinity 共 3 条隔离，`overall=critical` |
+| `notify_suppressed`（同对象先恢复后再次故障） | 1 个合并事件、无预览 | 已恢复事件预览被抑制（`suppressed_previews` 1 条），无错误通知 |
+| `same_ts_order`（同时间戳先健康后故障） | 事件 open（旧码恰好也正确） | 事件 open，且 `recovery_streak=1`（保留为防回归测试） |
+| `grace_boundary`（确认间隔恰好 60s） | 00:02:20 关闭 | 00:02:20 关闭（边界内允许恢复） |
+
+对照方法：`git worktree add _old 6086a32` 后把 Fix01 的 `samples/scenarios` 复制进旧代码目录，
+分别用两版 `build_report` 对同一 `input.jsonl` + `case.json` 运行（本地实测，非估算）。

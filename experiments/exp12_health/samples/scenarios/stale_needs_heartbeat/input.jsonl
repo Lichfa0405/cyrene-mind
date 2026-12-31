@@ -1,0 +1,8 @@
+{"ts": "2026-12-30T00:00:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:10Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:00:20Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:02:00Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": 30, "error": null, "http_status": 200, "body_size": 64}
+{"ts": "2026-12-30T00:02:10Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": 30, "error": null, "http_status": 200, "body_size": 64}
+{"ts": "2026-12-30T00:02:20Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": 30, "error": null, "http_status": 200, "body_size": 64}
+{"ts": "2026-12-30T00:05:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
+{"ts": "2026-12-30T00:05:10Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}

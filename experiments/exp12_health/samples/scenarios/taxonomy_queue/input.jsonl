@@ -7,3 +7,5 @@
 {"ts": "2026-12-30T00:00:50Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 100, "error": null}
 {"ts": "2026-12-30T00:01:00Z", "kind": "probe", "channel": "bridge", "ok": true, "latency_ms": 45, "error": null, "http_status": 200, "body_size": 64}
 {"ts": "2026-12-30T00:01:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, "latency_ms": 110, "error": null}
+{"ts": "2026-12-30T00:01:10Z", "kind": "queue", "channel": "ops", "queue_depth": 6, "dispatch_paused": false}
+{"ts": "2026-12-30T00:01:20Z", "kind": "queue", "channel": "ops", "queue_depth": 4, "dispatch_paused": false}
