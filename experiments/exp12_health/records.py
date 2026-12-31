@@ -1,7 +1,9 @@
-"""EXP-12-Fix01 · 服务健康与故障监测 —— 输入解析与故障分类。
+"""EXP-12-Fix02 · 服务健康与故障监测 —— 输入解析与故障分类。
 
 纯标准库、只读、离线。不连接任何真实主机，不发送任何消息。
 Fix01 修改点：监测对象/通道/故障类型三元组、严格输入合法性校验、HTTP 4xx/5xx 判定。
+Fix02 修改点：字段类型/范围校验（负值、错误类型、超大整数、溢出）、时间水位只在样本
+合法性检查通过后推进，并按（监测对象, 通道）分别维护，互不污染。
 """
 
 from __future__ import annotations
@@ -69,6 +71,8 @@ QUARANTINE_CLOCK_SKEW = "clock_skew"
 QUARANTINE_FUTURE = "future_timestamp"
 QUARANTINE_MISSING_STATE = "missing_state"
 QUARANTINE_BAD_NUMBER = "bad_number"
+QUARANTINE_BAD_TYPE = "bad_type"
+QUARANTINE_OUT_OF_RANGE = "out_of_range"
 
 QUARANTINE_KINDS: tuple[str, ...] = (
     QUARANTINE_MALFORMED,
@@ -77,7 +81,17 @@ QUARANTINE_KINDS: tuple[str, ...] = (
     QUARANTINE_FUTURE,
     QUARANTINE_MISSING_STATE,
     QUARANTINE_BAD_NUMBER,
+    QUARANTINE_BAD_TYPE,
+    QUARANTINE_OUT_OF_RANGE,
 )
+
+# 数值可表示范围（超出即隔离，避免超大整数/溢出把程序拖垮）
+MAX_INTEGER = 2**63 - 1
+MAX_QUEUE_DEPTH = 1_000_000_000
+MAX_BODY_SIZE = 10_000_000_000
+MAX_LATENCY_MS = 1_000_000_000.0
+HTTP_STATUS_MIN = 100
+HTTP_STATUS_MAX = 599
 
 
 @dataclass(frozen=True)
@@ -111,7 +125,8 @@ class Sample:
     queue_depth: int | None
     dispatch_paused: bool | None
     verdict: str
-    reason: str | None
+    reason: str | None          # 主要故障原因（统计分桶用）
+    reasons: tuple[str, ...]    # 这条样本触发的全部故障条件（停派 + 堆积可同时成立）
 
 
 @dataclass(frozen=True)
@@ -133,6 +148,7 @@ class Incident:
     closed_at: datetime | None = None
     recovery_sample_index: int | None = None
     silent: bool = False
+    seq: int = 0  # 创建序号，用于时间线稳定排序（同刻事件保持创建顺序）
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -253,22 +269,55 @@ def classify_error(error: str | None, http_status: int | None) -> str:
 
 # ---------------------------------------------------------------- 数值合法性
 
-def _as_number(value: object) -> float | None:
-    """只接受有限数值；NaN / Infinity / 布尔 / 字符串一律视为无效。"""
+def _number_field(obj: dict[str, object], name: str) -> tuple[float | None, Quarantined | None]:
+    """读取实数型字段：错误类型 / 非有限值 / 超出可表示范围都要隔离而不是崩溃。"""
 
-    if isinstance(value, bool) or value is None:
-        return None
-    if isinstance(value, (int, float)):
-        number = float(value)
-        return number if math.isfinite(number) else None
-    return None
+    raw = obj.get(name)
+    if raw is None:
+        return None, None
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None, Quarantined(0, QUARANTINE_BAD_TYPE, f"{name}={raw!r}")
+    try:
+        number = float(raw)
+    except (OverflowError, ValueError):
+        return None, Quarantined(0, QUARANTINE_BAD_NUMBER, f"{name}={raw!r} 超出浮点可表示范围")
+    if not math.isfinite(number):
+        return None, Quarantined(0, QUARANTINE_BAD_NUMBER, f"{name}={raw!r} 非有限值")
+    return number, None
 
 
-def _as_int(value: object) -> int | None:
-    number = _as_number(value)
-    if number is None or not number.is_integer():
-        return None
-    return int(number)
+def _int_field(
+    obj: dict[str, object], name: str, minimum: int, maximum: int
+) -> tuple[int | None, Quarantined | None]:
+    """读取整数型字段：类型错误、非整值、越界一律隔离。"""
+
+    raw = obj.get(name)
+    if raw is None:
+        return None, None
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None, Quarantined(0, QUARANTINE_BAD_TYPE, f"{name}={raw!r}")
+    if isinstance(raw, float):
+        if not math.isfinite(raw):
+            return None, Quarantined(0, QUARANTINE_BAD_NUMBER, f"{name}={raw!r} 非有限值")
+        if not raw.is_integer():
+            return None, Quarantined(0, QUARANTINE_BAD_TYPE, f"{name}={raw!r} 不是整数")
+        value = int(raw)
+    else:
+        value = raw
+    if value < minimum or value > maximum:
+        return None, Quarantined(
+            0, QUARANTINE_OUT_OF_RANGE, f"{name}={value} 不在 [{minimum}, {maximum}] 内"
+        )
+    return value, None
+
+
+def _bool_field(obj: dict[str, object], name: str) -> tuple[bool | None, Quarantined | None]:
+    raw = obj.get(name)
+    if raw is None:
+        return None, None
+    if not isinstance(raw, bool):
+        return None, Quarantined(0, QUARANTINE_BAD_TYPE, f"{name}={raw!r} 不是布尔值")
+    return raw, None
 
 
 def _valid_latency(value: float | None) -> float | None:
@@ -293,7 +342,7 @@ def loads_strict(text: str) -> object:
 
 def _resolve_ok(
     kind: str,
-    ok_flag: object,
+    ok_flag: bool | None,
     error: str | None,
     http_status: int | None,
     depth: int | None,
@@ -345,12 +394,16 @@ def read_samples(
     now: datetime,
     config: HealthConfig | None = None,
 ) -> tuple[list[Sample], QuarantineLog]:
-    """把 JSONL 行解析为样本；无法使用的记录进入隔离区，不参与统计。"""
+    """把 JSONL 行解析为样本；无法使用的记录进入隔离区，不参与统计。
+
+    Fix02：时间水位按（监测对象, 通道）分别维护，并且**只在样本通过全部合法性检查后**
+    才推进——被隔离的样本不能挤掉后续有效样本。
+    """
 
     cfg = config or HealthConfig()
     accepted: list[Sample] = []
     quarantine = QuarantineLog()
-    watermark: dict[str, datetime] = {}
+    watermark: dict[tuple[str, str], datetime] = {}
     horizon = now + timedelta(seconds=cfg.clock_skew_s)
 
     for index, obj, bad in iter_jsonl(lines):
@@ -375,20 +428,33 @@ def read_samples(
             quarantine.add(index, QUARANTINE_FUTURE, iso(ts) or "")
             continue
 
-        channel = _default_channel(kind, obj.get("channel"))
-        seen = watermark.get(channel)
-        if seen is not None and ts < seen - timedelta(seconds=cfg.late_tolerance_s):
-            quarantine.add(
-                index, QUARANTINE_LATE, f"{iso(ts)} < watermark {iso(seen)} on {channel}"
-            )
-            continue
-        watermark[channel] = ts if seen is None else max(seen, ts)
+        raw_channel = obj.get("channel")
+        raw_target = obj.get("target")
+        for name, value in (("channel", raw_channel), ("target", raw_target)):
+            if value is not None and not isinstance(value, str):
+                quarantine.add(index, QUARANTINE_BAD_TYPE, f"{name}={value!r} 不是字符串")
+                break
+        else:
+            channel = _default_channel(kind, raw_channel)
+            target = _default_target(kind, raw_target)
+            sample = _build_sample(index, ts, kind, channel, target, obj, cfg)
+            if isinstance(sample, Quarantined):
+                quarantine.add(sample.index, sample.why, sample.detail)
+                continue
 
-        sample = _build_sample(index, ts, kind, channel, obj, cfg)
-        if isinstance(sample, Quarantined):
-            quarantine.add(sample.index, sample.why, sample.detail)
-            continue
-        accepted.append(sample)
+            key = (sample.target, sample.channel)
+            seen = watermark.get(key)
+            tolerance = timedelta(seconds=cfg.late_tolerance_s)
+            if seen is not None and sample.ts < seen - tolerance:
+                quarantine.add(
+                    index,
+                    QUARANTINE_LATE,
+                    f"{iso(sample.ts)} < watermark {iso(seen)} on {sample.target}/{sample.channel}",
+                )
+                continue
+            # 合法性检查全部通过后才推进时间水位
+            watermark[key] = sample.ts if seen is None else max(seen, sample.ts)
+            accepted.append(sample)
 
     return accepted, quarantine
 
@@ -398,32 +464,53 @@ def _build_sample(
     ts: datetime,
     kind: str,
     channel: str,
+    target: str,
     obj: dict[str, object],
     cfg: HealthConfig,
 ) -> Sample | Quarantined:
+    """逐字段校验；任何非法字段都返回隔离记录，绝不抛出异常。"""
+
     raw_error = obj.get("error")
+    if raw_error is not None and not isinstance(raw_error, str):
+        return Quarantined(index, QUARANTINE_BAD_TYPE, f"error={raw_error!r} 不是字符串")
     error = raw_error.strip() if isinstance(raw_error, str) and raw_error.strip() else None
 
     latency_raw = obj.get("latency_ms")
-    latency: float | None = None
-    if latency_raw is not None:
-        number = _as_number(latency_raw)
-        if number is None:
-            return Quarantined(index, QUARANTINE_BAD_NUMBER, f"latency_ms={latency_raw!r}")
-        latency = number
+    latency, problem = _number_field(obj, "latency_ms")
+    if problem is not None:
+        return Quarantined(index, problem.why, problem.detail)
+    if latency is not None and latency > MAX_LATENCY_MS:
+        return Quarantined(
+            index, QUARANTINE_OUT_OF_RANGE, f"latency_ms={latency} 超出 [{0}, {MAX_LATENCY_MS}]"
+        )
 
-    http_status = _as_int(obj.get("http_status"))
-    body_size = _as_int(obj.get("body_size"))
-    depth = _as_int(obj.get("queue_depth"))
-    paused_flag = obj.get("dispatch_paused")
-    paused = paused_flag if isinstance(paused_flag, bool) and paused_flag else None
+    http_status, problem = _int_field(obj, "http_status", HTTP_STATUS_MIN, HTTP_STATUS_MAX)
+    if problem is not None:
+        return Quarantined(index, problem.why, problem.detail)
 
-    ok = _resolve_ok(kind, obj.get("ok"), error, http_status, depth, paused)
+    body_size, problem = _int_field(obj, "body_size", 0, MAX_BODY_SIZE)
+    if problem is not None:
+        return Quarantined(index, problem.why, problem.detail)
+
+    depth, problem = _int_field(obj, "queue_depth", 0, MAX_QUEUE_DEPTH)
+    if problem is not None:
+        return Quarantined(index, problem.why, problem.detail)
+
+    paused, problem = _bool_field(obj, "dispatch_paused")
+    if problem is not None:
+        return Quarantined(index, problem.why, problem.detail)
+
+    ok_flag, problem = _bool_field(obj, "ok")
+    if problem is not None:
+        return Quarantined(index, problem.why, problem.detail)
+
+    ok = _resolve_ok(kind, ok_flag, error, http_status, depth, paused)
     if ok is None:
-        return Quarantined(index, QUARANTINE_MISSING_STATE, "缺少 ok / error / http_status 等状态字段")
+        return Quarantined(
+            index, QUARANTINE_MISSING_STATE, "缺少 ok / error / http_status 等状态字段"
+        )
 
-    target = _default_target(kind, obj.get("target"))
-    verdict, reason = _classify(kind, ok, error, http_status, body_size, depth, paused, cfg)
+    verdict, reasons = _classify(kind, ok, error, http_status, body_size, depth, paused, cfg)
 
     return Sample(
         index=index,
@@ -440,7 +527,8 @@ def _build_sample(
         queue_depth=depth,
         dispatch_paused=paused,
         verdict=verdict,
-        reason=reason,
+        reason=reasons[0] if reasons else None,
+        reasons=reasons,
     )
 
 
@@ -453,30 +541,41 @@ def _classify(
     depth: int | None,
     paused: bool | None,
     cfg: HealthConfig,
-) -> tuple[str, str | None]:
+) -> tuple[str, tuple[str, ...]]:
+    """返回 (裁决, 触发的全部故障原因)。
+
+    Fix02：同一队列快照可以同时触发「停派保护」与「队列堆积」，两者分别建事件、分别恢复。
+    """
+
     if kind == QUEUE:
+        reasons: list[str] = []
         if paused:
-            return V_FAILURE, R_DISPATCH_PAUSED
+            reasons.append(R_DISPATCH_PAUSED)
         if depth is not None and depth >= cfg.backlog_threshold:
-            return V_FAILURE, R_QUEUE_BACKLOG
+            reasons.append(R_QUEUE_BACKLOG)
+        if reasons:
+            return V_FAILURE, tuple(reasons)
         if not ok:
             reason = classify_error(error, http_status)
-            return (V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE), reason
-        return V_HEALTHY, None
+            verdict = V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE
+            return verdict, (reason,)
+        return V_HEALTHY, ()
 
     if not ok:
         reason = classify_error(error, http_status)
-        return (V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE), reason
+        verdict = V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE
+        return verdict, (reason,)
 
     if kind == PROBE:
         # 探针 HTTP 2xx 但空正文：既非成功也非失败，只能算「无结论」
         if body_size == 0:
-            return V_EMPTY, None
+            return V_EMPTY, ()
         if http_status is not None and not 200 <= http_status < 300:
             reason = classify_error(error, http_status)
-            return (V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE), reason
+            verdict = V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE
+            return verdict, (reason,)
 
-    return V_HEALTHY, None
+    return V_HEALTHY, ()
 
 
 def effective_latency(sample: Sample) -> float | None:

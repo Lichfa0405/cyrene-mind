@@ -23,7 +23,10 @@ from .records import (
     HEARTBEAT,
     OPS,
     QUARANTINE_KINDS,
+    QUEUE,
+    R_DISPATCH_PAUSED,
     R_PROBE_SELF,
+    R_QUEUE_BACKLOG,
     R_STATE_STALE,
     V_EMPTY,
     V_FAILURE,
@@ -92,14 +95,14 @@ class ChannelStats:
                 self.invalid_latency += 1
         elif sample.verdict == V_FAILURE:
             self.failures += 1
-            if sample.reason:
-                self.reasons[sample.reason] = self.reasons.get(sample.reason, 0) + 1
+            for reason in sample.reasons:
+                self.reasons[reason] = self.reasons.get(reason, 0) + 1
         elif sample.verdict == V_EMPTY:
             self.empty += 1
         else:
             self.inconclusive += 1
-            if sample.reason:
-                self.reasons[sample.reason] = self.reasons.get(sample.reason, 0) + 1
+            for reason in sample.reasons:
+                self.reasons[reason] = self.reasons.get(reason, 0) + 1
 
     @property
     def conclusive(self) -> int:
@@ -137,6 +140,26 @@ class ChannelStats:
 
 # ------------------------------------------------------------ 条件状态机
 
+def recovery_evidence(sample: Sample, reason: str, config: HealthConfig) -> bool:
+    """这条样本是否构成该故障类型的「已恢复」证据。
+
+    每个故障类型有自己的证据口径，互不替代：
+    - ``dispatch_paused``：明确观测到 ``dispatch_paused=false``；
+    - ``queue_backlog``：明确观测到队列深度低于阈值；
+    - 其它：该样本本身健康（未判为故障），且类型匹配由调用方保证。
+    """
+
+    if reason == R_DISPATCH_PAUSED:
+        return sample.kind == QUEUE and sample.dispatch_paused is False
+    if reason == R_QUEUE_BACKLOG:
+        return (
+            sample.kind == QUEUE
+            and sample.queue_depth is not None
+            and sample.queue_depth < config.backlog_threshold
+        )
+    return sample.verdict == V_HEALTHY
+
+
 @dataclass
 class Condition:
     """一个处于打开状态的故障条件：(对象, 通道, 原因) → 事件。"""
@@ -154,7 +177,7 @@ class Monitor:
         self.config = config
         self.incidents: list[Incident] = []
         self.open: dict[tuple[str, str, str], Condition] = {}
-        self.last_heartbeat: dict[str, datetime] = {}
+        self.last_heartbeat: dict[tuple[str, str], datetime] = {}
         self.last_observation: dict[tuple[str, str], datetime] = {}
         self._counter = 0
 
@@ -171,6 +194,7 @@ class Monitor:
             reason=reason,
             first_ts=ts,
             last_ts=ts,
+            seq=self._counter,
         )
         self.incidents.append(incident)
         condition = Condition(incident=incident, kind=kind, progress_ts=ts)
@@ -178,50 +202,52 @@ class Monitor:
         return condition
 
     def check_staleness(self, moment: datetime) -> None:
-        """心跳过期检查：只由新的有效心跳解除，其它样本一律不算恢复证据。"""
+        """心跳过期检查：按（对象, 通道）分别判断，只由新的有效心跳解除。
 
-        for target, last in self.last_heartbeat.items():
+        Fix02：过期事件使用真实的对象与通道，不再硬编码为 chat。
+        """
+
+        for (target, channel), last in self.last_heartbeat.items():
             deadline = last + timedelta(seconds=self.config.stale_after_s)
             if moment <= deadline:
                 continue
-            key = (target, CHAT, R_STATE_STALE)
+            key = (target, channel, R_STATE_STALE)
             if key in self.open:
                 continue
-            self._new_incident(deadline, target, CHAT, R_STATE_STALE, HEARTBEAT)
+            self._new_incident(deadline, target, channel, R_STATE_STALE, HEARTBEAT)
 
     # -- 主流程 ------------------------------------------------------
 
     def feed(self, sample: Sample) -> None:
         self.last_observation[(sample.target, sample.channel)] = sample.ts
 
-        if sample.reason is not None:
-            self._on_failure(sample)
-        elif sample.verdict == V_HEALTHY:
-            self._on_healthy(sample)
+        if sample.kind == HEARTBEAT and sample.verdict == V_HEALTHY:
+            hb_key = (sample.target, sample.channel)
+            previous = self.last_heartbeat.get(hb_key)
+            self.last_heartbeat[hb_key] = (
+                sample.ts if previous is None else max(previous, sample.ts)
+            )
 
-    def _on_failure(self, sample: Sample) -> None:
-        key = (sample.target, sample.channel, sample.reason or "")
+        for reason in sample.reasons:
+            self._on_failure(sample, reason)
+        self._update_recovery(sample)
+
+    def _on_failure(self, sample: Sample, reason: str) -> None:
+        key = (sample.target, sample.channel, reason)
         condition = self.open.get(key)
         if condition is None:
             # 已确认恢复的事件再次发生 → 建立新事件
-            self._new_incident(sample.ts, sample.target, sample.channel, sample.reason or "", sample.kind)
+            self._new_incident(sample.ts, sample.target, sample.channel, reason, sample.kind)
         else:
             condition.incident.last_ts = max(condition.incident.last_ts, sample.ts)
             condition.incident.event_count += 1
             condition.streak = 0
             condition.progress_ts = sample.ts
-        for other_key, other in self.open.items():
-            if other_key != key and other_key[:2] == key[:2]:
-                other.streak = 0
+        # Fix02：只清零本条件的恢复计数；同一队列的「停派」与「堆积」各自独立恢复
 
-    def _on_healthy(self, sample: Sample) -> None:
-        if sample.kind == HEARTBEAT:
-            previous = self.last_heartbeat.get(sample.target)
-            self.last_heartbeat[sample.target] = (
-                sample.ts if previous is None else max(previous, sample.ts)
-            )
-
+    def _update_recovery(self, sample: Sample) -> None:
         grace = timedelta(seconds=self.config.alert_grace_s)
+        need = max(1, self.config.recovery_confirmations)
         for key in list(self.open):
             condition = self.open[key]
             if key[0] != sample.target or key[1] != sample.channel:
@@ -230,11 +256,13 @@ class Monitor:
             # 心跳过期也只能由新的有效心跳解除。
             if condition.kind != sample.kind:
                 continue
+            if not recovery_evidence(sample, key[2], self.config):
+                continue
             if sample.ts - condition.progress_ts > grace:
                 condition.streak = 0  # 确认超时，旧确认作废
             condition.streak += 1
             condition.progress_ts = sample.ts
-            if condition.streak >= max(1, self.config.recovery_confirmations):
+            if condition.streak >= need:
                 condition.incident.closed_at = sample.ts
                 condition.incident.recovery_sample_index = sample.index
                 del self.open[key]
@@ -251,7 +279,9 @@ class Monitor:
 
 
 def timeline(monitor: Monitor) -> list[Incident]:
-    return list(monitor.incidents)
+    """按事件实际发生时刻稳定排序（含计算产生的过期事件；同刻按创建序号）。"""
+
+    return sorted(monitor.incidents, key=lambda i: (i.first_ts, i.seq))
 
 
 def current_streaks(monitor: Monitor) -> dict[str, dict[str, Any]]:
@@ -273,40 +303,175 @@ def current_streaks(monitor: Monitor) -> dict[str, dict[str, Any]]:
 
 # ------------------------------------------------------------ 队列
 
-def queue_summary(samples: Sequence[Sample], config: HealthConfig) -> dict[str, Any]:
-    rows = [s for s in samples if s.kind == "queue"]
+QUEUE_STATE_HEALTHY = "healthy"
+QUEUE_STATE_BACKLOG = "backlog"
+QUEUE_STATE_PAUSED = "paused"
+QUEUE_STATE_BOTH = "paused_backlog"
+QUEUE_STATE_UNKNOWN = "unknown"
+
+
+def alert_state(monitor: Monitor | None, target: str, channel: str, reason: str) -> dict[str, Any]:
+    """告警状态：latest 观测是一回事，告警是否已确认恢复是另一回事。
+
+    - ``active``      条件打开且尚未攒够恢复确认样本
+    - ``recovering``  条件打开但已收到部分恢复确认样本（未达 recovery_confirmations）
+    - ``cleared``     条件曾打开过，现已确认恢复
+    - ``none``        从未触发
+    """
+
+    if monitor is None:
+        return {"state": "none", "recovery_streak": 0}
+    key = (target, channel, reason)
+    condition = monitor.open.get(key)
+    if condition is not None:
+        state = "recovering" if condition.streak > 0 else "active"
+        return {"state": state, "recovery_streak": condition.streak}
+    if any(i.key == key for i in monitor.incidents):
+        return {"state": "cleared", "recovery_streak": 0}
+    return {"state": "none", "recovery_streak": 0}
+
+
+def queue_summary(
+    samples: Sequence[Sample],
+    config: HealthConfig,
+    monitor: Monitor | None = None,
+) -> dict[str, Any]:
+    """队列当前状态取自**最新一条有效观测**；历史停派不会永久污染当前状态。
+
+    同时给出「最新观测」与「告警确认状态」两套字段，互不混淆。
+    """
+
+    rows = [s for s in samples if s.kind == QUEUE]
     if not rows:
         return {
             "samples": 0,
+            "latest": None,
             "latest_depth": None,
             "max_depth": None,
             "backlog_threshold": config.backlog_threshold,
             "dispatch_paused": None,
-            "state": STATUS_UNKNOWN,
+            "backlog": None,
+            "state": QUEUE_STATE_UNKNOWN,
+            "alerts": {
+                "dispatch_paused": {"state": "none", "recovery_streak": 0},
+                "queue_backlog": {"state": "none", "recovery_streak": 0},
+            },
+            "by_target": {},
         }
+
+    by_target: dict[str, dict[str, Any]] = {}
+    targets = sorted({s.target for s in rows})
+    for target in targets:
+        subset = [s for s in rows if s.target == target]
+        latest = max(subset, key=lambda s: (s.ts, s.index))
+        depths = [s.queue_depth for s in subset if s.queue_depth is not None]
+        paused = latest.dispatch_paused is True
+        backlog = (
+            latest.queue_depth is not None and latest.queue_depth >= config.backlog_threshold
+        )
+        state = _queue_state(paused, backlog)
+        by_target[target] = {
+            "samples": len(subset),
+            "latest": _queue_point(latest),
+            "latest_depth": latest.queue_depth,
+            "max_depth": max(depths) if depths else None,
+            "dispatch_paused": paused,
+            "backlog": backlog,
+            "state": state,
+            "alerts": {
+                "dispatch_paused": alert_state(
+                    monitor, target, latest.channel, R_DISPATCH_PAUSED
+                ),
+                "queue_backlog": alert_state(monitor, target, latest.channel, R_QUEUE_BACKLOG),
+            },
+        }
+
+    # 顶层字段：取最新一条观测（跨对象时以最后观测为准），并保留 by_target 明细
     latest = max(rows, key=lambda s: (s.ts, s.index))
     depths = [s.queue_depth for s in rows if s.queue_depth is not None]
-    paused = any(s.dispatch_paused for s in rows)
+    paused = latest.dispatch_paused is True
+    backlog = latest.queue_depth is not None and latest.queue_depth >= config.backlog_threshold
     return {
         "samples": len(rows),
+        "latest": _queue_point(latest),
         "latest_depth": latest.queue_depth,
         "max_depth": max(depths) if depths else None,
         "backlog_threshold": config.backlog_threshold,
         "dispatch_paused": paused,
-        "state": "paused" if paused else STATUS_HEALTHY,
+        "backlog": backlog,
+        "state": _queue_state(paused, backlog),
+        "alerts": {
+            "dispatch_paused": alert_state(
+                monitor, latest.target, latest.channel, R_DISPATCH_PAUSED
+            ),
+            "queue_backlog": alert_state(monitor, latest.target, latest.channel, R_QUEUE_BACKLOG),
+        },
+        "by_target": by_target,
     }
 
 
-def heartbeat_summary(samples: Sequence[Sample], config: HealthConfig, now: datetime) -> dict[str, Any]:
+def _queue_state(paused: bool, backlog: bool) -> str:
+    if paused and backlog:
+        return QUEUE_STATE_BOTH
+    if paused:
+        return QUEUE_STATE_PAUSED
+    if backlog:
+        return QUEUE_STATE_BACKLOG
+    return QUEUE_STATE_HEALTHY
+
+
+def _queue_point(sample: Sample) -> dict[str, Any]:
+    return {
+        "ts": iso(sample.ts),
+        "target": sample.target,
+        "channel": sample.channel,
+        "queue_depth": sample.queue_depth,
+        "dispatch_paused": sample.dispatch_paused,
+    }
+
+
+def heartbeat_summary(
+    samples: Sequence[Sample], config: HealthConfig, now: datetime
+) -> dict[str, Any]:
+    """按（对象, 通道）分别维护有效心跳。
+
+    Fix02：不再用一个"最新心跳"掩盖其他对象过期；顶层 ``state`` 只要有任何一个
+    （对象, 通道）过期就是 ``stale``，明细在 ``by_target``。
+    """
+
     valid = [s for s in samples if s.kind == HEARTBEAT and s.verdict == V_HEALTHY]
     if not valid:
-        return {"state": STATUS_UNKNOWN, "last_heartbeat": None, "age_seconds": None}
-    last = max(s.ts for s in valid)
-    age = (now - last).total_seconds()
+        return {
+            "state": STATUS_UNKNOWN,
+            "last_heartbeat": None,
+            "age_seconds": None,
+            "stale": [],
+            "by_target": {},
+        }
+
+    by_target: dict[str, dict[str, Any]] = {}
+    stale: list[str] = []
+    for target, channel in sorted({(s.target, s.channel) for s in valid}):
+        rows = [s for s in valid if s.target == target and s.channel == channel]
+        last = max(s.ts for s in rows)
+        age = (now - last).total_seconds()
+        fresh = age <= config.stale_after_s
+        by_target.setdefault(target, {})[channel] = {
+            "state": "fresh" if fresh else "stale",
+            "last_heartbeat": iso(last),
+            "age_seconds": round(age, 3),
+            "samples": len(rows),
+        }
+        if not fresh:
+            stale.append(f"{target}/{channel}")
+
+    newest = max(s.ts for s in valid)
     return {
-        "state": "fresh" if age <= config.stale_after_s else "stale",
-        "last_heartbeat": iso(last),
-        "age_seconds": round(age, 3),
+        "state": "stale" if stale else "fresh",
+        "last_heartbeat": iso(newest),
+        "age_seconds": round((now - newest).total_seconds(), 3),
+        "stale": stale,
+        "by_target": by_target,
     }
 
 
@@ -441,8 +606,8 @@ def build_report(
 
     reason_counts: dict[str, int] = {}
     for sample in samples:
-        if sample.reason is not None:
-            reason_counts[sample.reason] = reason_counts.get(sample.reason, 0) + 1
+        for reason in sample.reasons:
+            reason_counts[reason] = reason_counts.get(reason, 0) + 1
     for incident in incidents:
         if incident.reason == R_STATE_STALE:
             # 心跳过期是计算出来的异常点，没有对应样本，这里补进原因计数
@@ -471,7 +636,7 @@ def build_report(
             "alert_grace_s": cfg.alert_grace_s,
         },
         "channels": {name: stats.to_dict() for name, stats in sorted(channels.items())},
-        "queue": queue_summary(samples, cfg),
+        "queue": queue_summary(samples, cfg, monitor),
         "heartbeat": heartbeat,
         "reasons": reason_counts,
         "incidents": {
@@ -534,7 +699,7 @@ def _notes(
         if stats.invalid_latency:
             notes.append(f"{name} 通道有 {stats.invalid_latency} 条负值/缺测延迟，已排除出统计。")
     if heartbeat.get("state") == "stale":
-        notes.append("心跳已过期，最后一次有效心跳时间见 heartbeat.last_heartbeat。")
+        notes.append("心跳已过期：" + ", ".join(heartbeat.get("stale") or []))
     open_ids = [i.id for i in _service_incidents(incidents) if i.closed_at is None]
     if open_ids:
         notes.append("未恢复事件：" + ", ".join(open_ids))

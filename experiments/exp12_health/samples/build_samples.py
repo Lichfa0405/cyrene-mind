@@ -312,6 +312,147 @@ def main() -> None:
         ],
     )
 
+
+    # ---------------------------------------------------------- Fix02 反例
+
+    # 21) 队列当前状态取自最新观测：历史停派不影响当前状态
+    write(
+        "queue_latest_observation",
+        [
+            queue(0, 10, paused=True),
+            hb(0, latency=100),
+            queue(20, 5),
+            hb(20, latency=100),
+            queue(40, 3),
+            hb(40, latency=100),
+        ],
+    )
+
+    # 22) 堆积时必须显示 backlog，不能显示 healthy
+    write(
+        "queue_backlog_visible",
+        [
+            queue(0, 90),
+            hb(0, latency=100),
+            queue(10, 95),
+            hb(10, latency=100),
+        ],
+    )
+
+    # 23) 停派解除但堆积仍持续：两个事件各自独立恢复
+    write(
+        "queue_pause_lifted_backlog_remains",
+        [
+            queue(0, 90, paused=True),
+            hb(0, latency=100),
+            queue(20, 95),
+            hb(20, latency=100),
+            queue(40, 92),
+            hb(40, latency=100),
+        ],
+    )
+
+    # 24) 堆积解除但仍停派
+    write(
+        "queue_backlog_cleared_pause_remains",
+        [
+            queue(0, 90, paused=True),
+            hb(0, latency=100),
+            queue(20, 5, paused=True),
+            hb(20, latency=100),
+            queue(40, 3, paused=True),
+            hb(40, latency=100),
+        ],
+    )
+
+    # 25) 字段类型 / 范围校验：负数、错误类型、超大整数、越界
+    bad_number_lines = [
+        '{"ts": "' + ts(200) + '", "kind": "queue", "channel": "ops", "queue_depth": '
+        "99999999999999999999999999}",
+        '{"ts": "' + ts(210) + '", "kind": "heartbeat", "channel": "chat", "ok": true, '
+        '"latency_ms": 1e400}',
+    ]
+    write(
+        "invalid_fields",
+        [
+            hb(0, latency=100),
+            {"ts": ts(10), "kind": "queue", "channel": "ops", "queue_depth": -1},
+            {"ts": ts(20), "kind": "queue", "channel": "ops", "queue_depth": "80"},
+            {"ts": ts(30), "kind": "queue", "channel": "ops", "dispatch_paused": 1},
+            {"ts": ts(40), "kind": "probe", "channel": "bridge", "http_status": 999},
+            {"ts": ts(50), "kind": "probe", "channel": "bridge", "body_size": -5, "ok": True},
+            {"ts": ts(60), "kind": "probe", "channel": "bridge", "ok": "yes"},
+            hb(70, latency=100),
+        ],
+        raw_lines=bad_number_lines,
+    )
+
+    # 26) 被隔离的样本不得推进时间水位，后续有效样本不能被丢掉
+    write(
+        "watermark_after_validation",
+        [
+            hb(0, latency=100),
+            {"ts": ts(400), "kind": "heartbeat", "channel": "chat", "ok": "yes"},
+            hb(100, ok=False, latency=None, error="service_unreachable"),
+        ],
+    )
+
+    # 27) 同通道不同监测对象的水位互不污染
+    write(
+        "watermark_cross_target",
+        [
+            {"ts": ts(0), "kind": "heartbeat", "channel": "chat", "target": "service:chat",
+             "ok": True, "latency_ms": 100},
+            {"ts": ts(400), "kind": "heartbeat", "channel": "chat", "target": "service:chat-b",
+             "ok": True, "latency_ms": 100},
+            {"ts": ts(100), "kind": "heartbeat", "channel": "chat", "target": "service:chat",
+             "ok": False, "latency_ms": None, "error": "service_unreachable"},
+        ],
+    )
+
+    # 28) 多对象心跳状态分别计算，最新心跳不能掩盖其他对象过期
+    write(
+        "stale_multi_object",
+        [
+            {"ts": ts(0), "kind": "heartbeat", "channel": "chat", "target": "service:chat-b",
+             "ok": True, "latency_ms": 100},
+            {"ts": ts(280), "kind": "heartbeat", "channel": "chat", "target": "service:chat",
+             "ok": True, "latency_ms": 100},
+        ],
+        now=300,
+    )
+
+    # 29) 过期事件使用真实对象与通道，不硬编码 chat
+    write(
+        "stale_custom_channel",
+        [
+            {"ts": ts(0), "kind": "heartbeat", "channel": "chat-ops", "target": "service:chat",
+             "ok": True, "latency_ms": 100},
+            {"ts": ts(280), "kind": "heartbeat", "channel": "chat", "target": "service:chat",
+             "ok": True, "latency_ms": 100},
+        ],
+        now=300,
+    )
+
+    # 30) 时间线按实际发生时刻排序（含计算产生的过期事件）
+    write(
+        "timeline_sorted",
+        [
+            hb(0, latency=100),
+            hb(200, ok=False, latency=None, error="model_timeout"),
+        ],
+    )
+
+    # 31) 无效样本不得作为恢复证据
+    write(
+        "invalid_as_recovery",
+        [
+            hb(0, ok=False, latency=None, error="service_unreachable"),
+            {"ts": ts(10), "kind": "heartbeat", "channel": "chat", "ok": "true"},
+            {"ts": ts(20), "kind": "heartbeat", "channel": "chat", "ok": True, "latency_ms": 1e400},
+        ],
+    )
+
     print(f"written scenarios under {OUT}")
 
 

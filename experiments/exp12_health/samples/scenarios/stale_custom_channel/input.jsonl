@@ -1,0 +1,2 @@
+{"ts": "2026-12-30T00:00:00Z", "kind": "heartbeat", "channel": "chat-ops", "target": "service:chat", "ok": true, "latency_ms": 100}
+{"ts": "2026-12-30T00:04:40Z", "kind": "heartbeat", "channel": "chat", "target": "service:chat", "ok": true, "latency_ms": 100}

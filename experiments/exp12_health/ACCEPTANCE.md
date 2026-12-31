@@ -5,7 +5,7 @@
 - 交付分支：`agent/external/exp-12-health`
 - 交付目录：`experiments/exp12_health/`（仅新增文件）
 - 首次交付提交（Fix00）：`6086a3286cf6e2ebeb48a0f0369b398133c8d969`（PR #45）
-- 当前修订：**EXP-12-Fix01**（整改记录见第 11 节）
+- 当前修订：**EXP-12-Fix02**（整改记录见第 11、12 节）
 - 结论：**离线原型通过，待验收**。不宣称生产可用。
 
 ## 1. 结论摘要
@@ -19,7 +19,7 @@
 | 恢复通知预览（不发送） | 完成（实测） |
 | 无有效样本显示 unknown，禁止 -1 参与统计 | 完成（实测） |
 | 禁止探测真实主机 / 自动重启 / 主动发消息 | 代码中无任何网络、进程或投递调用（代码审阅） |
-| 合成样例 20 个 + 32 项可重复正反例 + 一条命令复验 | 完成（实测：32/32） |
+| 合成样例 31 个 + 48 项可重复正反例 + 一条命令复验 | 完成（实测：48/48） |
 | Ruff 检查 | 0 项（`python -m ruff check experiments/exp12_health`） |
 | 推送远端并开 Draft PR | 见第 7 节 |
 
@@ -46,7 +46,7 @@ python3 -m experiments.exp12_health.cli \
   --now 2026-12-30T00:02:30Z --text
 ```
 
-`verify` 实测输出（Fix01，逐字）：
+`verify` 实测输出（Fix02，逐字）：
 
 ```
 scenario                    overall     chat n    fail    p50    p95  inc  open  prev  supp  quaran
@@ -58,23 +58,34 @@ grace_expired               critical         4    0.25  100.0  100.0    2     2 
 http_empty_state            unknown          0    None    unk    unk    0     0     0     0       0
 independence_cross_object   critical         6     0.0  100.0  100.0    1     1     0     0       0
 input_validity              critical         2     0.0  100.0  100.0    2     2     0     0       3
+invalid_as_recovery         critical         1     1.0    unk    unk    1     1     0     0       2
+invalid_fields              healthy          2     0.0  100.0  100.0    0     0     0     0       8
 invalid_latency             healthy          5     0.0  200.0  300.0    0     0     0     0       0
 late_samples                healthy          4     0.0  110.0  130.0    0     0     0     0       1
 notify_suppressed           critical         6     0.5  100.0  100.0    2     1     0     1       0
 notify_two_objects          recovered        3  0.3333  100.0  100.0    2     0     2     0       0
 probe_self_error            healthy          4     0.0  100.0  100.0    1     1     0     0       0
+queue_backlog_cleared_pause_remainscritical         3     0.0  100.0  100.0    2     1     0     1       0
+queue_backlog_visible       critical         2     0.0  100.0  100.0    1     1     0     0       0
+queue_latest_observation    recovered        3     0.0  100.0  100.0    1     0     1     0       0
 queue_needs_queue_sample    critical         5     0.0  100.0  100.0    2     2     0     0       0
+queue_pause_lifted_backlog_remainscritical         3     0.0  100.0  100.0    2     1     0     1       0
 reopen_after_recovery       recovered        6  0.3333  100.0  100.0    2     0     2     0       0
 same_ts_order               critical         4    0.25  105.0  110.0    1     1     0     0       0
+stale_custom_channel        critical         1     0.0  100.0  100.0    1     1     0     0       0
 stale_heartbeat             critical         5     0.0  100.0  100.0    1     1     0     0       0
+stale_multi_object          critical         2     0.0  100.0  100.0    1     1     0     0       0
 stale_needs_heartbeat       recovered        5     0.0  100.0  100.0    1     0     1     0       0
 sustained_failure           critical        13  0.8462  100.0  100.0    2     2     0     0       0
 taxonomy_queue              recovered        4     0.5  100.0  110.0    3     0     3     0       0
+timeline_sorted             critical         2     0.5  100.0  100.0    2     2     0     0       0
 transient_jitter            recovered       10     0.2  104.0  130.0    2     0     2     0       0
-summary: total=32 failures=0 errors=0 skipped=0
+watermark_after_validation  critical         2     0.5  100.0  100.0    2     2     0     0       1
+watermark_cross_target      critical         3  0.3333  100.0  100.0    2     2     0     0       0
+summary: total=48 failures=0 errors=0 skipped=0
 ```
 
-`ruff`：`All checks passed!`（修复前 15 项，见第 11 节）。
+`ruff`：`All checks passed!`（Fix00 曾 15 项，Fix01 清零；Fix02 只新增 1 项导入顺序问题并已修复）。
 
 ## 4. 验收点逐项对照（预期 / 实际）
 
@@ -113,7 +124,7 @@ summary: total=32 failures=0 errors=0 skipped=0
 
 | 类型 | 内容 |
 |---|---|
-| **实测** | 第 3、4、5 节的所有数值与断言，均由本机 Python 3.12.14 实际运行得到（32/32 通过）。 |
+| **实测** | 第 3、4、5 节的所有数值与断言，均由本机 Python 3.12.14 实际运行得到（48/48 通过）。 |
 | **模拟** | 输入数据全部是合成记录（`samples/`），**不是**来自任何真实服务、真实队列或真实探针。 |
 | **估算** | 无。默认阈值（90s 过期、60s 迟到容忍、50 队列深度、60s 确认窗口、2 次确认）是初始取值，未经真实数据标定。 |
 
@@ -152,6 +163,21 @@ git push origin agent/external/exp-12-health      # 快进，不 force
 ```
 
 - 未执行：合并、部署、改 Release、改动任务书分支 `brief/exp-12-health`。
+
+### 7.3 Fix02 远端交付状态
+
+- 本环境仍然**没有 GitHub 写凭据**：`GIT_TERMINAL_PROMPT=0 git push` 返回
+  `fatal: could not read Username for 'https://github.com'`，且容器到 github.com 的连接间歇超时。
+- 因此 Fix02 同样以「本地提交 + 增量补丁」交付，供有权限者快进推送并更新 PR #45：
+
+```sh
+git switch agent/external/exp-12-health          # 起点应为 4af2e1e
+git apply exp12_fix02.patch
+git add experiments/exp12_health && git commit -m "fix(exp12): 队列状态一致性与异常数据隔离（Fix02）"
+git push origin agent/external/exp-12-health      # 快进，不 force、不重写历史
+```
+
+- 未执行：合并、部署、改 Release、改动任务书分支。
 
 ## 8. 建议接入点
 
@@ -217,3 +243,59 @@ git push origin agent/external/exp-12-health      # 快进，不 force
 
 对照方法：`git worktree add _old 6086a32` 后把 Fix01 的 `samples/scenarios` 复制进旧代码目录，
 分别用两版 `build_report` 对同一 `input.jsonl` + `case.json` 运行（本地实测，非估算）。
+
+
+## 12. Fix02 整改记录（健康状态一致性与异常数据隔离）
+
+### 12.1 整改内容
+
+| # | 问题 | 整改 |
+|---|---|---|
+| 1 | `queue_summary` 用「历史上任意一次停派」决定当前停派状态，历史停派永久污染现状 | 当前状态改取**最新一条有效观测**（`queue.latest`）；历史停派只留在事件时间线里 |
+| 2 | 队列堆积时 `state` 仍显示 `healthy` | 新增 `queue.backlog` 与 `state=backlog / paused_backlog`，堆积时不可能显示 `healthy` |
+| 3 | 「最新观测」与「告警是否已确认恢复」混为一谈 | 拆成 `queue.state` / `dispatch_paused` / `backlog`（最新观测）与 `queue.alerts.*`（`active` / `recovering` / `cleared` / `none`） |
+| 4 | 一条同时停派且堆积的快照只建一个事件；停派恢复后不被堆积样本推进 | 一条快照可产多个原因；每个故障类型有自己的恢复证据口径，恢复计数互不清零 |
+| 5 | `queue_depth` / `body_size` / `http_status` 未做类型与范围校验；超大整数被 `float()` 转成近似值后仍被接受 | 逐字段校验：`bad_type` / `out_of_range` / `bad_number`，并为浮点转换加溢出保护，全程不抛异常 |
+| 6 | 时间水位在字段校验之前推进，被隔离的样本会挤掉后续有效样本 | 水位只在样本通过全部合法性检查后推进 |
+| 7 | 时间水位按 channel 维护，同通道不同监测对象互相污染 | 水位改为按（监测对象, 通道）维护 |
+| 8 | 心跳过期事件硬编码 `chat` 通道与单对象心跳，最新心跳掩盖其他对象过期 | 心跳按（对象, 通道）分别记录；过期事件使用真实对象与通道；`heartbeat.stale` 列出具名过期项 |
+| 9 | 计算产生的过期事件未参与时间线排序 | 时间线按 `(事件发生时刻, 创建序号)` 稳定排序 |
+
+### 12.2 状态字段含义（Fix02 明确）
+
+| 字段 | 含义 |
+|---|---|
+| `queue.latest` | 最新一条有效队列观测（`ts` / `target` / `channel` / `queue_depth` / `dispatch_paused`） |
+| `queue.state` | 由最新观测推导：`healthy` / `backlog` / `paused` / `paused_backlog` / `unknown` |
+| `queue.dispatch_paused` / `queue.backlog` | 最新观测的布尔判断（`null` 表示没有观测） |
+| `queue.alerts.dispatch_paused.state` | `active`（打开、尚未攒到确认样本）/ `recovering`（部分确认）/ `cleared`（已确认恢复）/ `none`（从未触发） |
+| `queue.by_target` | 每个监测对象的同名字段（多队列时互不覆盖） |
+| `heartbeat.state` | `fresh` / `stale` / `unknown`；**任一**（对象, 通道）过期即 `stale` |
+| `heartbeat.stale` | 过期的 `对象/通道` 列表 |
+| `heartbeat.by_target.<target>.<channel>` | 每个对象的每个通道各自的状态、最后心跳与年龄 |
+| `incidents.recovery_progress` | 未恢复事件当前的恢复确认计数 `recovery_streak` |
+
+### 12.3 整改前后对照（同一合成输入，Fix01 `4af2e1e` vs Fix02）
+
+| 反例场景 | Fix01（`4af2e1e`）实际输出 | Fix02 实际输出 |
+|---|---|---|
+| `queue_latest_observation` | `state=paused`、`dispatch_paused=True`（深度已降到 3 仍报停派） | `state=healthy`、`dispatch_paused=False`、`alerts.dispatch_paused=cleared` |
+| `queue_backlog_visible` | 深度 95 却报 `state=healthy` | `state=backlog`、`alerts.queue_backlog=active` |
+| `queue_pause_lifted_backlog_remains` | 停派解除后 `dispatch_paused` 事件仍 open（被堆积样本清零计数），`state=paused` | 停派事件 00:00:40 关闭，堆积事件继续 open，`state=backlog` |
+| `queue_backlog_cleared_pause_remains` | 只建了 1 个事件（停派样本吞掉堆积条件） | 2 个事件：堆积 00:00:40 关闭，停派继续 open，`state=paused` |
+| `invalid_fields` | 接受 `queue_depth=99999999999999999999999999`（记成 1.0000000000000000476e26 并判堆积），其余只归到 `missing_state` | 8 条全部隔离：`out_of_range` 4、`bad_type` 3、`bad_number` 1，无事件、不崩溃 |
+| `watermark_after_validation` | 被隔离样本推进了水位 → 后续**有效故障被判 `late` 丢弃**（`quarantined.late=1`） | 水位未推进 → 故障样本被正常接受，无 `late` 隔离 |
+| `watermark_cross_target` | 同通道另一对象的较晚样本推进水位 → 本对象有效样本被判 `late` | 按（对象, 通道）独立维护水位，3 条全部接受 |
+| `stale_multi_object` | 只看最新心跳 → `heartbeat.state=fresh`，掩盖 `service:chat-b` 过期 | `state=stale`，`stale=[service:chat-b/chat]`，各对象分别展示 |
+| `stale_custom_channel` | 过期事件写成 `channel=chat`（硬编码） | `target=service:chat`、`channel=chat-ops` |
+| `timeline_sorted` | 顺序恰好一致（旧码此处未暴露） | 保持按 `(发生时刻, 序号)` 排序，作为防回归用例 |
+| `invalid_as_recovery` | 隔离原因归类粗（`malformed`/`missing_state`） | `bad_type` 1 + `bad_number` 1，事件保持 open，`recovery_streak=0`，无恢复通知 |
+
+对照方法：`git worktree add _old 4af2e1e`，把 Fix02 的 `samples/scenarios` 复制进旧代码目录，
+两版 `build_report` 对同一 `input.jsonl` + `case.json` 各跑一次（本地实测，非估算）。
+
+### 12.4 Fix02 新增回归测试（16 项）
+
+`Fix02QueueConsistencyTests`（6）、`Fix02InputValidationTests`（4）、`Fix02WatermarkTests`（2）、
+`Fix02HeartbeatTimelineTests`（4）。原 32 项全部保留，其中 `taxonomy_queue` 一项因
+「一条快照可同时命中停派与堆积、当前停派取最新观测」而更新断言（已在上表说明）。

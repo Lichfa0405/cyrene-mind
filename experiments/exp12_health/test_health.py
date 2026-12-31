@@ -114,9 +114,16 @@ class FailureTaxonomyTests(unittest.TestCase):
         # Fix01：故障按「对象+通道+原因」独立跟踪，原「合并成 1 个多原因事件」的判据已不成立，
         # 改为断言 3 个独立事件各自成立并各自恢复。
         report = run_scenario("taxonomy_queue")
-        self.assertEqual(report["reasons"], {"db_busy": 2, "dispatch_paused": 1, "queue_backlog": 1})
+        # Fix02：同一条队列快照可同时命中「停派」与「堆积」，两者各计一次
+        self.assertEqual(
+            report["reasons"], {"db_busy": 2, "dispatch_paused": 1, "queue_backlog": 2}
+        )
         self.assertEqual(report["queue"]["max_depth"], 80)
-        self.assertTrue(report["queue"]["dispatch_paused"])
+        # Fix02：当前停派状态取最新观测（末尾 depth=4、未停派），历史停派不影响现状
+        self.assertFalse(report["queue"]["dispatch_paused"])
+        self.assertEqual(report["queue"]["state"], "healthy")
+        self.assertEqual(report["queue"]["alerts"]["dispatch_paused"]["state"], "cleared")
+        self.assertEqual(report["queue"]["alerts"]["queue_backlog"]["state"], "cleared")
         self.assertEqual(report["channels"]["ops"]["failure_count"], 2)
         self.assertEqual(report["incidents"]["total"], 3)
         self.assertEqual(report["incidents"]["closed"], 3)
@@ -371,6 +378,163 @@ class Fix01NotificationTests(unittest.TestCase):
         open_ids = {r["id"] for r in rows(report) if r["state"] == "open"}
         preview_ids = {p["incident_id"] for p in report["recovery_previews"]}
         self.assertEqual(open_ids & preview_ids, set())
+
+
+
+
+class Fix02QueueConsistencyTests(unittest.TestCase):
+    def test_queue_state_comes_from_latest_observation(self) -> None:
+        report = run_scenario("queue_latest_observation")
+        queue = report["queue"]
+        self.assertEqual(queue["state"], "healthy")
+        self.assertFalse(queue["dispatch_paused"])
+        self.assertFalse(queue["backlog"])
+        self.assertEqual(queue["latest_depth"], 3)
+        self.assertEqual(queue["max_depth"], 10)
+        self.assertEqual(queue["alerts"]["dispatch_paused"]["state"], "cleared")
+        self.assertEqual(rows(report)[0]["closed_at"], "2026-12-30T00:00:40Z")
+
+    def test_backlog_is_never_reported_healthy(self) -> None:
+        report = run_scenario("queue_backlog_visible")
+        queue = report["queue"]
+        self.assertEqual(queue["state"], "backlog")
+        self.assertTrue(queue["backlog"])
+        self.assertNotEqual(queue["state"], "healthy")
+        self.assertEqual(queue["alerts"]["queue_backlog"]["state"], "active")
+        self.assertEqual(report["overall"], "critical")
+
+    def test_pause_lifted_while_backlog_continues(self) -> None:
+        report = run_scenario("queue_pause_lifted_backlog_remains")
+        self.assertEqual(report["incidents"]["total"], 2)
+        by_reason = {row["reason"]: row for row in rows(report)}
+        self.assertEqual(by_reason["dispatch_paused"]["state"], "closed")
+        self.assertEqual(by_reason["dispatch_paused"]["closed_at"], "2026-12-30T00:00:40Z")
+        self.assertEqual(by_reason["queue_backlog"]["state"], "open")
+        queue = report["queue"]
+        self.assertEqual(queue["state"], "backlog")
+        self.assertEqual(queue["alerts"]["dispatch_paused"]["state"], "cleared")
+        self.assertEqual(queue["alerts"]["queue_backlog"]["state"], "active")
+
+    def test_backlog_cleared_while_pause_continues(self) -> None:
+        report = run_scenario("queue_backlog_cleared_pause_remains")
+        self.assertEqual(report["incidents"]["total"], 2)
+        by_reason = {row["reason"]: row for row in rows(report)}
+        self.assertEqual(by_reason["queue_backlog"]["state"], "closed")
+        self.assertEqual(by_reason["dispatch_paused"]["state"], "open")
+        queue = report["queue"]
+        self.assertEqual(queue["state"], "paused")
+        self.assertFalse(queue["backlog"])
+        self.assertEqual(queue["alerts"]["queue_backlog"]["state"], "cleared")
+        self.assertEqual(queue["alerts"]["dispatch_paused"]["state"], "active")
+
+    def test_single_sample_can_open_two_queue_conditions(self) -> None:
+        report = run_scenario("queue_backlog_cleared_pause_remains")
+        opened = {row["reason"] for row in rows(report)}
+        self.assertEqual(opened, {"dispatch_paused", "queue_backlog"})
+        self.assertEqual(report["incidents"]["timeline"][0]["first_seen"], "2026-12-30T00:00:00Z")
+        self.assertEqual(report["incidents"]["timeline"][1]["first_seen"], "2026-12-30T00:00:00Z")
+
+    def test_queue_without_samples_is_unknown(self) -> None:
+        report = build_report(
+            ['{"ts": "2026-12-30T00:00:00Z", "kind": "heartbeat", "ok": true, "latency_ms": 10}'],
+            parse_ts("2026-12-30T00:00:30Z"),
+        )
+        self.assertEqual(report["queue"]["state"], "unknown")
+        self.assertEqual(report["queue"]["alerts"]["dispatch_paused"]["state"], "none")
+
+
+class Fix02InputValidationTests(unittest.TestCase):
+    def test_negative_wrong_type_and_huge_values_are_quarantined(self) -> None:
+        report = run_scenario("invalid_fields")
+        by_reason = report["quarantined"]["by_reason"]
+        self.assertEqual(by_reason["out_of_range"], 4)  # 负数深度、超大深度、HTTP 999、负 body_size
+        self.assertEqual(by_reason["bad_type"], 3)  # 字符串深度、整型停派标记、字符串 ok
+        self.assertEqual(by_reason["bad_number"], 1)  # 1e400 → 溢出
+        self.assertEqual(report["channels"]["chat"]["sample_count"], 2)
+        self.assertEqual(report["queue"]["state"], "unknown")
+
+    def test_out_of_range_http_status_is_not_a_failure_signal(self) -> None:
+        lines = ['{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "http_status": 999}']
+        report = build_report(lines, parse_ts("2026-12-30T00:00:30Z"))
+        self.assertEqual(report["quarantined"]["by_reason"], {"out_of_range": 1})
+        self.assertEqual(report["channels"]["bridge"]["failure_count"], 0)
+        self.assertEqual(report["incidents"]["total"], 0)
+
+    def test_latency_sentinel_rule_still_holds(self) -> None:
+        lines = [
+            '{"ts": "2026-12-30T00:00:00Z", "kind": "heartbeat", "ok": true, "latency_ms": -1}',
+            '{"ts": "2026-12-30T00:00:10Z", "kind": "heartbeat", "ok": true, "latency_ms": 40}',
+        ]
+        report = build_report(lines, parse_ts("2026-12-30T00:00:30Z"))
+        chat = report["channels"]["chat"]
+        self.assertEqual(chat["invalid_latency_samples"], 1)
+        self.assertEqual(chat["latency_sample_count"], 1)
+        self.assertEqual(chat["p50_ms"], 40.0)
+
+    def test_numeric_fields_do_not_crash_the_parser(self) -> None:
+        lines = [
+            '{"ts": "2026-12-30T00:00:00Z", "kind": "queue", "queue_depth": 1000000000000000000000000000000000000}',
+            '{"ts": "2026-12-30T00:00:10Z", "kind": "heartbeat", "ok": true, "latency_ms": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}',
+        ]
+        report = build_report(lines, parse_ts("2026-12-30T00:00:30Z"))
+        self.assertIn("out_of_range", report["quarantined"]["by_reason"])
+        self.assertIn("bad_number", report["quarantined"]["by_reason"])
+        self.assertEqual(report["overall"], UNKNOWN)
+
+
+class Fix02WatermarkTests(unittest.TestCase):
+    def test_quarantined_sample_does_not_advance_watermark(self) -> None:
+        report = run_scenario("watermark_after_validation")
+        self.assertNotIn("late", report["quarantined"]["by_reason"])
+        self.assertEqual(report["channels"]["chat"]["sample_count"], 2)
+        reasons = {row["reason"] for row in rows(report)}
+        self.assertIn("service_unreachable", reasons)
+
+    def test_watermark_is_independent_per_target(self) -> None:
+        report = run_scenario("watermark_cross_target")
+        self.assertEqual(report["quarantined"]["by_reason"], {})
+        self.assertEqual(report["channels"]["chat"]["sample_count"], 3)
+        targets = {row["target"] for row in rows(report)}
+        self.assertEqual(targets, {"service:chat"})
+
+
+class Fix02HeartbeatTimelineTests(unittest.TestCase):
+    def test_stale_event_uses_actual_target_and_channel(self) -> None:
+        report = run_scenario("stale_custom_channel")
+        row = rows(report)[0]
+        self.assertEqual(row["reason"], "state_stale")
+        self.assertEqual(row["target"], "service:chat")
+        self.assertEqual(row["channel"], "chat-ops")
+        self.assertEqual(report["heartbeat"]["stale"], ["service:chat/chat-ops"])
+
+    def test_multi_object_heartbeats_kept_separate(self) -> None:
+        report = run_scenario("stale_multi_object")
+        heartbeat = report["heartbeat"]
+        self.assertEqual(heartbeat["state"], "stale")
+        self.assertEqual(heartbeat["stale"], ["service:chat-b/chat"])
+        self.assertEqual(heartbeat["by_target"]["service:chat"]["chat"]["state"], "fresh")
+        self.assertEqual(heartbeat["by_target"]["service:chat-b"]["chat"]["state"], "stale")
+        self.assertEqual(report["overall"], "critical")
+
+    def test_timeline_is_sorted_by_event_time(self) -> None:
+        report = run_scenario("timeline_sorted")
+        order = [(row["reason"], row["first_seen"]) for row in rows(report)]
+        self.assertEqual(
+            order,
+            [
+                ("state_stale", "2026-12-30T00:01:30Z"),
+                ("model_timeout", "2026-12-30T00:03:20Z"),
+            ],
+        )
+
+    def test_invalid_sample_is_not_recovery_evidence(self) -> None:
+        report = run_scenario("invalid_as_recovery")
+        row = rows(report)[0]
+        self.assertEqual(row["reason"], "service_unreachable")
+        self.assertEqual(row["state"], "open")
+        self.assertEqual(report["incidents"]["recovery_progress"][row["id"]]["recovery_streak"], 0)
+        self.assertEqual(report["recovery_previews"], [])
+        self.assertGreater(report["quarantined"]["total"], 0)
 
 
 if __name__ == "__main__":
