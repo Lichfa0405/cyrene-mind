@@ -453,6 +453,74 @@ def main() -> None:
         ],
     )
 
+
+    # ---------------------------------------------------------- Fix03 反例
+
+    # 32) 矛盾输入：ok=true 与非空 error 并存 → 隔离，不作健康/恢复证据，不刷新心跳
+    write(
+        "conflicting_ok_error",
+        [
+            hb(0, latency=100),
+            hb(10, ok=False, latency=None, error="connection_refused"),
+            {"ts": ts(20), "kind": "heartbeat", "channel": "chat", "ok": True,
+             "latency_ms": 100, "error": "connection_refused"},
+            {"ts": ts(30), "kind": "heartbeat", "channel": "chat", "ok": True,
+             "latency_ms": 100, "error": "model_timeout"},
+        ],
+    )
+
+    # 33) HTTP 状态矩阵：非 2xx 优先于空正文与显式 ok；200 空正文仍为无结论
+    write(
+        "http_status_matrix",
+        [
+            probe(0, ok=True, latency=10, error=None, http_status=401, body_size=64),
+            probe(5, ok=True, latency=10, error=None, http_status=403, body_size=0),
+            probe(10, ok=True, latency=None, error=None, http_status=429, body_size=0),
+            probe(15, ok=True, latency=None, error=None, http_status=500, body_size=64),
+            probe(20, ok=True, latency=None, error=None, http_status=503, body_size=0),
+            probe(25, ok=True, latency=None, error=None, http_status=200, body_size=0),
+            probe(30, ok=True, latency=30, error=None, http_status=200, body_size=64),
+        ],
+    )
+
+    # 34) 故障交替：明确故障中断普通服务故障的连续健康确认
+    write(
+        "fault_alternation",
+        [
+            hb(0, ok=False, latency=None, error="model_timeout"),
+            hb(10, latency=100),
+            hb(20, ok=False, latency=None, error="db_busy"),
+            hb(30, latency=100),
+            hb(40, latency=100),
+        ],
+    )
+
+    # 35) 连续健康样本达成恢复确认（对照基线）
+    write(
+        "consecutive_health",
+        [
+            hb(0, ok=False, latency=None, error="service_unreachable"),
+            hb(10, latency=100),
+            hb(20, latency=100),
+        ],
+    )
+
+    # 36) 时间边界与 UTC 换算溢出：异常时间戳不得拖垮整份报告
+    ts_overflow_lines = [
+        '{"ts": "9999-12-31T23:59:59+14:00", "kind": "heartbeat", "channel": "chat", "ok": true, '
+        '"latency_ms": 100}',
+        '{"ts": "0001-01-01T00:00:00Z", "kind": "heartbeat", "channel": "chat", "ok": true, '
+        '"latency_ms": 100}',
+        '{"ts": "9999-12-31T23:59:59-14:00", "kind": "heartbeat", "channel": "chat", "ok": true, '
+        '"latency_ms": 100}',
+    ]
+    write(
+        "ts_overflow",
+        [hb(0, latency=100), hb(10, latency=120)],
+        now=40,
+        raw_lines=ts_overflow_lines,
+    )
+
     print(f"written scenarios under {OUT}")
 
 

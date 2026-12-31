@@ -4,6 +4,16 @@
 Fix01 修改点：监测对象/通道/故障类型三元组、严格输入合法性校验、HTTP 4xx/5xx 判定。
 Fix02 修改点：字段类型/范围校验（负值、错误类型、超大整数、溢出）、时间水位只在样本
 合法性检查通过后推进，并按（监测对象, 通道）分别维护，互不污染。
+Fix03 修改点：矛盾字段（ok=true 与非空 error 并存）隔离、HTTP 非 2xx 优先于空正文与 ok、
+时间边界/时区换算溢出保护。
+
+字段判定优先级（高 → 低，Fix03 明确写入文档）
+1. 类型 / 范围非法            → 隔离（bad_type / bad_number / out_of_range）
+2. 时间戳越界或换算溢出        → 隔离（out_of_range / malformed）
+3. ok=true 且 error 非空       → 隔离（conflicting_state，既不算健康也不算失败）
+4. 探针 HTTP 非 2xx           → 判错（4xx → probe_self_error，5xx → service_unreachable）
+5. 探针 HTTP 2xx 且正文为空    → 无结论（empty_response）
+6. 其余                       → 按 ok / error / 队列字段判定
 """
 
 from __future__ import annotations
@@ -73,6 +83,7 @@ QUARANTINE_MISSING_STATE = "missing_state"
 QUARANTINE_BAD_NUMBER = "bad_number"
 QUARANTINE_BAD_TYPE = "bad_type"
 QUARANTINE_OUT_OF_RANGE = "out_of_range"
+QUARANTINE_CONFLICTING_STATE = "conflicting_state"
 
 QUARANTINE_KINDS: tuple[str, ...] = (
     QUARANTINE_MALFORMED,
@@ -83,7 +94,12 @@ QUARANTINE_KINDS: tuple[str, ...] = (
     QUARANTINE_BAD_NUMBER,
     QUARANTINE_BAD_TYPE,
     QUARANTINE_OUT_OF_RANGE,
+    QUARANTINE_CONFLICTING_STATE,
 )
+
+# 时间戳可接受范围（越界视为异常输入，避免边界运算溢出）
+MIN_YEAR = 1970
+MAX_YEAR = 2100
 
 # 数值可表示范围（超出即隔离，避免超大整数/溢出把程序拖垮）
 MAX_INTEGER = 2**63 - 1
@@ -185,10 +201,17 @@ def parse_ts(value: object) -> datetime:
     text = value.strip()
     if text.endswith(("Z", "z")):
         text = text[:-1] + "+00:00"
-    dt = datetime.fromisoformat(text)
+    try:
+        dt = datetime.fromisoformat(text)
+    except (ValueError, OverflowError) as exc:
+        raise ValueError(f"bad ts: {exc}") from exc
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
-    return dt.astimezone(UTC)
+    try:
+        return dt.astimezone(UTC)
+    except (OverflowError, ValueError) as exc:
+        # 例如 9999-12-31T23:59:59+14:00 换成 UTC 会越过 datetime.max
+        raise ValueError(f"ts overflow on utc conversion: {exc}") from exc
 
 
 def iso(dt: datetime | None) -> str | None:
@@ -348,15 +371,19 @@ def _resolve_ok(
     depth: int | None,
     paused: bool | None,
 ) -> bool | None:
-    """返回 True/False；返回 None 表示缺少必要状态信息（应隔离）。"""
+    """返回 True/False；返回 None 表示缺少必要状态信息（应隔离）。
 
+    Fix03 优先级：探针的 HTTP 非 2xx 优先于显式 ok=true —— 503 不得漏判。
+    """
+
+    if kind == PROBE and http_status is not None and not 200 <= http_status < 300:
+        return False
     if isinstance(ok_flag, bool):
         return ok_flag
     if error is not None:
         return False
     if kind == PROBE and http_status is not None:
-        # HTTP 4xx/5xx 不得因缺少 ok 而判为健康
-        return 200 <= http_status < 300
+        return True  # 2xx
     if kind == QUEUE and (depth is not None or paused is not None):
         return True
     return None
@@ -404,7 +431,10 @@ def read_samples(
     accepted: list[Sample] = []
     quarantine = QuarantineLog()
     watermark: dict[tuple[str, str], datetime] = {}
-    horizon = now + timedelta(seconds=cfg.clock_skew_s)
+    try:
+        horizon = now + timedelta(seconds=cfg.clock_skew_s)
+    except OverflowError:  # 评估时刻已贴近 datetime.max
+        horizon = datetime.max.replace(tzinfo=UTC)
 
     for index, obj, bad in iter_jsonl(lines):
         if bad is not None:
@@ -424,6 +454,9 @@ def read_samples(
             quarantine.add(index, QUARANTINE_MALFORMED, f"unknown kind: {kind!r}")
             continue
 
+        if ts.year < MIN_YEAR or ts.year > MAX_YEAR:
+            quarantine.add(index, QUARANTINE_OUT_OF_RANGE, f"ts={iso(ts)} 超出可接受年份范围")
+            continue
         if ts > horizon:
             quarantine.add(index, QUARANTINE_FUTURE, iso(ts) or "")
             continue
@@ -504,6 +537,15 @@ def _build_sample(
     if problem is not None:
         return Quarantined(index, problem.why, problem.detail)
 
+    if ok_flag is True and error is not None:
+        # 矛盾输入：ok=true 与非空 error 并存，无法判定真实状态 → 隔离，
+        # 既不作为健康/恢复证据，也不刷新有效心跳时间。
+        return Quarantined(
+            index,
+            QUARANTINE_CONFLICTING_STATE,
+            f"ok=true 但 error={error!r}，字段自相矛盾",
+        )
+
     ok = _resolve_ok(kind, ok_flag, error, http_status, depth, paused)
     if ok is None:
         return Quarantined(
@@ -561,19 +603,20 @@ def _classify(
             return verdict, (reason,)
         return V_HEALTHY, ()
 
+    if kind == PROBE and http_status is not None and not 200 <= http_status < 300:
+        # Fix03：非 2xx 优先于「空正文」与显式 ok=true，503 不会被漏判
+        reason = classify_http(http_status) or classify_error(error, http_status)
+        verdict = V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE
+        return verdict, (reason,)
+
     if not ok:
         reason = classify_error(error, http_status)
         verdict = V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE
         return verdict, (reason,)
 
-    if kind == PROBE:
+    if kind == PROBE and body_size == 0:
         # 探针 HTTP 2xx 但空正文：既非成功也非失败，只能算「无结论」
-        if body_size == 0:
-            return V_EMPTY, ()
-        if http_status is not None and not 200 <= http_status < 300:
-            reason = classify_error(error, http_status)
-            verdict = V_INCONCLUSIVE if reason in INCONCLUSIVE else V_FAILURE
-            return verdict, (reason,)
+        return V_EMPTY, ()
 
     return V_HEALTHY, ()
 

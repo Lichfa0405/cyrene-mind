@@ -5,7 +5,7 @@
 - 交付分支：`agent/external/exp-12-health`
 - 交付目录：`experiments/exp12_health/`（仅新增文件）
 - 首次交付提交（Fix00）：`6086a3286cf6e2ebeb48a0f0369b398133c8d969`（PR #45）
-- 当前修订：**EXP-12-Fix02**（整改记录见第 11、12 节）
+- 当前修订：**EXP-12-Fix03**（整改记录见第 11、12、13 节）
 - 结论：**离线原型通过，待验收**。不宣称生产可用。
 
 ## 1. 结论摘要
@@ -19,7 +19,7 @@
 | 恢复通知预览（不发送） | 完成（实测） |
 | 无有效样本显示 unknown，禁止 -1 参与统计 | 完成（实测） |
 | 禁止探测真实主机 / 自动重启 / 主动发消息 | 代码中无任何网络、进程或投递调用（代码审阅） |
-| 合成样例 31 个 + 48 项可重复正反例 + 一条命令复验 | 完成（实测：48/48） |
+| 合成样例 36 个 + 63 项可重复正反例 + 一条命令复验 | 完成（实测：63/63） |
 | Ruff 检查 | 0 项（`python -m ruff check experiments/exp12_health`） |
 | 推送远端并开 Draft PR | 见第 7 节 |
 
@@ -46,16 +46,20 @@ python3 -m experiments.exp12_health.cli \
   --now 2026-12-30T00:02:30Z --text
 ```
 
-`verify` 实测输出（Fix02，逐字）：
+`verify` 实测输出（Fix03，逐字）：
 
 ```
 scenario                    overall     chat n    fail    p50    p95  inc  open  prev  supp  quaran
 ---------------------------------------------------------------------------------------------------
 all_failed                  critical         6     1.0    unk    unk    1     1     0     0       0
+conflicting_ok_error        critical         2     0.5  100.0  100.0    1     1     0     0       2
+consecutive_health          recovered        3  0.3333  100.0  100.0    1     0     1     0       0
 error_session               recovered        9  0.3333  110.0  130.0    1     0     1     0       0
+fault_alternation           recovered        5     0.4  100.0  100.0    2     0     2     0       0
 grace_boundary              recovered        4    0.25  100.0  100.0    1     0     1     0       0
 grace_expired               critical         4    0.25  100.0  100.0    2     2     0     0       0
 http_empty_state            unknown          0    None    unk    unk    0     0     0     0       0
+http_status_matrix          critical         0    None    unk    unk    2     2     0     0       0
 independence_cross_object   critical         6     0.0  100.0  100.0    1     1     0     0       0
 input_validity              critical         2     0.0  100.0  100.0    2     2     0     0       3
 invalid_as_recovery         critical         1     1.0    unk    unk    1     1     0     0       2
@@ -80,9 +84,10 @@ sustained_failure           critical        13  0.8462  100.0  100.0    2     2 
 taxonomy_queue              recovered        4     0.5  100.0  110.0    3     0     3     0       0
 timeline_sorted             critical         2     0.5  100.0  100.0    2     2     0     0       0
 transient_jitter            recovered       10     0.2  104.0  130.0    2     0     2     0       0
+ts_overflow                 healthy          2     0.0  100.0  120.0    0     0     0     0       3
 watermark_after_validation  critical         2     0.5  100.0  100.0    2     2     0     0       1
 watermark_cross_target      critical         3  0.3333  100.0  100.0    2     2     0     0       0
-summary: total=48 failures=0 errors=0 skipped=0
+summary: total=63 failures=0 errors=0 skipped=0
 ```
 
 `ruff`：`All checks passed!`（Fix00 曾 15 项，Fix01 清零；Fix02 只新增 1 项导入顺序问题并已修复）。
@@ -124,7 +129,7 @@ summary: total=48 failures=0 errors=0 skipped=0
 
 | 类型 | 内容 |
 |---|---|
-| **实测** | 第 3、4、5 节的所有数值与断言，均由本机 Python 3.12.14 实际运行得到（48/48 通过）。 |
+| **实测** | 第 3、4、5 节的所有数值与断言，均由本机 Python 3.12.14 实际运行得到（63/63 通过）。 |
 | **模拟** | 输入数据全部是合成记录（`samples/`），**不是**来自任何真实服务、真实队列或真实探针。 |
 | **估算** | 无。默认阈值（90s 过期、60s 迟到容忍、50 队列深度、60s 确认窗口、2 次确认）是初始取值，未经真实数据标定。 |
 
@@ -299,3 +304,51 @@ git push origin agent/external/exp-12-health      # 快进，不 force、不重�
 `Fix02QueueConsistencyTests`（6）、`Fix02InputValidationTests`（4）、`Fix02WatermarkTests`（2）、
 `Fix02HeartbeatTimelineTests`（4）。原 32 项全部保留，其中 `taxonomy_queue` 一项因
 「一条快照可同时命中停派与堆积、当前停派取最新观测」而更新断言（已在上表说明）。
+
+
+## 13. Fix03 整改记录（矛盾输入与恢复判定最终整改）
+
+### 13.1 整改内容
+
+| # | 问题 | 整改 |
+|---|---|---|
+| 1 | `ok=true` 与非空 `error` 并存时按 `ok` 判健康，可直接构成恢复证据并生成恢复通知 | 该类样本隔离为 `conflicting_state`：不进统计、不作恢复证据、不刷新有效心跳、不产生恢复通知 |
+| 2 | 探针 `ok=true` 时跳过 HTTP 判断，503 反而被算作健康；空正文判断也排在 HTTP 之前 | 非 2xx 优先于 `ok` 与空正文；4xx → `probe_self_error`，5xx → `service_unreachable`；200 空正文保持无结论 |
+| 3 | 同一对象/通道/观测类型下，另一种故障不会中断「连续健康确认」 | 明确故障中断普通服务故障的恢复计数；作用范围限定同（对象, 通道, 观测类型），停派/堆积仍各自独立 |
+| 4 | 时区换算溢出（`9999-12-31T23:59:59-14:00`）直接抛 `OverflowError`，整份报告失败 | `parse_ts` 捕获溢出并判 `malformed`；年份越界判 `out_of_range`；水位/过期判定都加了溢出保护 |
+| 5 | 报告 `revision` 仍写着 `Fix01` | 更新为 `Fix03`，与 README/ACCEPTANCE/场景数一致 |
+
+### 13.2 字段判定优先级（Fix03 明确）
+
+| 顺序 | 条件 | 结果 |
+|---|---|---|
+| 1 | 类型 / 数值范围非法 | 隔离 `bad_type` / `bad_number` / `out_of_range` |
+| 2 | 时间戳解析失败、时区换算溢出、年份越界 | 隔离 `malformed` / `out_of_range` |
+| 3 | `ok=true` 且 `error` 非空 | 隔离 `conflicting_state` |
+| 4 | 探针 HTTP 非 2xx | 判错（4xx → `probe_self_error`，5xx → `service_unreachable`） |
+| 5 | 探针 HTTP 2xx 且 `body_size=0` | 无结论 `empty_response` |
+| 6 | 其余 | 按 `ok` / `error` / 队列字段判定 |
+
+### 13.3 整改前后对照（同一合成输入，Fix02 `46fe6f9` vs Fix03）
+
+| 反例场景 | Fix02（`46fe6f9`）实际输出 | Fix03 实际输出 |
+|---|---|---|
+| `conflicting_ok_error` | 4 条样本全部接受，2 条矛盾样本被当健康 → 事件在 00:00:30 **关闭并生成恢复通知**，心跳被刷到 00:00:30 | 2 条隔离为 `conflicting_state`；事件保持 open、`recovery_streak=0`、`recovery_previews=[]`；`last_heartbeat` 仍是 00:00:00 |
+| `http_status_matrix` | 4 条被判 `empty_response`、仅 1 条故障；`500` 带 `ok=true` 被当健康 | healthy 1 / failure 2（500、503）/ inconclusive 3（401、403、429）/ empty 1（200 空正文） |
+| `fault_alternation` | `model_timeout` 在 00:00:30 就关闭（未被 `db_busy` 中断） | 被中断后推迟到 00:00:40 关闭 |
+| `ts_overflow` | **整份报告抛 `OverflowError: date value out of range`** | 3 条隔离（`malformed` 1 + `out_of_range` 2），2 条正常样本照常统计，`overall=healthy` |
+| `consecutive_health` | 00:00:20 关闭（行为一致，作为基线保留） | 00:00:20 关闭 |
+
+对照方法：`git worktree add _old 46fe6f9`，把 Fix03 的 `samples/scenarios` 复制进旧代码目录，
+两版 `build_report` 对同一 `input.jsonl` + `case.json` 各跑一次（本地实测，非估算）。
+
+### 13.4 Fix03 新增回归测试（15 项）
+
+`Fix03ConflictingInputTests`（4）、`Fix03HttpStatusTests`（4）、`Fix03RecoveryTests`（4）、
+`Fix03RobustnessTests`（3）。原有 48 项全部保留不变。
+
+### 13.5 交付状态
+
+- 分支 `agent/external/exp-12-health`，PR #45（Draft）。
+- 本环境仍无 GitHub 写凭据（`fatal: could not read Username for 'https://github.com'`），
+  Fix03 以本地提交 + 增量补丁 `exp12_fix03.patch` 交付，供有权限者快进推送并更新 PR 描述。

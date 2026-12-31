@@ -5,13 +5,13 @@
 
 - 任务书：<https://github.com/Lichfa0405/cyrene-mind/blob/71e1a76d84f588c325ff034d3c611a7b3a79ea99/README.md>
 - 源码基线：`e053e330fcfae5580cab304b16649bc54560533d`
-- 当前修订：**EXP-12-Fix02**（健康状态一致性与异常数据隔离，见第 11、12 节）
+- 当前修订：**EXP-12-Fix03**（矛盾输入与恢复判定最终整改，见第 11、12、13 节）
 - 交付目录：`experiments/exp12_health/`（仅新增，不改动其他目录）
 
 ## 1. 最小运行与复验
 
 ```sh
-# 一条命令复验（跑 31 个合成场景 + 48 项验收测试，并打印结果表）
+# 一条命令复验（跑 36 个合成场景 + 63 项验收测试，并打印结果表）
 python -m experiments.exp12_health.verify
 
 # 单次运行
@@ -53,6 +53,21 @@ JSONL，每行一条记录。三种 `kind`：
   `latency_ms` ∈ [0, 1e9] 且必须有限。越界 → `out_of_range`；超大整数/浮点溢出不会崩溃，同样隔离。
 - 输出用 `json.dumps(..., allow_nan=False)` 保证严格合法 JSON。
 - 被隔离的样本既不是成功也不是失败：**不作为恢复证据**，也不会推进时间水位。
+- **矛盾字段**：`ok=true` 与非空 `error` 同时出现 → 隔离为 `conflicting_state`。
+  该样本既不进失败率分母、不刷新有效心跳时间，也不产生任何恢复确认或恢复通知。
+- **时间边界**：时区换算溢出（如 `9999-12-31T23:59:59-14:00`）判为 `malformed`；
+  年份超出 [1970, 2100] 判为 `out_of_range`；边界运算本身带溢出保护，单条异常不会拖垮整份报告。
+
+### 字段判定优先级（Fix03 明确写入文档）
+
+| 顺序 | 条件 | 结果 |
+|---|---|---|
+| 1 | 类型 / 数值范围非法 | 隔离：`bad_type` / `bad_number` / `out_of_range` |
+| 2 | 时间戳解析失败、时区换算溢出、年份越界 | 隔离：`malformed` / `out_of_range` |
+| 3 | `ok=true` 且 `error` 非空（自相矛盾） | 隔离：`conflicting_state` |
+| 4 | 探针 `http_status` 非 2xx | 判错：4xx → `probe_self_error`，5xx → `service_unreachable`（**优先于 `ok` 与空正文**） |
+| 5 | 探针 2xx 且 `body_size=0` | 无结论：`empty_response`（不进失败率分母） |
+| 6 | 其余 | 按 `ok` / `error` / 队列字段判定 |
 
 ### 隔离区
 
@@ -62,6 +77,7 @@ JSONL，每行一条记录。三种 `kind`：
 |---|---|
 | `malformed` | JSON 解析失败（含 NaN/Infinity）、`ts` 非法、`kind` 未知 |
 | `missing_state` | 缺少必要状态字段 |
+| `conflicting_state` | `ok=true` 与非空 `error` 并存（字段自相矛盾） |
 | `bad_number` | 数值字段非有限值（溢出为 Infinity / 超出浮点可表示范围） |
 | `bad_type` | 字段类型不对（字符串深度、整型布尔标记、非字符串 `error`/`channel`/`target`） |
 | `out_of_range` | 数值越界（负深度、负 `body_size`、HTTP 999、超大整数） |
@@ -72,7 +88,7 @@ JSONL，每行一条记录。三种 `kind`：
 
 | 原因标识 | 含义 | 触发条件 |
 |---|---|---|
-| `service_unreachable` | 服务不可达 | 连接拒绝/重置/DNS 失败，或 HTTP 5xx / 502/503/504 |
+| `service_unreachable` | 服务不可达 | 连接拒绝/重置/DNS 失败，或 HTTP 5xx（非 2xx 优先于 `ok` 与空正文） |
 | `db_busy` | 数据库忙 | `error` 含 `database is locked` / `db_busy` |
 | `dispatch_paused` | 停派保护 | `queue` 记录 `dispatch_paused=true` |
 | `model_timeout` | 模型超时 | `error=model_timeout` / 含 `model timeout` |
@@ -125,6 +141,13 @@ JSONL，每行一条记录。三种 `kind`：
   任何一个（对象, 通道）过期，`heartbeat.state` 就是 `stale`，明细见 `heartbeat.stale`。
 - **时间线**按事件实际发生时刻排序（含计算产生的 `state_stale` 事件），同刻按创建顺序。
 
+### 5.2 Fix03 补充：连续恢复与故障中断
+
+- 同一对象、通道、观测类型下，**明确故障会中断「普通服务故障」的连续健康确认**
+  （恢复计数清零，阈值未被重复累计）。
+- 中断只作用于同一（对象, 通道, 观测类型）：聊天故障不会打断桥接故障的确认。
+- `dispatch_paused` 与 `queue_backlog` 有各自明确证据口径，**不受彼此故障中断**。
+
 ## 6. 输出
 
 `cli` 输出一份 JSON（`--out` 写文件，`--text` 额外打印可读摘要）：
@@ -153,7 +176,7 @@ JSONL，每行一条记录。三种 `kind`：
 其历史恢复预览不会生成（转入 `suppressed_previews`）；预览恒为
 `"dry_run": true`、`"delivered": false`、`"delivery.performed": false`，不投递到任何真实通道。
 
-## 7. 合成样例（samples/scenarios/，31 个）
+## 7. 合成样例（samples/scenarios/，36 个）
 
 | 场景 | 覆盖点 | 期望 |
 |---|---|---|
@@ -188,6 +211,11 @@ JSONL，每行一条记录。三种 `kind`：
 | `stale_custom_channel` | 过期事件真实通道 | channel=chat-ops，非硬编码 chat |
 | `timeline_sorted` | 时间线排序 | 计算的过期事件排在真实事件之前 |
 | `invalid_as_recovery` | 无效样本不作恢复证据 | 事件保持 open，无恢复通知 |
+| `conflicting_ok_error` | `ok=true` + 非空 `error` | 2 条隔离为 `conflicting_state`，事件保持 open |
+| `http_status_matrix` | 401/403/429/500/503 × 空正文 × 显式 ok | 非 2xx 优先，200 空正文仍无结论 |
+| `fault_alternation` | 故障交替 | 普通故障确认被中断，恢复时刻推迟 |
+| `consecutive_health` | 连续健康 | 2 条健康样本后关闭事件 |
+| `ts_overflow` | 时间边界与 UTC 换算溢出 | 隔离而非崩溃，后续样本仍参与统计 |
 
 ## 8. 边界与禁止事项
 
@@ -208,8 +236,8 @@ JSONL，每行一条记录。三种 `kind`：
 | `health.py` | 分位数、通道统计、条件状态机、恢复判定、摘要与预览 |
 | `cli.py` | 命令行入口（严格 JSON 输出） |
 | `verify.py` | 一条命令复验 |
-| `test_health.py` | 48 项验收测试 |
-| `samples/build_samples.py` | 合成样例生成器（31 个场景） |
+| `test_health.py` | 63 项验收测试 |
+| `samples/build_samples.py` | 合成样例生成器（36 个场景） |
 | `ACCEPTANCE.md` | 验收记录（含 Fix01 整改前后对照） |
 
 ## 11. Fix01 整改要点
@@ -235,3 +263,15 @@ JSONL，每行一条记录。三种 `kind`：
 5. 时间水位按（对象, 通道）维护且在合法性检查通过后才推进；隔离样本不推进水位、不丢弃后续有效样本。
 6. 心跳过期事件使用真实对象与通道；心跳按（对象, 通道）分别记录，`heartbeat.stale` 列出具名过期项。
 7. 时间线按实际发生时刻稳定排序（含计算产生的过期事件）。
+
+## 13. Fix03 整改要点
+
+1. **矛盾输入**：`ok=true` + 非空 `error` → 隔离为 `conflicting_state`；不健康、不作恢复证据、
+   不刷新有效心跳、不产生恢复通知。字段判定优先级已写入本文件第 2 节。
+2. **HTTP 优先**：探针非 2xx 优先于「空正文」与显式 `ok=true`（503 不再漏判），
+   4xx 归 `probe_self_error`、5xx 归 `service_unreachable`；HTTP 200 空正文仍为无结论。
+3. **连续恢复**：同（对象, 通道, 观测类型）的明确故障中断普通服务故障的连续健康确认；
+   不同对象/通道互不影响；停派与堆积按各自明确证据独立恢复。
+4. **异常隔离**：时区换算溢出、年份越界、边界运算溢出全部转为隔离，单条异常不会让报告失败，
+   异常样本之后的正常样本继续参与统计。
+5. **工程收尾**：报告 `revision` 更新为 `Fix03`；场景数 36、测试 63，README 与 ACCEPTANCE 同步。

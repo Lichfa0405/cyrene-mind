@@ -537,5 +537,130 @@ class Fix02HeartbeatTimelineTests(unittest.TestCase):
         self.assertGreater(report["quarantined"]["total"], 0)
 
 
+
+
+class Fix03ConflictingInputTests(unittest.TestCase):
+    def test_ok_true_with_error_is_quarantined(self) -> None:
+        report = run_scenario("conflicting_ok_error")
+        self.assertEqual(report["quarantined"]["by_reason"], {"conflicting_state": 2})
+        self.assertEqual(report["channels"]["chat"]["sample_count"], 2)
+
+    def test_conflict_never_acts_as_recovery_evidence(self) -> None:
+        report = run_scenario("conflicting_ok_error")
+        row = rows(report)[0]
+        self.assertEqual(row["reason"], "service_unreachable")
+        self.assertEqual(row["state"], "open")
+        self.assertEqual(report["incidents"]["recovery_progress"][row["id"]]["recovery_streak"], 0)
+        self.assertEqual(report["recovery_previews"], [])
+
+    def test_conflict_never_refreshes_valid_heartbeat(self) -> None:
+        report = run_scenario("conflicting_ok_error")
+        self.assertEqual(report["heartbeat"]["last_heartbeat"], "2026-12-30T00:00:00Z")
+
+    def test_conflict_beats_ok_even_on_probe_channel(self) -> None:
+        lines = [
+            '{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "ok": true, "body_size": 64, '
+            '"http_status": 200, "error": "connection_refused"}'
+        ]
+        report = build_report(lines, parse_ts("2026-12-30T00:00:30Z"))
+        self.assertEqual(report["quarantined"]["by_reason"], {"conflicting_state": 1})
+        self.assertEqual(report["channels"]["bridge"]["sample_count"], 0)
+
+
+class Fix03HttpStatusTests(unittest.TestCase):
+    def test_non_2xx_beats_ok_and_empty_body(self) -> None:
+        report = run_scenario("http_status_matrix")
+        bridge = report["channels"]["bridge"]
+        self.assertEqual(bridge["healthy_samples"], 1)
+        self.assertEqual(bridge["failure_count"], 2)  # 500 与 503（即使 ok=true、body_size=0）
+        self.assertEqual(bridge["inconclusive_samples"], 3)  # 401 / 403 / 429
+        self.assertEqual(bridge["empty_response_samples"], 1)  # 200 空正文
+        self.assertEqual(report["reasons"], {"probe_self_error": 3, "service_unreachable": 2})
+
+    def test_503_with_ok_true_is_still_a_failure(self) -> None:
+        lines = [
+            '{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "ok": true, "http_status": 503, '
+            '"body_size": 0}'
+        ]
+        report = build_report(lines, parse_ts("2026-12-30T00:00:30Z"))
+        self.assertEqual(report["channels"]["bridge"]["failure_count"], 1)
+        self.assertEqual(report["reasons"], {"service_unreachable": 1})
+        self.assertEqual(report["overall"], "critical")
+
+    def test_200_empty_body_keeps_inconclusive_semantics(self) -> None:
+        lines = [
+            '{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "ok": true, "http_status": 200, '
+            '"body_size": 0, "latency_ms": 30}'
+        ]
+        report = build_report(lines, parse_ts("2026-12-30T00:00:30Z"))
+        bridge = report["channels"]["bridge"]
+        self.assertEqual(bridge["empty_response_samples"], 1)
+        self.assertEqual(bridge["conclusive_samples"], 0)
+        self.assertEqual(bridge["failure_count"], 0)
+        self.assertEqual(bridge["p50_ms"], UNKNOWN)
+        self.assertEqual(report["overall"], UNKNOWN)
+
+    def test_4xx_is_probe_self_error_not_service_failure(self) -> None:
+        for status in (401, 403, 429):
+            lines = [
+                f'{{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "ok": true, "http_status": {status}}}'
+            ]
+            report = build_report(lines, parse_ts("2026-12-30T00:00:30Z"))
+            self.assertEqual(report["reasons"], {"probe_self_error": 1}, msg=f"status={status}")
+            self.assertEqual(report["channels"]["bridge"]["failure_count"], 0)
+
+
+class Fix03RecoveryTests(unittest.TestCase):
+    def test_fault_interrupts_consecutive_healthy_confirmation(self) -> None:
+        report = run_scenario("fault_alternation")
+        by_reason = {row["reason"]: row for row in rows(report)}
+        # 没有中断时 model_timeout 应在 00:00:30 关闭；被 db_busy 中断后推迟到 00:00:40
+        self.assertEqual(by_reason["model_timeout"]["closed_at"], "2026-12-30T00:00:40Z")
+        self.assertEqual(by_reason["db_busy"]["closed_at"], "2026-12-30T00:00:40Z")
+
+    def test_consecutive_healthy_samples_close_incident(self) -> None:
+        report = run_scenario("consecutive_health")
+        row = rows(report)[0]
+        self.assertEqual(row["closed_at"], "2026-12-30T00:00:20Z")
+        self.assertEqual(report["overall"], "recovered")
+
+    def test_interruption_is_scoped_to_same_object_channel_kind(self) -> None:
+        lines = [
+            '{"ts": "2026-12-30T00:00:00Z", "kind": "probe", "ok": false, "error": "connection_refused"}',
+            '{"ts": "2026-12-30T00:00:10Z", "kind": "probe", "ok": true, "latency_ms": 40, "body_size": 10}',
+            '{"ts": "2026-12-30T00:00:20Z", "kind": "heartbeat", "ok": false, "error": "db_busy"}',
+            '{"ts": "2026-12-30T00:00:30Z", "kind": "probe", "ok": true, "latency_ms": 40, "body_size": 10}',
+        ]
+        report = build_report(lines, parse_ts("2026-12-30T00:00:50Z"))
+        bridge = [r for r in rows(report) if r["channel"] == "bridge"][0]
+        self.assertEqual(bridge["closed_at"], "2026-12-30T00:00:30Z")
+
+    def test_queue_conditions_keep_their_own_evidence(self) -> None:
+        report = run_scenario("queue_pause_lifted_backlog_remains")
+        by_reason = {row["reason"]: row for row in rows(report)}
+        self.assertEqual(by_reason["dispatch_paused"]["state"], "closed")
+        self.assertEqual(by_reason["queue_backlog"]["state"], "open")
+
+
+class Fix03RobustnessTests(unittest.TestCase):
+    def test_time_overflow_is_quarantined_without_crashing(self) -> None:
+        report = run_scenario("ts_overflow")
+        self.assertEqual(report["quarantined"]["by_reason"], {"malformed": 1, "out_of_range": 2})
+
+    def test_samples_after_abnormal_input_still_count(self) -> None:
+        report = run_scenario("ts_overflow")
+        chat = report["channels"]["chat"]
+        self.assertEqual(chat["sample_count"], 2)
+        self.assertEqual(chat["healthy_samples"], 2)
+        self.assertEqual(chat["p50_ms"], 100.0)
+        self.assertEqual(report["overall"], "healthy")
+
+    def test_revision_and_strict_json(self) -> None:
+        report = run_scenario("conflicting_ok_error")
+        self.assertEqual(report["revision"], "Fix03")
+        payload = json.dumps(report, ensure_ascii=False, allow_nan=False)
+        self.assertEqual(json.loads(payload)["revision"], "Fix03")
+
+
 if __name__ == "__main__":
     unittest.main()

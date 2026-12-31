@@ -52,6 +52,9 @@ CHANNEL_LABELS = {CHAT: "聊天", BRIDGE: "桥接", OPS: "运维队列"}
 # 只说明探针自身有问题的原因，不计入服务健康告警
 SELF_ONLY_REASONS = frozenset({R_PROBE_SELF})
 
+# 有各自明确证据口径的故障类型（停派 / 堆积），其恢复计数不被其它故障清零
+EXPLICIT_EVIDENCE_REASONS = frozenset({R_DISPATCH_PAUSED, R_QUEUE_BACKLOG})
+
 
 # ------------------------------------------------------------ 分位数
 
@@ -208,7 +211,10 @@ class Monitor:
         """
 
         for (target, channel), last in self.last_heartbeat.items():
-            deadline = last + timedelta(seconds=self.config.stale_after_s)
+            try:
+                deadline = last + timedelta(seconds=self.config.stale_after_s)
+            except OverflowError:  # 极靠后的时间戳，跳过而不是让整份报告失败
+                continue
             if moment <= deadline:
                 continue
             key = (target, channel, R_STATE_STALE)
@@ -244,6 +250,12 @@ class Monitor:
             condition.streak = 0
             condition.progress_ts = sample.ts
         # Fix02：只清零本条件的恢复计数；同一队列的「停派」与「堆积」各自独立恢复
+        # Fix03：同一对象、通道、观测类型下的明确故障，中断「普通服务故障」的连续健康确认
+        for other_key, other in self.open.items():
+            if other_key[2] in EXPLICIT_EVIDENCE_REASONS:
+                continue
+            if other_key[:2] == key[:2] and other.kind == sample.kind:
+                other.streak = 0
 
     def _update_recovery(self, sample: Sample) -> None:
         grace = timedelta(seconds=self.config.alert_grace_s)
@@ -619,7 +631,7 @@ def build_report(
 
     return {
         "experiment": "EXP-12",
-        "revision": "Fix01",
+        "revision": "Fix03",
         "generated_at": iso(now),
         "window": {
             "start": iso(min((s.ts for s in samples), default=None)),
